@@ -1,14 +1,14 @@
-import {mountSomnielLogin,applyProviderAvailability} from './somniel-login.mjs';
-import {SomnielIdentity,PROJECT,PUBLIC_KEY,oauthURL} from './somniel-identity.mjs';
-import {DirectCall} from './call.mjs';
+import {mountSomnielLogin,applyProviderAvailability} from './somniel-login.mjs?v=13';
+import {SomnielIdentity,PROJECT,PUBLIC_KEY,oauthURL} from './somniel-identity.mjs?v=13';
+import {DirectCall} from './call.mjs?v=13';
 const $=id=>document.getElementById(id),el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n},make=(tag,cls,text='')=>{const n=el(tag,text);n.className=cls;return n},button=(text,fn,cls='ghost')=>{const b=make('button',cls,text);b.type='button';b.onclick=fn;return b};
 const account=new SomnielIdentity(undefined,undefined,sessionStorage,{sessionKey:'iris.somniel.session.v1'});
 const KEY='iris.somniel.pkce.v1',DEV='iris.device.v1';
 let selectedTarget='',user=null,profile=null,devices=[],burners=[],localId='',call=null,pending=null,ring=null,polling=false,busy=false,providers={},signup=false,started=false,lastBeat=0,generation=0;
 const overlay=el('dialog');overlay.id='iris-account-overlay';overlay.className='iris-account-overlay';overlay.setAttribute('aria-label','Somniel account');
 const mount=el('div');mount.id='iris-somniel-mount';const member=el('div');member.id='iris-account-member';const status=make('p','account-status');status.setAttribute('role','status');const top=make('div','account-top');top.append(button('×',closeAccount,'account-close'));overlay.append(top,mount,member,status);document.body.append(overlay);
-mountSomnielLogin(mount,{appName:'Iris',compact:true,theme:'host'});member.hidden=true;
-const profileButton=$('profile');profileButton.setAttribute('aria-haspopup','dialog');profileButton.setAttribute('aria-expanded','false');
+mountSomnielLogin(mount,{appName:'Iris',compact:true,theme:'host'});member.hidden=true;overlay.dataset.irisBuild='13';
+const profileButton=$('profile');profileButton.setAttribute('aria-haspopup','dialog');profileButton.title='Somniel Login · Iris v13';profileButton.setAttribute('aria-expanded','false');
 function say(t){status.textContent=t;if(!overlay.open){const toast=$('toast');if(toast){toast.textContent=t;setTimeout(()=>{if(toast.textContent===t)toast.textContent=''},4500)}}}
 function open(){if(!overlay.open)overlay.showModal();profileButton.setAttribute('aria-expanded','true');if(user&&profile){const g=generation;void refresh().then(()=>{if(g===generation&&overlay.open&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))paint()}).catch(e=>say(e.message))}}
 function closeAccount({focus=true}={}){profileButton.setAttribute('aria-expanded','false');if(overlay.open)overlay.close();if(focus&&!callDialog.open)profileButton.focus({preventScroll:true})}
@@ -21,11 +21,13 @@ const redirect=()=>location.origin+location.pathname;
 $('showLogin').onclick=()=>screen();$('showSignup').onclick=()=>screen(true);$('backToLogin').onclick=()=>screen();
 $('togglePassword').onclick=()=>{const p=$('accountPassword');p.type=p.type==='password'?'text':'password';$('togglePassword').textContent=p.type==='password'?'Show':'Hide'};
 const POPUP_KEY='iris.oauth.popup.v1';
+const SOMNIEL_CALLBACK='https://marcusdhaynes.github.io/Somniel/somniel-login/account/';
 let oauthPending=null;
 function b64(v){return btoa(String.fromCharCode(...v)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')}
-function popupResult(p,packet){if(oauthPending!==p||packet?.nonce!==p.nonce)return;if(packet.type!=='iris-oauth-result')return;if(packet.error){p.finish(new Error('Google sign-in was not completed. Please retry.'));return}if(typeof packet.code!=='string'||!packet.code||packet.code.length>2048)return;p.finish(null,packet.code)}
+function popupResult(p,packet){if(oauthPending!==p||packet?.nonce!==p.nonce)return;if(packet.type!=='iris-oauth-result')return;if(packet.error){p.finish(new Error('Somniel sign-in was not completed. Please retry.'));return}if(typeof packet.code!=='string'||!packet.code||packet.code.length>2048)return;p.finish(null,packet.code)}
 function providerPopup(provider){
  if(busy||oauthPending)return;
+ if(location.origin!==new URL(SOMNIEL_CALLBACK).origin){say('Open the published Iris web app to use Somniel sign-in.');return}
  const popup=window.open('about:blank','iris-auth-'+crypto.randomUUID(),'popup,width=490,height=680');
  if(!popup){say('Allow pop-ups for Iris, then try signing in again.');return}
  const nonce=b64(crypto.getRandomValues(new Uint8Array(24)));
@@ -42,8 +44,8 @@ function providerPopup(provider){
     if(typeof BroadcastChannel==='function'){channel=new BroadcastChannel('iris.oauth.'+nonce);channel.onmessage=e=>popupResult(p,e.data)}
     deadline=setTimeout(()=>p.finish(new Error('Sign-in expired or did not return to Iris. Please retry.')),180000);
     let closedAt=0;
-    timer=setInterval(()=>{try{if(popup.closed){closedAt||=Date.now();if(Date.now()-closedAt>2000&&!channel)p.finish(new Error('Sign-in window was closed.'));}else{closedAt=0;const u=new URL(popup.location.href);if(u.origin===location.origin&&u.pathname===location.pathname&&u.searchParams.has('code'))popupResult(p,{type:'iris-oauth-result',nonce,code:u.searchParams.get('code')})}}catch{}},500);
-    crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)).then(hash=>{if(oauthPending!==p)return;popup.location.href=oauthURL(provider,redirect(),b64(new Uint8Array(hash)))}).catch(()=>p.finish(new Error('Could not start secure sign-in.')));
+    timer=setInterval(()=>{try{if(popup.closed){closedAt||=Date.now();if(Date.now()-closedAt>2000&&!channel)p.finish(new Error('Sign-in window was closed.'));}else{closedAt=0;const u=new URL(popup.location.href);if(u.origin===location.origin&&u.pathname===new URL(SOMNIEL_CALLBACK).pathname&&u.searchParams.has('code'))popupResult(p,{type:'iris-oauth-result',nonce,code:u.searchParams.get('code')})}}catch{}},500);
+    crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)).then(hash=>{if(oauthPending!==p)return;popup.location.href=oauthURL(provider,SOMNIEL_CALLBACK,b64(new Uint8Array(hash)))}).catch(()=>p.finish(new Error('Could not start secure sign-in.')));
    });
    await account.exchangeCode(code,verifier);await enter();open();
   }catch(e){try{popup.close()}catch{}throw e}

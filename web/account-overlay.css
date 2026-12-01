@@ -7,3 +7,5 @@
 .iris-account-overlay .account-status:empty{display:none}
 .iris-account-overlay .account-status:not(:empty){margin-top:5px}
 .iris-account-overlay:has(#iris-account-member:not([hidden])){width:min(360px,calc(100vw - 20px));padding-top:22px}
+
+.iris-account-overlay{width:min(282px,calc(100vw - 20px));padding:8px 9px 9px}.iris-account-overlay #iris-somniel-mount{border:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;margin:0!important}.iris-account-overlay #iris-somniel-mount .sl-brand{font-size:19px}.iris-account-overlay #iris-somniel-mount .sl-brand svg{width:40px;height:24px}.iris-account-overlay:has(#iris-account-member:not([hidden])){width:min(360px,calc(100vw - 20px));padding-top:22px}
