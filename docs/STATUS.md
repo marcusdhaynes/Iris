@@ -1,5 +1,3 @@
-# Iris Connect
+# Iris Atlas + ambient Shield
 
-Merged Calls and Chats into one Connect module. Unified per-contact history, call and voicemail cards, filters, local practice session with mute/hold/video/speaker controls, dialpad, explicit carrier transport guard, scheduled draft queue, archive/pin, contact history search, local file references. Preserves Social, Shield and You. Four bottom navigation items on all screens. Sample content and simulations are disclosed. Network calling, carrier messaging, real voicemail audio/transcription, cryptographic communication and automatic scheduled delivery remain gated. No backend mutations. Browser matrix added; CI results pending.
-
-Research: Phone by Google (history/voicemail/call screening), Textra and Chomp (scheduling/quick replies/customization), Telegram (group calls and media), Beeper (merged inbox). Next: security and native integration per master specification.
+Social now uses shared content cards and composer, nine lenses, topic filters, stream/mosaic, moments, polls, local comments, reactions, saved boards, follow/hide, event RSVP, listing and article samples, and local sharing into Connect. No live publishing, video streaming, marketplace transactions or federation. Shield removed from navigation; shared local rule engine automatically scans Connect and Social text and drafts, with contextual warnings and independent persistent settings under You > Protection. Live voice/video AI, identity and media analysis remain pending. CI pending. No backend changes.
