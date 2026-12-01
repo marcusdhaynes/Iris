@@ -9,3 +9,5 @@
 .iris-account-overlay:has(#iris-account-member:not([hidden])){width:min(360px,calc(100vw - 20px));padding-top:22px}
 
 .iris-account-overlay{width:min(282px,calc(100vw - 20px));padding:8px 9px 9px}.iris-account-overlay #iris-somniel-mount{border:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;margin:0!important}.iris-account-overlay #iris-somniel-mount .sl-brand{font-size:19px}.iris-account-overlay #iris-somniel-mount .sl-brand svg{width:40px;height:24px}.iris-account-overlay:has(#iris-account-member:not([hidden])){width:min(360px,calc(100vw - 20px));padding-top:22px}
+
+.iris-account-field{display:grid;gap:3px;color:var(--ink);font-size:11px;font-weight:650}.iris-number-value{display:block;padding:7px;color:var(--cyan);font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.iris-account-card .dial-input{width:100%}.iris-account-card .iris-account-line strong{overflow-wrap:anywhere}
