@@ -1,5 +1,5 @@
-# Iris Orbit — development status
+# Iris Connect
 
-Replaced the skeletal preview with a complete visual system: rich three-pane workspace, same bottom navigation, compact list/detail on phones, original vector art, sample conversation timeline, contact orbit, command palette, social drafts and saved posts, call-control simulation, Shield console and settings. All sample contacts and social content are labeled as local examples. Real communication, SSO, cryptography and model-based AI are not connected. No Supabase changes. Existing security gates remain intact. New browser matrix committed; results pending CI.
+Merged Calls and Chats into one Connect module. Unified per-contact history, call and voicemail cards, filters, local practice session with mute/hold/video/speaker controls, dialpad, explicit carrier transport guard, scheduled draft queue, archive/pin, contact history search, local file references. Preserves Social, Shield and You. Four bottom navigation items on all screens. Sample content and simulations are disclosed. Network calling, carrier messaging, real voicemail audio/transcription, cryptographic communication and automatic scheduled delivery remain gated. No backend mutations. Browser matrix added; CI results pending.
 
-Design influences: Linear (density/hierarchy and commands), Beeper (unified inbox), Bluesky (feed choice). Original Iris styling, not copied assets. Next: verify browser and Pages deployment; implement identity and secure messaging according to the master plan.
+Research: Phone by Google (history/voicemail/call screening), Textra and Chomp (scheduling/quick replies/customization), Telegram (group calls and media), Beeper (merged inbox). Next: security and native integration per master specification.
