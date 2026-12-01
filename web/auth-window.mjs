@@ -1,0 +1,6 @@
+import {oauthURL} from './somniel-identity.mjs?v=18';
+const CALLBACK='https://marcusdhaynes.github.io/Somniel/somniel-login/account/';
+const p=new URLSearchParams(location.hash.slice(1)),nonce=p.get('nonce'),challenge=p.get('challenge'),provider=p.get('provider');
+const status=document.getElementById('message'),link=document.getElementById('continue');
+document.getElementById('cancel').onclick=()=>{try{window.opener?.postMessage({type:'iris-oauth-result',nonce,error:true},location.origin)}catch{}if(typeof BroadcastChannel==='function'){const c=new BroadcastChannel('iris.oauth.'+nonce);c.postMessage({type:'iris-oauth-result',nonce,error:true});setTimeout(()=>c.close(),250)}window.close();status.textContent='Sign-In Cancelled.'};
+try{if(!nonce||!/^[A-Za-z0-9_-]{32}$/.test(nonce))throw Error('Invalid Sign-In Request.');const dest=oauthURL(provider,CALLBACK,challenge);sessionStorage.setItem('iris.oauth.popup.v1',JSON.stringify({nonce,started:Date.now()}));history.replaceState(null,'',location.pathname+location.search);link.href=dest;link.hidden=false;status.textContent='Connecting To '+(provider==='google'?'Google':'Your Sign-In Provider')+'…';setTimeout(()=>location.replace(dest),250)}catch(e){status.textContent=e.message||'Unable To Start Sign-In.'}
