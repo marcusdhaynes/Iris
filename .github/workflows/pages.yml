@@ -53,9 +53,9 @@ jobs:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           for i in {1..15}; do
-            if curl -fsSL "${PAGE_URL%/}/?build=$GITHUB_SHA" | grep -Fq 'name="iris-build" content="number-picker-v15"'; then
+            if curl -fsSL "${PAGE_URL%/}/?build=$GITHUB_SHA" | grep -Fq 'name="iris-build" content="number-picker-v16"'; then
               for asset in account-overlay.mjs account-overlay.css somniel-login.mjs account-numbers.mjs; do
-                curl -fsSL "${PAGE_URL%/}/$asset?v=15" -o "/tmp/iris-$asset"
+                curl -fsSL "${PAGE_URL%/}/$asset?v=16" -o "/tmp/iris-$asset"
                 cmp "web/$asset" "/tmp/iris-$asset"
               done
               echo "Published Iris HTML and login asset bytes verified at $PAGE_URL"
