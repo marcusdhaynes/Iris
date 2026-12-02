@@ -1,4 +1,4 @@
-import {oauthURL} from './somniel-identity.mjs?v=21';
+import {oauthURL} from './somniel-identity.mjs?v=22';
 const CALLBACK='https://marcusdhaynes.github.io/Somniel/somniel-login/account/';
 const p=new URLSearchParams(location.hash.slice(1)),nonce=p.get('nonce'),challenge=p.get('challenge'),provider=p.get('provider');
 const status=document.getElementById('message'),link=document.getElementById('continue');

@@ -35,7 +35,7 @@ for(let i=1;i<=10;i++){
  const ca=await contextFor(0),cb=await contextFor(1);try{
   const a=await ca.newPage(),b=await cb.newPage();
   for(const [page,j] of [[a,0],[b,1]]){await page.goto(home);await page.getByRole('button',{name:'Your profile'}).click();await page.locator('#accountEmail').fill('voice'+j+'@example.invalid');await page.locator('#accountPassword').fill('synthetic-password');await page.locator('#accountLogin').click();await page.getByText('voice'+j+'@example.invalid',{exact:true}).waitFor({timeout:10000});await page.getByRole('button',{name:'Close account'}).click();}
-  await a.locator('nav').getByRole('button',{name:'Connect',exact:true}).click();await a.getByRole('button',{name:'Iris internet call',exact:true}).click();
+  await a.locator('nav').getByRole('button',{name:'Connect',exact:true}).click();if(i%2)await a.getByRole('button',{name:'Iris internet call',exact:true}).click();else await a.locator('.detail-head').getByRole('button',{name:'Voice call',exact:true}).click();
   await a.getByRole('textbox',{name:'Iris Username Or Number'}).fill(i%2?'@voice_test_1':'+02000000001');await a.getByRole('dialog',{name:'Iris Call'}).getByRole('button',{name:'Call',exact:true}).click();
   const da=a.getByRole('dialog',{name:'Iris Call'}),db=b.getByRole('dialog',{name:'Iris Call'});await db.getByRole('button',{name:'Answer',exact:true}).waitFor({timeout:15000});await db.getByRole('button',{name:'Answer',exact:true}).click();
   await Promise.all([da.getByText('Connected · Private Internet Call',{exact:true}).waitFor({timeout:15000}),db.getByText('Connected · Private Internet Call',{exact:true}).waitFor({timeout:15000})]);
