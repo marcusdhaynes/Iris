@@ -7,7 +7,7 @@ try{
 for(let i=1;i<=10;i++){
  const ids=['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002'];
  const profiles=ids.map((user_id,j)=>({user_id,identity:'id-'+j,iris_number:'number-'+j,username:'voice_test_'+j,subscriber_number:2000000000+j,iris_prefix:'0',chosen_digits:String(2000000000+j),real_number:null}));
- const devices=[],calls=[];let seq=0;
+ const devices=[],calls=[],ice=new Map();let seq=0,iceDelivered=0;const strip=s=>s?.replace(/^a=candidate:.*\r?\n/gm,'').replace(/^a=end-of-candidates\r?\n/gm,'');
  async function contextFor(j){
   const ctx=await browser.newContext({serviceWorkers:'block',permissions:['microphone']});
   await ctx.addInitScript(()=>{const P=window.RTCPeerConnection;window.__voiceConnections=[];window.RTCPeerConnection=class extends P{constructor(config={}){super({...config,iceServers:[]});window.__voiceConnections.push(this)}}});
@@ -21,9 +21,10 @@ for(let i=1;i<=10;i++){
    if(u.pathname.endsWith('/iris_accounts'))return json([profiles[j]]);
    if(u.pathname.endsWith('/iris_devices')){if(m==='POST')devices.push(route.request().postDataJSON());let own=devices.filter(d=>d.user_id===ids[j]);if(u.searchParams.has('id'))own=own.filter(d=>'eq.'+d.id===u.searchParams.get('id'));if(m==='PATCH')for(const d of own)Object.assign(d,route.request().postDataJSON());return json(own)}
    if(u.pathname.endsWith('/iris_burners'))return json([]);
+   if(u.pathname.endsWith('/rpc/iris_exchange_ice')){const a=route.request().postDataJSON(),r=calls.find(c=>c.id===a.p_id);if(!r||a.p_revision!==r.revision||![r.from,r.to].includes(a.p_device))return json(null);const key=r.id+':'+r.revision+':';ice.set(key+a.p_device,a.p_candidates);const other=ice.get(key+(a.p_device===r.from?r.to:r.from))||[];iceDelivered+=other.length;return json(other)}
    if(u.pathname.endsWith('/rpc/iris_voice')){
     const a=route.request().postDataJSON(),device=a.p_device,action=a.p_action;
-    const project=r=>r?{id:r.id,side:r.from===device?'out':'in',peer:r.from===device?r.callee_label:r.caller_label,state:r.state,offer:r.offer,answer:r.answer,revision:r.revision,expires_at:new Date(Date.now()+90000).toISOString()}:null;
+    const project=r=>r?{id:r.id,side:r.from===device?'out':'in',peer:r.from===device?r.callee_label:r.caller_label,state:r.state,offer:strip(r.offer),answer:strip(r.answer),revision:r.revision,expires_at:new Date(Date.now()+90000).toISOString()}:null;
     if(action==='start'){const target=profiles.find(p=>'@'+p.username===a.p_target||'+'+p.iris_prefix+p.chosen_digits===a.p_target);const to=devices.find(d=>d.user_id===target?.user_id&&d.id!==device);if(!to)return json({error:'Recipient is offline.'});const r={id:String(++seq),from:device,to:to.id,caller_label:'@'+profiles[j].username,callee_label:a.p_target,state:'ringing',offer:a.p_sdp,answer:null,revision:1};calls.push(r);return json(project(r))}
     const r=a.p_id?calls.find(c=>c.id===a.p_id&&(c.from===device||c.to===device)):calls.find(c=>c.to===device&&c.state==='ringing');if(!r)return json(null);
     if(action==='answer'){r.answer=a.p_sdp;r.state='answered'}if(action==='end'||action==='decline')r.state=action==='end'?'ended':'declined';if(action==='restart'){r.offer=a.p_sdp;r.answer=null;r.revision++}return json(project(r));
@@ -41,9 +42,9 @@ for(let i=1;i<=10;i++){
   for(const page of [a,b])await page.waitForFunction(async()=>{const pc=window.__voiceConnections.at(-1);if(!pc)return false;return [...(await pc.getStats()).values()].some(r=>r.type==='inbound-rtp'&&r.kind==='audio'&&r.packetsReceived>0)},{},{timeout:10000});
   await da.getByRole('button',{name:'Mute',exact:true}).click();assert.equal(await a.evaluate(()=>window.__voiceConnections.at(-1).getSenders().find(s=>s.track?.kind==='audio').track.enabled),false);
   await da.getByRole('button',{name:'Unmute',exact:true}).click();assert.equal(await a.evaluate(()=>window.__voiceConnections.at(-1).getSenders().find(s=>s.track?.kind==='audio').track.enabled),true);
-  await da.getByRole('button',{name:'End Call',exact:true}).click();await db.waitFor({state:'hidden',timeout:10000});assert.equal(calls.at(-1).state,'ended');
+  await da.getByRole('button',{name:'End Call',exact:true}).click();await db.waitFor({state:'hidden',timeout:10000});assert.equal(calls.at(-1).state,'ended');assert.ok(iceDelivered>0,'Trickle candidates must be delivered independently of SDP');
   assert.ok(await a.evaluate(()=>window.__voiceConnections.at(-1).connectionState==='closed'));assert.ok(await b.evaluate(()=>window.__voiceConnections.at(-1).connectionState==='closed'));
-  console.log('PASS Online Voice '+i+'/10 · independent browser sessions, online dial, ring/answer, bidirectional RTP, mute, remote hangup and cleanup');
+  console.log('PASS Online Voice '+i+'/10 · independent browser sessions, online dial, ring/answer, candidate-only ICE exchange, bidirectional RTP, mute, remote hangup and cleanup');
  }finally{await ca.close();await cb.close()}
 }
 }finally{await browser.close()}
