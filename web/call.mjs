@@ -1,4 +1,4 @@
-import {transportState} from './voice-network.mjs?v=31';
+import {transportState} from './voice-network.mjs?v=32';
 export const MAX_CODE=100000;
 export function encodeCode(packet){return JSON.stringify(packet)}
 export function decodeCode(code,expected){if(typeof code!=='string'||code.length>MAX_CODE)throw Error('Invalid call code');let p;try{p=JSON.parse(code)}catch{throw Error('Paste a complete Iris call code')}if(!p||p.v!==1||p.type!==expected||typeof p.id!=='string'||!/^[a-f0-9]{32}$/.test(p.id)||typeof p.sdp!=='string'||!p.sdp.startsWith('v=0')||typeof p.alias!=='string'||!/^(identity|iris|burn):[a-f0-9]{32}$/.test(p.alias)||!Number.isFinite(p.until)||p.until<=Date.now()||p.until>Date.now()+900000)throw Error('Invalid or expired call code');return p}
