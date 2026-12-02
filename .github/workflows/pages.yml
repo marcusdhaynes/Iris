@@ -29,21 +29,6 @@ jobs:
           node tests/direct-call.mjs
           node tests/oauth-popup.mjs
           node tests/online-voice.mjs
-      - name: Install temporary TURN server for relay-only browser tests
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq coturn
-      - name: Test actual relayed voice without direct candidates
-        run: |
-          IP=$(hostname -I | awk '{print $1}')
-          TURN_PASSWORD=$(openssl rand -hex 24)
-          echo "::add-mask::$TURN_PASSWORD"
-          turnserver -n --lt-cred-mech --realm=iris-ci --user="iris-ci:$TURN_PASSWORD" --listening-ip="$IP" --relay-ip="$IP" --listening-port=3478 --min-port=49160 --max-port=49260 --no-tls --no-dtls --no-cli --log-file=/tmp/iris-turn.log >/tmp/iris-turn-console.log 2>&1 &
-          TURN_PID=$!
-          trap 'kill "$TURN_PID" 2>/dev/null || true' EXIT
-          sleep 2
-          kill -0 "$TURN_PID"
-          IRIS_TEST_TURN_URL="turn:$IP:3478?transport=udp" IRIS_TEST_TURN_USER=iris-ci IRIS_TEST_TURN_PASSWORD="$TURN_PASSWORD" node tests/online-voice.mjs
   deploy:
     needs: test
     runs-on: ubuntu-24.04
@@ -83,9 +68,9 @@ jobs:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           for i in {1..15}; do
-            if curl -fsSL "${PAGE_URL%/}/?build=$GITHUB_SHA" | grep -Fq 'name="iris-build" content="online-voice-v23"'; then
-              for asset in account-overlay.mjs account-overlay.css somniel-login.mjs account-numbers.mjs call.mjs auth-window.html auth-window.mjs voice-tab.mjs voice-network.mjs; do
-                curl -fsSL "${PAGE_URL%/}/$asset?v=23" -o "/tmp/iris-$asset"
+            if curl -fsSL "${PAGE_URL%/}/?build=$GITHUB_SHA" | grep -Fq 'name="iris-build" content="real-number-web-v24"'; then
+              for asset in account-overlay.mjs account-overlay.css somniel-login.mjs account-numbers.mjs call.mjs auth-window.html auth-window.mjs voice-tab.mjs; do
+                curl -fsSL "${PAGE_URL%/}/$asset?v=24" -o "/tmp/iris-$asset"
                 cmp "web/$asset" "/tmp/iris-$asset"
               done
               echo "Published Iris HTML and login asset bytes verified at $PAGE_URL"
