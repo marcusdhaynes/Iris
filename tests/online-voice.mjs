@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 const origin='https://marcusdhaynes.github.io',home=origin+'/Iris/',api='https://tbrqqjrzknhdnwcpkqro.supabase.co';
 const browser=await chromium.launch({headless:true,channel:'chrome',args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--disable-features=WebRtcHideLocalIpsWithMdns']});
 try{
-for(let i=1;i<=20;i++){const ownReal=i>10;
+for(let i=1;i<=40;i++){const ownReal=i%2===1;
  const ids=['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002'];if(ownReal)ids[1]=ids[0];
  const profiles=ids.map((user_id,j)=>({user_id,identity:'id-'+j,iris_number:'number-'+j,username:'voice_test_'+j,subscriber_number:2000000000+j,iris_prefix:'0',chosen_digits:String(2000000000+j),real_number:null}));if(ownReal)profiles[1]=profiles[0];
  const devices=[],calls=[],ice=new Map(),challenges=new Map();let seq=0,iceDelivered=0;const strip=s=>s?.replace(/^a=candidate:.*\r?\n/gm,'').replace(/^a=end-of-candidates\r?\n/gm,'');
@@ -54,7 +54,7 @@ for(let i=1;i<=20;i++){const ownReal=i>10;
   await da.getByRole('button',{name:'Unmute',exact:true}).click();assert.equal(await a.evaluate(()=>window.__voiceConnections.at(-1).getSenders().find(s=>s.track?.kind==='audio').track.enabled),true);
   const before=await Promise.all([a,b].map(page=>page.evaluate(async()=>{const p=window.__voiceConnections.at(-1);return {ufrag:p.localDescription.sdp.match(/^a=ice-ufrag:(.+)$/m)[1],packets:[...(await p.getStats()).values()].filter(r=>r.type==='inbound-rtp'&&r.kind==='audio').reduce((n,r)=>n+r.packetsReceived,0)}})));await da.locator('.iris-call-actions details summary').click();await da.getByRole('button',{name:'Reconnect',exact:true}).click();await da.getByRole('button',{name:'Reconnect',exact:true}).waitFor({state:'attached'});await a.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Reconnect')?.disabled,{},{timeout:20000});assert.equal(calls.at(-1).revision,2);for(const [j,page] of [a,b].entries()){await page.waitForFunction(async old=>{const p=window.__voiceConnections.at(-1);return p.signalingState==='stable'&&p.connectionState==='connected'&&p.localDescription.sdp.match(/^a=ice-ufrag:(.+)$/m)[1]!==old.ufrag&&[...(await p.getStats()).values()].some(r=>r.type==='inbound-rtp'&&r.kind==='audio'&&r.packetsReceived>old.packets)},before[j],{timeout:20000})}await da.getByRole('button',{name:'End Call',exact:true}).click();await db.waitFor({state:'hidden',timeout:10000});assert.equal(calls.at(-1).state,'ended');assert.ok(iceDelivered>0,'Trickle candidates must be delivered independently of SDP');
   assert.ok(await a.evaluate(()=>window.__voiceConnections.at(-1).connectionState==='closed'));assert.ok(await b.evaluate(()=>window.__voiceConnections.at(-1).connectionState==='closed'));
-  console.log((ownReal?'PASS Real Number Web Voice '+(i-10):'PASS Online Voice '+i)+'/10 · independent browser sessions, online dial, ring/answer, candidate-only ICE exchange, bidirectional RTP, mute, ICE restart and resumed audio, remote hangup and cleanup');
+  console.log((ownReal?'PASS Real Number Web Voice '+Math.ceil(i/2):'PASS Online Voice '+Math.floor(i/2))+'/20 · independent browser sessions, online dial, ring/answer, candidate-only ICE exchange, bidirectional RTP, mute, ICE restart and resumed audio, remote hangup and cleanup');
  }finally{await ca.close();await cb.close()}
 }
 }finally{await browser.close()}
