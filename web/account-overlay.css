@@ -24,3 +24,5 @@
 .voice-tools>button{min-width:0;max-width:100%;white-space:normal}.voice-tools:has(.voice-dial-input)>button{grid-column:1/-1}.mast-right .mode span{white-space:nowrap}
 
 .iris-account-card[data-section="real-number"]{grid-template-columns:repeat(2,minmax(0,1fr))}.iris-account-card[data-section="real-number"]>.iris-real-link-state{grid-column:1/-1;color:var(--cyan)!important;overflow-wrap:anywhere}.iris-account-card[data-section="real-number"] .dial-input{min-width:0}.iris-account-card[data-section="real-number"]>button{width:100%}
+
+.voice-receiving-setup{grid-column:1/-1;display:grid;gap:8px}.voice-receiving-setup p{font-size:12px;line-height:1.4;margin:0}.voice-receiving-setup input{width:100%}.voice-receiving-setup button{min-height:32px}
