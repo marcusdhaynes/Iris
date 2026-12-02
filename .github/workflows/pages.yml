@@ -68,9 +68,9 @@ jobs:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           for i in {1..15}; do
-            if curl -fsSL "${PAGE_URL%/}/?build=$GITHUB_SHA" | grep -Fq 'name="iris-build" content="refined-call-v30"'; then
-              for asset in styles.css account-overlay.mjs account-overlay.css somniel-login.mjs account-numbers.mjs call.mjs auth-window.html auth-window.mjs voice-tab.mjs real-number.mjs app.mjs; do
-                curl -fsSL "${PAGE_URL%/}/$asset?v=30" -o "/tmp/iris-$asset"
+            if curl -fsSL "${PAGE_URL%/}/?build=$GITHUB_SHA" | grep -Fq 'name="iris-build" content="mobile-audio-v31"'; then
+              for asset in styles.css account-overlay.mjs account-overlay.css somniel-login.mjs account-numbers.mjs call.mjs auth-window.html auth-window.mjs voice-tab.mjs real-number.mjs app.mjs voice-network.mjs; do
+                curl -fsSL "${PAGE_URL%/}/$asset?v=31" -o "/tmp/iris-$asset"
                 cmp "web/$asset" "/tmp/iris-$asset"
               done
               echo "Published Iris HTML and login asset bytes verified at $PAGE_URL"
