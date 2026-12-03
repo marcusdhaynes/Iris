@@ -1,0 +1,7 @@
+import {performance} from 'node:perf_hooks';
+import {setTimeout as sleep} from 'node:timers/promises';
+import {quantumTailMs,lowLeadMs} from '../web/voice-capture.mjs';
+async function trial(sample,fast){const start=performance.now();const tail=quantumTailMs(sample,fast?128:512);if(tail>0)await sleep(tail);const sent=performance.now();await sleep(20);await sleep(20);const arrived=performance.now();await sleep(fast?lowLeadMs(0):12);return {total:performance.now()-start,transport:arrived-sent,tail:sent-start};}
+const baseline=[],improved=[];for(let i=0;i<20;i++){const sample=2400*(i+1)+(i*73%512);if(i%2===0){baseline.push(await trial(sample,false));improved.push(await trial(sample,true))}else{improved.push(await trial(sample,true));baseline.push(await trial(sample,false))}}
+const summarize=(rows,k)=>{const a=rows.map(r=>r[k]).sort((a,b)=>a-b);return {mean:a.reduce((x,y)=>x+y)/a.length,median:(a[9]+a[10])/2,p95:a[18],min:a[0],max:a[19]}};
+console.log(JSON.stringify({description:'20 matched timer trials: frame boundary to scheduled playout, simulated 2x20ms links; excludes 50ms frame fill, actual device/codec latency and real network',baseline:{total:summarize(baseline,'total'),transport:summarize(baseline,'transport'),tail:summarize(baseline,'tail')},improved:{total:summarize(improved,'total'),transport:summarize(improved,'transport'),tail:summarize(improved,'tail')}},null,2));

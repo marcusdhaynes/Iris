@@ -23,6 +23,8 @@ jobs:
         run: node tests/latency-compare.mjs
       - name: 20-pair encrypted push scheduling benchmark
         run: node tests/latency-push-compare.mjs
+      - name: 20-pair capture and playout latency benchmark
+        run: node tests/latency-pipeline-compare.mjs
       - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - run: google-chrome --version
       - run: |
@@ -75,9 +77,9 @@ jobs:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           for i in {1..15}; do
-            if curl -fsSL "${PAGE_URL%/}/?build=$GITHUB_SHA" | grep -Fq 'name="iris-build" content="push-audio-v38"'; then
-              for asset in styles.css account-overlay.mjs account-overlay.css somniel-login.mjs account-numbers.mjs call.mjs auth-window.html auth-window.mjs voice-tab.mjs real-number.mjs app.mjs voice-network.mjs https-voice.mjs device-hub.mjs account-manager.mjs audio-quality.mjs voice-push.mjs; do
-                curl -fsSL "${PAGE_URL%/}/$asset?v=38" -o "/tmp/iris-$asset"
+            if curl -fsSL "${PAGE_URL%/}/?build=$GITHUB_SHA" | grep -Fq 'name="iris-build" content="render-audio-v39"'; then
+              for asset in styles.css account-overlay.mjs account-overlay.css somniel-login.mjs account-numbers.mjs call.mjs auth-window.html auth-window.mjs voice-tab.mjs real-number.mjs app.mjs voice-network.mjs https-voice.mjs device-hub.mjs account-manager.mjs audio-quality.mjs voice-push.mjs voice-capture.mjs; do
+                curl -fsSL "${PAGE_URL%/}/$asset?v=39" -o "/tmp/iris-$asset"
                 cmp "web/$asset" "/tmp/iris-$asset"
               done
               echo "Published Iris HTML and login asset bytes verified at $PAGE_URL"
