@@ -1,0 +1,1 @@
+class Detector extends AudioWorkletProcessor{constructor(){super();this.last=-1e9}process(ins,outs){const x=ins[0]?.[0];if(x)for(let i=0;i<x.length;i++)if(Math.abs(x[i])>.035&&currentFrame+i-this.last>sampleRate*.16){this.last=currentFrame+i;this.port.postMessage(this.last/sampleRate);break}return true}}registerProcessor('detector',Detector)

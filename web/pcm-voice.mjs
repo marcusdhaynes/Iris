@@ -1,0 +1,33 @@
+export const PCM_RATE=48000,PCM_SAMPLES=480,PCM_BYTES=968;
+export const PCM_LABEL='iris-pcm-v1';
+export function encodePcmPacket(seq,pcm){const b=new ArrayBuffer(PCM_BYTES),v=new DataView(b);v.setUint32(0,0x49525031);v.setUint32(4,seq);for(let i=0;i<PCM_SAMPLES;i++)v.setInt16(8+2*i,Math.max(-32768,Math.min(32767,Math.round(pcm[i]*32768))),true);return b}
+export function decodePcmPacket(b){if(!(b instanceof ArrayBuffer)||b.byteLength!==PCM_BYTES)return null;const v=new DataView(b),seq=v.getUint32(4);if(v.getUint32(0)!==0x49525031||!seq)return null;const pcm=new Float32Array(PCM_SAMPLES);for(let i=0;i<PCM_SAMPLES;i++)pcm[i]=v.getInt16(8+2*i,true)/32768;return {seq,pcm}}
+export function pcmEligible({route,rtt,loss,jitter}){return route==='Direct'&&Number.isFinite(rtt)&&rtt<=.05&&Number.isFinite(loss)&&loss<=1&&Number.isFinite(jitter)&&jitter<=.012}
+export class PcmQueue{
+ constructor(){this.ring=new Float32Array(PCM_SAMPLES*6);this.reset()}
+ reset(){this.read=0;this.write=0;this.size=0;this.phase=0;this.last=0;this.seq=0;this.started=false}
+ push(seq,pcm){if(seq<=this.seq||pcm.length!==PCM_SAMPLES)return false;if(this.seq&&seq-this.seq>1){this.last=0}this.seq=seq;while(this.size+PCM_SAMPLES>PCM_SAMPLES*3){this.read=(this.read+PCM_SAMPLES)%this.ring.length;this.size-=PCM_SAMPLES;this.phase=0}for(const x of pcm){this.ring[this.write]=x;this.write=(this.write+1)%this.ring.length;this.size++}return true}
+ render(out,rate){if(!this.started&&this.size>=PCM_SAMPLES)this.started=true;const ratio=PCM_RATE/rate*(this.size>PCM_SAMPLES*2?1.02:this.size<PCM_SAMPLES/2?.99:1);for(let i=0;i<out.length;i++){if(!this.started||this.size<2){this.last*=.97;out[i]=this.last;if(this.size<2){this.started=false;this.size=0;this.read=this.write;this.phase=0}continue}const a=this.ring[this.read],b=this.ring[(this.read+1)%this.ring.length];this.last=out[i]=a+(b-a)*this.phase;this.phase+=ratio;const n=Math.min(this.size,Math.floor(this.phase));this.phase-=n;this.read=(this.read+n)%this.ring.length;this.size-=n}}
+}
+const modules=new WeakMap();
+export function warmPcm(context){if(!context?.audioWorklet)return Promise.resolve(false);let p=modules.get(context);if(!p){p=context.audioWorklet.addModule(new URL('./pcm-voice.mjs?v=40',import.meta.url)).then(()=>true).catch(()=>{modules.delete(context);return false});modules.set(context,p)}return p}
+if(typeof AudioWorkletProcessor!=='undefined'&&typeof registerProcessor==='function'){
+ class IrisPcm extends AudioWorkletProcessor{
+  constructor(){super();this.queue=new PcmQueue();this.capture=false;this.playback=false;this.muted=false;this.phase=0;this.prev=0;this.offset=0;this.seq=0;this.frame=new Float32Array(PCM_SAMPLES);this.port.onmessage=e=>{const m=e.data;if(m.type==='packet'){if(this.playback)this.queue.push(m.seq,m.pcm)}else if(m.type==='config'){if(this.capture!==m.capture||this.muted!==m.muted){this.offset=0;this.phase=0;this.prev=0}if(this.playback!==m.playback)this.queue.reset();this.capture=m.capture;this.playback=m.playback;this.muted=m.muted}}}
+  process(inputs,outputs){const out=outputs[0]?.[0];if(out){if(this.playback)this.queue.render(out,sampleRate);else out.fill(0)}const samples=inputs[0]?.[0];if(this.capture&&samples){for(const value of samples){this.phase+=PCM_RATE;while(this.phase>=sampleRate){this.phase-=sampleRate;const fraction=1-this.phase/PCM_RATE;this.frame[this.offset++]=this.muted?0:this.prev+fraction*(value-this.prev);if(this.offset===PCM_SAMPLES){const packet=encodePcmPacket(++this.seq,this.frame);this.offset=0;this.port.postMessage(packet,[packet])}}this.prev=value}}return true}
+ }
+ registerProcessor('iris-pcm',IrisPcm)
+}
+export class PcmLane{
+ constructor({context,stream,output,onActive=()=>{},now=()=>performance.now()}){Object.assign(this,{context,stream,output,onActive,now});this.closed=false;this.good=false;this.peer=false;this.active=false;this.muted=false;this.last=0;this.streak=0;this.seq=0;this.lastArrival=0;this.drops=0;this.received=0}
+ async attach(channel){if(this.closed||this.channel)return;this.channel=channel;channel.binaryType='arraybuffer';channel.onmessage=e=>this.receive(e.data);channel.onopen=()=>this.hello();channel.onclose=()=>this.disable();channel.onerror=()=>this.disable();try{if(!await warmPcm(this.context)||this.closed)return;this.node=new AudioWorkletNode(this.context,'iris-pcm',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1});this.node.port.onmessage=e=>{if(this.good&&this.peer&&!this.closed&&this.channel.readyState==='open'&&this.channel.bufferedAmount<PCM_BYTES*2)try{this.channel.send(e.data)}catch{}};this.replaceStream(this.stream);this.node.connect(this.output);this.configure();this.hello();this.timer=setInterval(()=>{if(this.active&&this.now()-this.last>90){this.streak=0;this.setActive(false)}},30)}catch{this.disable()}}
+ hello(){if(this.node&&this.channel?.readyState==='open')try{this.channel.send('iris-pcm-ready-v1')}catch{}}
+ replaceStream(stream){this.stream=stream;this.source?.disconnect();if(this.node){this.source=this.context.createMediaStreamSource(stream);this.source.connect(this.node)}}
+ configure(){this.node?.port.postMessage({type:'config',capture:this.good&&this.peer,playback:this.active,muted:this.muted})}
+ setQuality(good){good=!!good;if(this.good===good)return;this.good=good;if(!good){this.streak=0;this.setActive(false)}this.configure()}
+ setMute(value){this.muted=!!value;this.configure()}
+ receive(data){if(this.closed)return;if(data==='iris-pcm-ready-v1'){if(!this.peer){this.peer=true;this.hello();this.configure()}return}if(!this.good||!this.peer||!this.node)return;const packet=decodePcmPacket(data);if(!packet||packet.seq<=this.seq)return;const now=this.now();const gap=this.seq?packet.seq-this.seq-1:0;this.drops+=gap;this.received++;this.streak=gap===0&&(!this.lastArrival||now-this.lastArrival<35)?this.streak+1:1;this.seq=packet.seq;this.last=this.lastArrival=now;if(this.active&&(gap>=3||this.drops>2&&this.drops/Math.max(1,this.received+this.drops)>.05)){this.streak=0;this.setActive(false)}if(!this.active&&this.streak>=8){this.drops=0;this.received=0;this.setActive(true)}if(this.active)this.node.port.postMessage({type:'packet',seq:packet.seq,pcm:packet.pcm},[packet.pcm.buffer])}
+ setActive(value){if(this.active===value)return;this.active=value;this.configure();this.onActive(value)}
+ disable(){this.good=false;this.streak=0;this.setActive(false);this.configure()}
+ close(){if(this.closed)return;this.closed=true;this.disable();clearInterval(this.timer);if(this.channel){this.channel.onmessage=this.channel.onopen=this.channel.onclose=this.channel.onerror=null;try{this.channel.close()}catch{}}if(this.node){this.node.port.onmessage=null;this.node.port.close();this.node.disconnect()}this.source?.disconnect()}
+}

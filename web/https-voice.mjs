@@ -1,4 +1,4 @@
-import {CaptureFramer,encodeSample,lowLeadMs,scheduledStart,warmVoiceCapture} from './voice-capture.mjs?v=39';
+import {CaptureFramer,encodeSample,lowLeadMs,scheduledStart,warmVoiceCapture} from './voice-capture.mjs?v=40';
 export {encodeSample};
 // Encrypted, bounded HTTPS fallback for networks which block WebRTC.
 const RATE=12000,FAST_RATE=48000,SAMPLES=2400;

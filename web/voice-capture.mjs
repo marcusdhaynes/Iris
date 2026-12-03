@@ -10,7 +10,7 @@ export class CaptureFramer{
  capture(samples,sourceRate){if(!this.enabled||!samples||!Number.isFinite(sourceRate)||sourceRate<8000||sourceRate>192000)return;for(const value of samples){this.phase+=this.rate;while(this.phase>=sourceRate){this.phase-=sourceRate;const fraction=1-this.phase/this.rate;this.frame[this.offset++]=encodeSample(this.muted?0:this.previous+fraction*(value-this.previous));if(this.offset===FRAME_SAMPLES){const frame=this.frame;this.frame=new Uint8Array(FRAME_SAMPLES);this.offset=0;this.emit(frame,this.rate,this.version)}}this.previous=value}}
 }
 const modules=new WeakMap();
-export function warmVoiceCapture(context){if(!context?.audioWorklet)return Promise.resolve(false);let ready=modules.get(context);if(!ready){ready=context.audioWorklet.addModule(new URL('./voice-capture.mjs?v=39',import.meta.url).href).then(()=>true).catch(()=>{modules.delete(context);return false});modules.set(context,ready)}return ready}
+export function warmVoiceCapture(context){if(!context?.audioWorklet)return Promise.resolve(false);let ready=modules.get(context);if(!ready){ready=context.audioWorklet.addModule(new URL('./voice-capture.mjs?v=40',import.meta.url).href).then(()=>true).catch(()=>{modules.delete(context);return false});modules.set(context,ready)}return ready}
 if(typeof AudioWorkletProcessor!=='undefined'&&typeof registerProcessor==='function'){
  class IrisVoiceCapture extends AudioWorkletProcessor{
   constructor(){super();this.framer=new CaptureFramer((frame,rate,version)=>this.port.postMessage({frame,rate,version},[frame.buffer]));this.port.onmessage=e=>this.framer.configure(e.data)}
