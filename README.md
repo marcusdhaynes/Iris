@@ -54,3 +54,6 @@ The last confirmed deployed version was v37; v38–41 were blocked by cancelled/
 
 ### PCM recovery (v43)
 Receive-side underrun cooldown no longer disables outbound capture, preventing reciprocal silence. Activation retains the three newest received packets to prime playback. The final sample is consumed instead of counted as an underrun. Twenty recovery tests exercise cooldown and automatic resumption. Browser PCM verification is again a deployment gate; production PCM remains disabled until that gate passes and the integrated path is verified.
+
+### Adaptive workspace (v44)
+Fluid layout uses actual CSS viewport/container dimensions. Three-panel desktop, two-panel medium, single-panel narrow and side navigation on short landscape screens. Supplementary context and social side content can be opened through More Details instead of disappearing. Active call, search and profile stay reachable; short screens use local scrolling and keyboard-aware sizing. Account dropdown retains its shared Somniel sizing. Forty dynamic viewport cases across all three modules and five active-call header cases supplement the existing full 20-viewport functional suite. The disabled PCM experiment remains a separate reported diagnostic and is not part of the deployed calling path; shipping UI remains gated by all production tests.
