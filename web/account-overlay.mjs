@@ -1,14 +1,15 @@
-import {CallOutput,clampGain,volumeFromSlider,sliderFromVolume,gainLabel,microphoneConstraints} from './audio-quality.mjs?v=37';
-import {DeviceWake,deviceSnapshot} from './device-hub.mjs?v=37';
-import {countries,normalizeNumber,preferredCountry,storeCountry,numberCountry,realNumberMatch} from './real-number.mjs?v=37';
-import {HttpsVoice} from './https-voice.mjs?v=37';
-import {voiceIceServers,routeType,candidateCounts} from './voice-network.mjs?v=37';
-import {VoiceTabLease} from './voice-tab.mjs?v=37';
-import {prefixes,normalizeUsername,validPrefix,irisDisplay,resolveOwnIris,numberLength,onlyDigits,formatDigits,validDigits} from './account-numbers.mjs?v=37';
-import {mountSomnielLogin,applyProviderAvailability,showSomnielAccount,showSomnielSignIn} from './somniel-login.mjs?v=37';
+import {CallOutput,clampGain,volumeFromSlider,sliderFromVolume,gainLabel,microphoneConstraints} from './audio-quality.mjs?v=38';
+import {DeviceWake,deviceSnapshot} from './device-hub.mjs?v=38';
+import {countries,normalizeNumber,preferredCountry,storeCountry,numberCountry,realNumberMatch} from './real-number.mjs?v=38';
+import {VoicePush} from './voice-push.mjs?v=38';
+import {HttpsVoice} from './https-voice.mjs?v=38';
+import {voiceIceServers,routeType,candidateCounts} from './voice-network.mjs?v=38';
+import {VoiceTabLease} from './voice-tab.mjs?v=38';
+import {prefixes,normalizeUsername,validPrefix,irisDisplay,resolveOwnIris,numberLength,onlyDigits,formatDigits,validDigits} from './account-numbers.mjs?v=38';
+import {mountSomnielLogin,applyProviderAvailability,showSomnielAccount,showSomnielSignIn} from './somniel-login.mjs?v=38';
 import {readUsername} from './account-manager.mjs?v=20261202-shared-view1';
-import {SomnielIdentity,PROJECT,PUBLIC_KEY,oauthURL} from './somniel-identity.mjs?v=37';
-import {DirectCall} from './call.mjs?v=37';
+import {SomnielIdentity,PROJECT,PUBLIC_KEY,oauthURL} from './somniel-identity.mjs?v=38';
+import {DirectCall} from './call.mjs?v=38';
 const $=id=>document.getElementById(id),el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n},make=(tag,cls,text='')=>{const n=el(tag,text);n.className=cls;return n},button=(text,fn,cls='ghost')=>{const b=make('button',cls,text);b.type='button';b.onclick=fn;return b};
 const voiceLease=new VoiceTabLease();
 const account=new SomnielIdentity(undefined,undefined,sessionStorage,{sessionKey:'iris.somniel.session.v1'});
@@ -17,8 +18,8 @@ const receiverMode=new URL(location.href).searchParams.get('receive')==='1';
 let deviceWake=null,hubTimer=null,hubBusy=false,hubAgain=false,hubMessages=[],hubSignature='',hubLastDirectory=0,hubError='',lastPeerDevice='',sharedUsername='',sharedUserId='',sharedLoad=0,refreshRevision=0,lastAccountRefresh=0,selectedTarget='',user=null,profile=null,devices=[],burners=[],localId='',call=null,pending=null,ring=null,polling=false,busy=false,providers={},signup=false,started=false,lastBeat=0,generation=0;
 const overlay=el('dialog');overlay.id='iris-account-overlay';overlay.className='iris-account-overlay';overlay.setAttribute('aria-label','Somniel account');
 const mount=el('div');mount.id='iris-somniel-mount';const member=el('div');member.id='iris-account-member';const status=make('p','account-status');status.setAttribute('role','status');const top=make('div','account-top');top.append(button('×',closeAccount,'account-close'));overlay.append(top,mount,member,status);document.body.append(overlay);
-mountSomnielLogin(mount,{appName:'Iris',compact:true,theme:'host',inlineAccount:true});compactCredentials();member.hidden=true;overlay.dataset.irisBuild='37';
-const profileButton=$('profile');profileButton.setAttribute('aria-haspopup','dialog');profileButton.title='Somniel Login · Iris v37';profileButton.setAttribute('aria-expanded','false');
+mountSomnielLogin(mount,{appName:'Iris',compact:true,theme:'host',inlineAccount:true});compactCredentials();member.hidden=true;overlay.dataset.irisBuild='38';
+const profileButton=$('profile');profileButton.setAttribute('aria-haspopup','dialog');profileButton.title='Somniel Login · Iris v38';profileButton.setAttribute('aria-expanded','false');
 function say(t){status.textContent=t;if(!overlay.open){const toast=$('toast');if(toast){toast.textContent=t;setTimeout(()=>{if(toast.textContent===t)toast.textContent=''},4500)}}}
 function open(){if(!overlay.open)overlay.showModal();if(user)void refreshSharedAccount().catch(e=>say(e.message));profileButton.setAttribute('aria-expanded','true');if(user&&profile&&!busy&&Date.now()-lastAccountRefresh>5000){const g=generation;void refresh().then(()=>{if(g===generation&&overlay.open&&!busy&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))paint()}).catch(e=>say(e.message))}}
 function closeAccount({focus=true}={}){profileButton.setAttribute('aria-expanded','false');if(overlay.open)overlay.close();if(focus&&!callDialog.open)profileButton.focus({preventScroll:true})}
@@ -48,7 +49,7 @@ function providerPopup(provider){
  if(!oauthReady){say('Secure Sign-In Is Preparing. Press The Provider Again.');void prepareOAuth().catch(()=>{});return}
  const {verifier,challenge}=oauthReady;oauthReady=null;void prepareOAuth().catch(()=>{});
  const nonce=b64(crypto.getRandomValues(new Uint8Array(24)));
- const launch=new URL('./auth-window.html?v=37',location.href);launch.hash=new URLSearchParams({nonce,challenge,provider}).toString();
+ const launch=new URL('./auth-window.html?v=38',location.href);launch.hash=new URLSearchParams({nonce,challenge,provider}).toString();
  const popup=window.open(launch.href,'iris-auth-'+crypto.randomUUID(),'popup,width=490,height=680');
  if(!popup){say('Allow Pop-Ups For Iris, Then Try Again.');return}
  void run(async()=>{
@@ -165,7 +166,7 @@ function ensureOutput(){if(!ringContext)return null;if(!output){output=new CallO
 async function resumeOutput(){if(!ringContext)return;try{await ringContext.resume();if(!call||ringContext.state!=='running')return;const out=ensureOutput();if(remoteStream&&(!httpsVoice||directPlayback)&&out){out.attach(remoteStream);audio.muted=true;audio.hidden=true}}catch{}}
 function applyVolume(v){outputGain=clampGain(v);ensureOutput()?.setGain(outputGain);if(!output||ringContext?.state!=='running')audio.volume=Math.min(1,outputGain)}
 async function audioExchange(p,key=null,frames=[],after=0){return db('rpc/iris_voice_audio_fast','','POST',{p_device:localId,p_id:p.id,p_key:key,p_frames:frames,p_after:after},1800)}
-async function startHttpsVoice(s,p){if(httpsVoice||call!==s||!pending?.id||!ringContext)return;clearTimeout(recoveryTimer);recovering=false;const epoch=callEpoch;let fallback;fallback=new HttpsVoice({stream:s.stream,context:ringContext,output:ensureOutput()?.gain,callId:p.id,side:p.side,exchange:(key,frames,after)=>audioExchange(p,key,frames,after),onState:state=>{if(httpsVoice!==fallback||epoch!==callEpoch)return;if(directPlayback&&state!=='failed')return;if(state==='connected'){if(!connectedAt)connectedAt=Date.now();sayCall('Connected · Encrypted Web Audio');quality.textContent='HTTPS Audio Fallback';ringStop()}else if(state==='failed'){if(directPlayback){fallback.close();httpsVoice=null;actions.replaceChildren(...liveButtons());return}void end('Audio Could Not Connect Over WebRTC Or HTTPS.');}else{fallback.wasConnecting=true;sayCall('Connecting Via Web Audio…')}},onAudio:()=>{if(httpsVoice===fallback&&!directPlayback)quality.textContent='HTTPS Audio Fallback · Audio Receiving'}});httpsVoice=fallback;directPlayback=false;directPacketStreak=0;fallback.mute(muted);output?.detach();audio.muted=true;audio.hidden=true;ringStop();sayCall('Connecting Via Web Audio…');actions.replaceChildren(...liveButtons());try{await fallback.start()}catch(e){if(httpsVoice===fallback)await end('Web Audio Fallback Failed: '+errText(e))}}
+async function startHttpsVoice(s,p){if(httpsVoice||call!==s||!pending?.id||!ringContext)return;clearTimeout(recoveryTimer);recovering=false;const epoch=callEpoch;let fallback;fallback=new HttpsVoice({stream:s.stream,context:ringContext,output:ensureOutput()?.gain,callId:p.id,side:p.side,makePush:receive=>new VoicePush({project:PROJECT,apiKey:PUBLIC_KEY,callId:p.id,side:p.side,token:()=>account.authenticatedToken(),receive}),exchange:(key,frames,after)=>audioExchange(p,key,frames,after),onState:state=>{if(httpsVoice!==fallback||epoch!==callEpoch)return;if(directPlayback&&state!=='failed')return;if(state==='connected'){if(!connectedAt)connectedAt=Date.now();sayCall('Connected · Encrypted Web Audio');quality.textContent='HTTPS Audio Fallback';ringStop()}else if(state==='failed'){if(directPlayback){fallback.close();httpsVoice=null;actions.replaceChildren(...liveButtons());return}void end('Audio Could Not Connect Over WebRTC Or HTTPS.');}else{fallback.wasConnecting=true;sayCall('Connecting Via Web Audio…')}},onAudio:()=>{if(httpsVoice===fallback&&!directPlayback)quality.textContent=fallback.transport()+' · Audio Receiving'}});httpsVoice=fallback;directPlayback=false;directPacketStreak=0;fallback.mute(muted);output?.detach();audio.muted=true;audio.hidden=true;ringStop();sayCall('Connecting Via Web Audio…');actions.replaceChildren(...liveButtons());try{await fallback.start()}catch(e){if(httpsVoice===fallback)await end('Web Audio Fallback Failed: '+errText(e))}}
 let lastFallbackProbe=0;
 async function maybeHttpsVoice(s,p){if(fallbackProbeBusy||Date.now()-lastFallbackProbe<500)return;if(httpsVoice||!s||!p?.id||p.state!=='answered'||!p.answer||answering)return;if(!audioCheckAt)audioCheckAt=Date.now();lastFallbackProbe=Date.now();fallbackProbeBusy=true;try{const status=await audioExchange(p);if(call!==s||!pending||pending.id!==p.id)return;const stale=Date.now()-Math.max(audioCheckAt,lastMediaAt)>(s.state()==='failed'?1800:4500);if(status?.requested||stale)await startHttpsVoice(s,p)}catch{}finally{fallbackProbeBusy=false}}
 const modeLabel=document.querySelector('.mast-right .mode span');function readiness(text){if(modeLabel&&modeLabel.textContent!==text)modeLabel.textContent=text}
