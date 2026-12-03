@@ -54,7 +54,7 @@ jobs:
           for i in {1..15}; do curl -fsS http://127.0.0.1:8000/tests/pcm-benchmark.html >/dev/null && break; sleep 1; done
           node tests/pcm-benchmark.mjs
   deploy:
-    needs: test
+    needs: [test, experimental-pcm]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -92,9 +92,9 @@ jobs:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           for i in {1..15}; do
-            if curl -fsSL "${PAGE_URL%/}/?build=$GITHUB_SHA" | grep -Fq 'name="iris-build" content="weak-link-v42"'; then
+            if curl -fsSL "${PAGE_URL%/}/?build=$GITHUB_SHA" | grep -Fq 'name="iris-build" content="pcm-recovery-v43"'; then
               for asset in styles.css account-overlay.mjs account-overlay.css somniel-login.mjs account-numbers.mjs call.mjs auth-window.html auth-window.mjs voice-tab.mjs real-number.mjs app.mjs voice-network.mjs https-voice.mjs device-hub.mjs account-manager.mjs audio-quality.mjs voice-push.mjs voice-capture.mjs pcm-voice.mjs network-adaptation.mjs; do
-                curl -fsSL "${PAGE_URL%/}/$asset?v=42" -o "/tmp/iris-$asset"
+                curl -fsSL "${PAGE_URL%/}/$asset?v=43" -o "/tmp/iris-$asset"
                 cmp "web/$asset" "/tmp/iris-$asset"
               done
               echo "Published Iris HTML and login asset bytes verified at $PAGE_URL"
