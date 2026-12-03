@@ -1,0 +1,7 @@
+import {performance} from 'node:perf_hooks';
+import {setTimeout as sleep} from 'node:timers/promises';
+import {nextExchangeDelay} from '../web/https-voice.mjs';
+const nextDelay=(elapsed,fast)=>fast?nextExchangeDelay(48000,elapsed):50;
+async function round(fast,phase){let done=false,pending=null,stored=null,received=0,created=0;const sender=async()=>{while(!done){const t=performance.now();const frame=pending;await sleep(20);if(frame)stored=frame;await sleep(20);if(!done)await sleep(nextDelay(performance.now()-t,fast));}};const receiver=async()=>{await sleep(phase);while(!done){const t=performance.now();await sleep(20);const frame=stored;await sleep(20);if(frame){received=performance.now();done=true;break;}await sleep(nextDelay(performance.now()-t,fast));}};const a=sender(),b=receiver();await sleep(60+(phase*7)%51);created=performance.now();pending={created};await Promise.all([a,b]);return received-created;}
+let old=[],improved=[];for(let i=0;i<20;i++){const phase=i*7%50;if(i%2===0){old.push(await round(false,phase));improved.push(await round(true,phase))}else{improved.push(await round(true,phase));old.push(await round(false,phase))}}
+const summary=a=>{const b=[...a].sort((a,b)=>a-b);return {mean:a.reduce((x,y)=>x+y)/a.length,median:(b[9]+b[10])/2,p95:b[18],min:b[0],max:b[19],samples:a.map(x=>Math.round(x*10)/10)}};console.log(JSON.stringify({description:'20 paired timer-scheduling trials, simulated 40ms RPC RTT, frame ready to receiver response; not physical audio latency',baseline:summary(old),improved:summary(improved)},null,2));
