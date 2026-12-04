@@ -1,6 +1,6 @@
 # Iris CI/CD persistent completion register
 
-Round 15 — continuing the formal scoring baseline; original Universal GitHub CI/CD Master Directive §§1–17 plus Continuous Development & Completion Directive. Infrastructure-only scope. All acceptance criteria remain open until evidenced. Do not delete tasks or lower criteria to raise progress. Split newly discovered requirements into additional IDs and recalculate prior and current on the same denominator.
+Round 16 — continuing the formal scoring baseline; original Universal GitHub CI/CD Master Directive §§1–17 plus Continuous Development & Completion Directive. Infrastructure-only scope. All acceptance criteria remain open until evidenced. Do not delete tasks or lower criteria to raise progress. Split newly discovered requirements into additional IDs and recalculate prior and current on the same denominator.
 
 ## Evidence and scoring
 
@@ -20,7 +20,8 @@ Round 15 — continuing the formal scoring baseline; original Universal GitHub C
 - E12: [commit 9a6d922](https://github.com/marcusdhaynes/Iris/commit/9a6d9229787e1dbf3feb374259935b5f2689fee9), [run 47261532880](https://github.com/marcusdhaynes/Iris/actions/runs/47261532880): [unit](https://github.com/marcusdhaynes/Iris/actions/runs/47261532880/job/144801891911) 17 metadata, 8 archive, 9 live-verifier and 14 head guard tests; 313/313 Node, registry/cache regressions, zero vulnerabilities, 8 warm hits, PCM 20. [Layout](https://github.com/marcusdhaynes/Iris/actions/runs/47261532880/job/144801892245) repeat duplicate rejection, aggregate rejected, deploy/live skipped. E5 last verified production.
 - E13: [commit 67554c0](https://github.com/marcusdhaynes/Iris/commit/67554c0b47f1e91b05898add3614b6fb769b7aad), [run 47268212710](https://github.com/marcusdhaynes/Iris/actions/runs/47268212710): [unit](https://github.com/marcusdhaynes/Iris/actions/runs/47268212710/job/144824055740) 10 downloader, 17 metadata, 8 archive, 9 live and 14 head guard tests, 313 Node tests, cache/registry recovery, zero audit vulnerabilities; 8 warm hits, PCM 20. [Layout](https://github.com/marcusdhaynes/Iris/actions/runs/47268212710/job/144824056229) repeated actual duplicate rejection, aggregate rejected; deploy/live skipped. E5 last verified production.
 - E14: [commit e29a595](https://github.com/marcusdhaynes/Iris/commit/e29a595cc5acb6264513198bbce4c6f056287293), [production run 47270029189](https://github.com/marcusdhaynes/Iris/actions/runs/47270029189): 313/313 Node tests, prior Python regressions, cache/registry recovery, zero npm vulnerabilities, PCM 20, eight warm hits, original browser suites pass; PWA duplicate defect repeats, aggregate rejects, deploy/live skipped. [Rehearsal A](https://github.com/marcusdhaynes/Iris/actions/runs/47270055273/job/144830177662) actual metadata and archive, 31 files/56 live URLs, guard pass; [B first attempt](https://github.com/marcusdhaynes/Iris/actions/runs/47270061351/job/144830480576) intentional exit 75 after A finished; [B retry](https://github.com/marcusdhaynes/Iris/actions/runs/47270061351/job/144831194476) fresh workspace and exact 31-file archive verified. No deployment. E5 remains last verified production.
-- NEW: round 15 candidate parent E14; read-only timing-accounting tool and six locally passing tests, Python compile, exact tested blob 0613b442673c720362dad256ab1a647842efb52f; mandatory hosted unit self-test added. Actual API field shape inspected; API whole seconds not billed minutes. Hosted qualification pending. No app changes.
+- E15: [commit f414c95](https://github.com/marcusdhaynes/Iris/commit/f414c9556ed13919ddbe6cffef10f5686bb24d66), [run 47270987816](https://github.com/marcusdhaynes/Iris/actions/runs/47270987816): [unit](https://github.com/marcusdhaynes/Iris/actions/runs/47270987816/job/144833247631) six timing self-tests, 313 Node, 8 archive, 9 live, 17 metadata, 10 download, 14 guard, zero vulnerabilities; PCM 20, 8 warm hits. [Layout](https://github.com/marcusdhaynes/Iris/actions/runs/47270987816/job/144833247821) repeat duplicate rejection; aggregate rejected and deploy/live skipped. Previous round had actually committed and verified R05 controlled recovery.
+- NEW: round 16 candidate parent E15; historical PCM source/blob and raw-log comparison, independent read-only sustained online/device/PCM workflow. Local YAML and shell syntax passed, exact blob 0035a555002cc0a2a2011dfc297c09cb9925affd. Hosted stress results pending; no app edits.
 
 ## Weighted score
 
@@ -31,7 +32,7 @@ Round 15 — continuing the formal scoring baseline; original Universal GitHub C
 | Build Speed Optimization | 15% | 4 | 4 | 8 | 50.00% |
 | Independent Platform Qualification | 10% | 3 | 3 | 4 | 75.00% |
 | Test Reliability and Coverage | 10% | 3 | 3 | 7 | 42.86% |
-| Infrastructure Resilience and Recovery | 10% | 4 | 5 | 7 | 71.43% |
+| Infrastructure Resilience and Recovery | 10% | 5 | 5 | 7 | 71.43% |
 | Dependency and Toolchain Stability | 5% | 4 | 4 | 5 | 80.00% |
 | Queue and Concurrency Management | 5% | 2 | 2 | 5 | 40.00% |
 | Artifact and Release Management | 5% | 4 | 4 | 4 | 100.00% |
@@ -40,7 +41,7 @@ Round 15 — continuing the formal scoring baseline; original Universal GitHub C
 | Application Preservation Verification | 5% | 2 | 2 | 5 | 40.00% |
 | Rollback and Regression Prevention | 5% | 3 | 3 | 5 | 60.00% |
 
-Previous verified score **56.50%**; current verified score **57.93%**; delta **+1.43 percentage points**. V 41, U 20, P 5, B 5, N 3.
+Previous verified score **57.93%**; current verified score **57.93%**; delta **+0.00 percentage points**. V 41, U 19, P 6, B 5, N 3.
 
 ## Requirements
 
@@ -60,7 +61,7 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 
 | ID | Requirement | Priority | Acceptance criteria | Prior | Current | Implementation evidence | Verification / SHA / run | Remaining issue |
 |---|---|---|---|---|---|---|---|---|
-| F01 | Classify confirmed historical PCM failures without hiding real defects | P0 | Identify exact failed assertion and classify as application or test/infra; do not edit application | U | U | Five historical PCM failures with same 20-pulse assertion documented; E6 PCM matched 20 | E0/E1/E6 | Underlying missed-pulse cause not proven |
+| F01 | Classify confirmed historical PCM failures without hiding real defects | P0 | Identify exact failed assertion and classify as application or test/infra; do not edit application | U | U | Historical exact PCM source blobs compared across five failed runs; two raw failures show 20 reference, one match, both lanes inactive; all historical PCM blobs differ from preserved current source; current adaptive/receive-cooldown changes predate baseline | E0/E1/E15/NEW | End-state statistics cannot identify first causal transition; actual historical mechanism not proven |
 | F02 | Replace unbounded serial workflow with bounded parallel production suites | P0 | All original production cases execute under aggregate gate with explicit timeouts | V | V | Parallel matrix and mandatory gate | E0/E1 | None for this criterion |
 | F03 | Diagnose cancelled/stalled runs and runner bottlenecks | P1 | Separate cancellation cause, actual hang, queue and slow suites using job logs | U | U | Historical cancellation logs show actual progress to Account 9/20 and Device First 19/20, not proven hangs; E5 staggered runners and E6 queue timings recorded | E0/E1/E5/E6 | Exact cancellation trigger and representative repeated runner scheduling still open |
 | F04 | Remove brittle fixed-version deployment acceptance | P0 | Deployment compares published content with qualified source instead of static marker | V | V | Full public-file and versioned-URL byte verification | E1 | 31 files / 56 URLs passed |
@@ -79,7 +80,7 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 | S06 | Use dependency-aware changed-file and platform-aware scheduling | P1 | Skip only proven irrelevant work; shared/security changes trigger full gate | U | U | Full workflow on main pushes | E1 | No safe change classifier yet |
 | S07 | Use incremental/compiler cache where supported | P2 | Compiler/build exists or static tree proves no compilation to cache | N | N | Static JS/CSS/HTML; no compilation command or manifest | E1 | Not applicable to current static app |
 | S08 | Optimize artifact compression, runner choice and deterministic early failure detection | P1 | Benchmark feasible runner/transfer choices; validate syntax before expensive tests | U | U | Node syntax check concurrent with browser; artifact ~100KB | E1 | Runner/compression and fail-early analysis open |
-| S09 | Measure comparable queue, cold/warm, test, package, deploy, total and consumption | P1 | Repeated comparable measurements including cache states and runner consumption | U | U | E14 measured log spans and actual API fields; candidate read-only performance accounting tool passes six local regression cases | E14/NEW | Controlled repeated successful publication/cold-warm comparison remains |
+| S09 | Measure comparable queue, cold/warm, test, package, deploy, total and consumption | P1 | Repeated comparable measurements including cache states and runner consumption | U | U | E15 hosted timing accounting six tests pass; log spans and warm-cache conditions measured; API timing tool not substituted for subsecond logs | E14/E15 | Controlled comparable passing publication/cold-warm measurements remain |
 
 ### Independent Platform Qualification (10%)
 
@@ -101,7 +102,7 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 | T04 | Replace fragile sleeps and timing assumptions with readiness conditions | P1 | Audit timing dependencies; eliminate unjustified sleeps and verify replacements | U | U | E8 all 8 readiness tests and strengthened voice RTP/ICE checks passed; PWA correctly waited full bound | E8 | Remaining timer semantics/PCM historical failures not fully audited |
 | T05 | Use deterministic fixtures, isolate external services and retain real integration coverage | P1 | Mock-only tests distinguished from real integration; fixture and external dependency audit | U | U | Voice routes simulate OAuth/Supabase; synthetic audio | E1 | Real external integrations and other fixtures not fully qualified |
 | T06 | Confirm sharded test coverage and failure propagation | P0 | Every global case index appears once; missing/failed shard blocks publication; default full run intact | V | V | E8 all voice shards passed with corrected awaited RTP/ICE conditions; earlier full-index and actual failure propagation evidence retained | E2/E3/E6/E7/E8 | No assertion weakened |
-| T07 | Repeated reliability and coverage evaluation | P1 | Repeated qualifying runs and meaningful coverage gaps documented | U | U | Six successful revisions, repeated warm installs and original application coverage; E5 PCM matched 20 pulses | E0/E1/E2/E3/E4/E5 | Same-config repetitions and long-lived browser stress qualification still open |
+| T07 | Repeated reliability and coverage evaluation | P1 | Repeated qualifying runs and meaningful coverage gaps documented | U | P | E15 repeated current sharded suites pass; added read-only original unsharded 40 online/20 device cases and three independent PCM trials retaining failures | E15/NEW | Actual sustained hosted results and repeated full production qualification pending |
 
 ### Infrastructure Resilience and Recovery (10%)
 
@@ -111,7 +112,7 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 | R02 | Bound artifact propagation and API availability checks | P0 | Timeout and finite attempts; available digest required before publish | V | V | Previous actual artifact visibility verified; candidate strengthens metadata validation and bounded classified retries with 17 locally passing tests and historical actual API fixture | E1/E5/E12 | New actual metadata guard hosted execution pending; original download/content checks retained |
 | R03 | Retry transient HTTP/DNS/rate/service failures with backoff, jitter and diagnostics | P1 | Classified transient retries on relevant network steps, fail-fast for permanent errors; injected failure checks | P | P | E14 actual historical metadata, downloader and live-byte helpers pass in read-only rehearsal; prior hosted classified network/registry fault tests retained | E5/E9/E10/E12/E13/E14 | Upstream deployment action/service fault handling and new production invocation not fully qualified |
 | R04 | Handle package download and registry outages | P1 | Bounded package install retry policy, diagnostics and lock integrity | V | V | E9 exact hosted Node/npm executed both isolated real npm ci fault tests: 2 requests recover, 3 requests exhaust; locked installs and audit passed | E3/E8/E9 | Cache corruption R05 separate |
-| R05 | Handle runner, emulator and cache corruption where applicable | P1 | Runner recovery and cache validation demonstrated; no native emulator if absent | P | V | E11–E14 hosted npm cache corruption recovery passed; real failed-job-only retry of rehearsal B attempt 2 starts clean and reconstructs exact 31-file archive after intentional exit 75 | E11/E14; 47270061351 attempt 2 job 144831194476 | Controlled job recovery verified, not a real host outage or automatic failover; native emulator absent |
+| R05 | Handle runner, emulator and cache corruption where applicable | P1 | Runner recovery and cache validation demonstrated; no native emulator if absent | V | V | E11–E14 hosted npm cache corruption recovery passed; real failed-job-only retry of rehearsal B attempt 2 starts clean and reconstructs exact 31-file archive after intentional exit 75 | E11/E14; 47270061351 attempt 2 job 144831194476 | Controlled job recovery verified, not a real host outage or automatic failover; native emulator absent |
 | R06 | Avoid retrying deterministic failures and publishing incomplete artifacts | P0 | Mandatory test failures fail closed; no blanket retry or continue-on-error | V | V | Aggregate gate requires success; deployment needs gate | E0/E1 | Negative-path simulation still separate |
 | R07 | Test recovery paths for transient deployment and verification failure | P1 | Fault injection proves predictable timeout, retry and diagnostics | P | P | E14 actual historical artifact and live verification passed using same production helpers; hosted negative-path tests retained | E5/E10/E11/E12/E13/E14 | Actual new deployment and upstream deployment service failure recovery remain |
 
@@ -169,10 +170,10 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 
 | ID | Requirement | Priority | Acceptance criteria | Prior | Current | Implementation evidence | Verification / SHA / run | Remaining issue |
 |---|---|---|---|---|---|---|---|---|
-| AP01 | Compare entire infrastructure round diff against prior revision | P0 | Only workflow, test infrastructure and CI docs differ; no web source/assets changed | V | V | E14 cumulative diff and candidate compare confined to CI workflow/test/docs, app unchanged | E14/NEW | Candidate hosted qualification pending |
+| AP01 | Compare entire infrastructure round diff against prior revision | P0 | Only workflow, test infrastructure and CI docs differ; no web source/assets changed | V | V | Candidate adds only read-only stress workflow and CI documentation; exact allowlist and cumulative comparison before main update | E15/NEW | Hosted stress pending |
 | AP02 | Preserve interface, behavior, performance, security, account and API architecture | P0 | No application changes; relevant original regression checks all pass | V | V | E8 all original application suites and stronger voice checks passed; web tree unchanged | E5/E8 | PWA independent application defect remains open; no app modifications |
 | AP03 | Preserve database, settings, data and URLs | P0 | No migration or destructive operations; actual data/state preservation verified where feasible | U | U | No production data operations or URL changes | E1 | Real-state independent verification pending |
-| AP04 | Precommit verification including syntax, dependency, security, artifact and compatibility | P0 | Execute maximum local checks and inspect full diff; CI supplements unavailable local execution | U | U | Timing tool six local unit tests and Python compilation passed; exact tested Git blob 0613b442673c720362dad256ab1a647842efb52f; scoped diff inspected | NEW | Hosted tool test pending; full checkout/browser unavailable locally |
+| AP04 | Precommit verification including syntax, dependency, security, artifact and compatibility | P0 | Execute maximum local checks and inspect full diff; CI supplements unavailable local execution | U | U | New workflow parsed using YAML BaseLoader and all shell run blocks bash -n; exact blob 0035a555002cc0a2a2011dfc297c09cb9925affd; production workflow unchanged | NEW | Hosted stress execution and full local checkout unavailable |
 | AP05 | Verify final comprehensive preservation against original baseline | P0 | Full cumulative diff, repeated functional and appearance verification; rollback untouched | U | U | Current round excludes web and existing checkpoints | E2 | Final cumulative qualification pending |
 
 ### Rollback and Regression Prevention (5%)
@@ -182,7 +183,7 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 | RR01 | Identify and retain last-known-good revision | P0 | Known qualified revision recorded with evidence; no rollback ref overwritten | V | V | E5 qualified commit and run recorded as latest known good | E5 | Retain all previous known-good revisions |
 | RR02 | Maintain verified rollback artifacts and recovery procedures | P0 | Reproducible known-good restore and retention procedure, non-destructive rehearsal | V | V | E5 non-publishing historical worktree and git archive recovery verified 31 files against exact E4 commit; recovery runbook exists | E4/E5 | No real production rollback performed or authorized |
 | RR03 | Prevent failed tests from replacing working production | P0 | Mandatory gate before publication; failed checks cannot publish | V | V | E6–E13 actual failed PWA matrix rejected, deployment skipped; known good retained | E6/E7/E8/E9/E10/E11/E12/E13 | Controlled overlap qualification separate |
-| RR04 | Add regression tests for workflow, cache, permissions and artifact integrity | P1 | Automated negative-path checks and environment diagnostics pass | P | P | E14 actual read-only artifact and stale guard, isolated serialization and failed-job rerun pass; candidate six timing accounting tests locally pass | E14/NEW | Hosted timing tests and remaining permission scenarios pending |
+| RR04 | Add regression tests for workflow, cache, permissions and artifact integrity | P1 | Automated negative-path checks and environment diagnostics pass | P | P | E15 hosted timing-accounting six tests passed, previous actual artifact/guard/rerun checks verified; additional independent sustained tests added | E14/E15/NEW | Further permissions and stress qualification pending |
 | RR05 | Repeated final qualification and release integrity audit | P0 | All applicable tasks verified; repeated qualification, recovery and final report | U | U | Two successful revisions only | E0/E1 | Remaining tasks and external verification outstanding |
 
 ## Performance qualification
@@ -536,10 +537,34 @@ E13 first runner 04:40:24.702 UTC; last initial job start 04:44:47.866 UTC (263.
 
 Initial job start spread 41.9s vs 263.2s E13. Actual independent A/B log spans total 50.42s, accounted separately from main. Cold install reference E3 1.063–2.852s. No successful full-workflow speedup inferred from failed gate.
 
-## Round 15 changes / verification boundary
+## Round 15 changes / verification boundary (historical)
 
 - Actual isolated A artifact metadata, downloaded tar content and 56 live URLs verified. A/B serialization observed, actual head guard accepted current and rejected stale/non-main. B deliberate failed job rerun passed with fresh workspace and exact archive. R05 verified controlled job-attempt recovery and cache integrity; not an actual host outage or automatic failover. R03/R07/Q04/Q05 remain pending wider production integration.
 - `tests/measure_ci.py`: read-only performance accounting from GitHub API snapshots, separate queue, initial allocation spread, elapsed gate, executed job seconds, skipped jobs, installation/test/packaging/deploy steps, successful publication time. Six local regression tests and Python compile passed; actual API field names checked. Cache state not inferred; incomplete listings rejected; per-attempt data only. Hosted self-test added to existing unit job. No new paid service, no new runner job. New main run required for the new mandatory test; no repeated production rerun initiated.
 - All 74 acceptance criteria preserved. Application, behavior, data, security architecture, URL and rollback refs unchanged. Next: hosted timing self-test, scope conservative change classifier, address historical failure classification and production-specific blockers. No app repair authorized.
+
+## Round 16 measured failure-path results (E15)
+
+| Metric | E14 failed | E15 failed |
+|---|---:|---:|
+| Commit to workflow creation | 5 s | 5 s |
+| Workflow creation to first runner | 6.2 s | 3.4 s |
+| First runner to aggregate finish | 205.4 s | 168.1 s |
+| Online critical job | 160.4 s | 158.5 s |
+| Device critical job | 145.8 s | 162.1 s |
+| Unit job | 37.6 s | 45.3 s |
+| Packaging / deployment | Skipped | Skipped |
+| Commit to verified publication | Not published | Not published |
+| Approximate runner consumption | 976.9 s | 1007.6 s |
+| Warm cache hits | 8/8 | 8/8; clean install 0.901–1.769 s |
+
+Initial start spread 1.44s vs E14 41.9s. E3 cold install 1.063–2.852s. No controlled successful publication speedup claimed; stress runner consumption tracked separately.
+
+## Round 16 changes / verification boundary
+
+- E15 actual six timing self-tests hosted passed. Previous interrupted round commit and R05 credit verified; no repeated recovery run.
+- `.github/workflows/ci-stress.yml`: read-only independent 40 online/20 device original unsharded browser lifetimes and three independent PCM trials with every failure retained. Same pinned dependencies, bounded timeouts and existing assertions; no change to mandatory production workflow. Local YAML and all shell blocks passed; hosted qualification pending.
+- `docs/CICD_STRESS.md`: exact historical PCM source-version and raw-log evidence. Older source differs from current, reference pulses present but receive paths inactive. Root causal mechanism remains unresolved, no credit F01; T07 moves to pending. All 74 requirements retained, score unchanged. No app code, behavior, data, security architecture, URL, checkpoint or paid provider changes.
+- Next: inspect actual sustained runs; quantify long-lived performance and repeated experimental reliability, investigate any failure without altering application. Continue safe scheduling classifier and broader security work.
 
 **INCOMPLETE — 57.93%**

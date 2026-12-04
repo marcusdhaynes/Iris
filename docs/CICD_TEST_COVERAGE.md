@@ -81,3 +81,7 @@ Timing inventory: no waitForTimeout occurrences in audited test files; synchrono
 ## Round 15 additions
 
 - tests/measure_ci.py: read-only API snapshot timing accounting, six local regression tests for parallel job accounting, skipped jobs/no publication, incomplete listings, duplicate IDs, incomplete run, negative duration and successful publication timestamp. Mandatory unit self-test added; exact blob locally tested and verified. API whole-second resolution; cache state requires separate logs; no claim of billed minutes or successful speedup from failed runs.
+
+## Round 16 additions
+
+- .github/workflows/ci-stress.yml: read-only sustained 40 online/20 device cases in original single browser lifetime, three independent PCM trials with failure retention, same locked dependencies and browser as production; bounded jobs and loopback server. Hosted pending. Production sharding and PWA gate unchanged. Historical source-version/raw-log audit in CICD_STRESS.md. F01 causal classification remains unresolved; T07 pending actual sustained results. Six timing tool tests passed hosted E15.
