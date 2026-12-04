@@ -57,3 +57,7 @@ See [E6 failed layout log](https://github.com/marcusdhaynes/Iris/actions/runs/47
 ## Remaining audit
 
 A03 dependency/order/cache/runtime/artifact inventory is complete for this revision. A02 historical review substantially expanded, but unresolved anomalies remain. A05 full test-to-requirement coverage matrix, D04 browser/runtime compatibility, security administrative settings, real device coverage, actual registry fault injection and repeated performance qualification remain open. No assumption that all past application failures were infrastructure issues.
+
+## Round 8 follow-up
+
+E7 [run 47254276271](https://github.com/marcusdhaynes/Iris/actions/runs/47254276271), layout job 144777502204, failed exact cache HTML assertion (actual null); aggregate rejected and publication skipped. The pinned Playwright asynchronous predicate polling issue is confirmed by upstream source; application cache failure not yet ruled out until real browser rerun. All four asynchronous predicate sites in test inventory replaced without altering predicates/timeouts. See [test inventory](CICD_TEST_COVERAGE.md). E7 unit tests 305/305, 8 archive and 14 guard tests, zero npm vulnerabilities, PCM 20 pulses, all 8 cache hits. No new deployment. Last verified production E5.

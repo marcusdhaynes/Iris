@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {chromium} from 'playwright';
+import {waitForReady} from './wait-for-ready.mjs';
 
 const web = new URL('../web/', import.meta.url);
 const index = await readFile(new URL('index.html', web));
@@ -42,7 +43,7 @@ async function cacheSnapshot() {
 }
 async function checkWorker(upgrade=false) {
   try {
-    await page.waitForFunction(async ({cacheName,priorCache,paths,upgrade})=>{
+    await waitForReady(()=>page.evaluate(async ({cacheName,priorCache,paths,upgrade})=>{
       const registration=await navigator.serviceWorker.getRegistration();
       const controller=navigator.serviceWorker.controller;
       if(!registration||!controller||controller.state!=='activated'||controller!==registration.active)return false;
@@ -51,7 +52,7 @@ async function checkWorker(upgrade=false) {
       const cache=await caches.open(cacheName);
       for(const path of paths)if(!(await cache.match(new URL(path,registration.scope).href)))return false;
       return true;
-    },{cacheName,priorCache,paths:precachePaths,upgrade},{timeout:30000});
+    },{cacheName,priorCache,paths:precachePaths,upgrade}),{timeoutMs:30000,label:'current worker and all precache entries'});
   } catch(error) {
     console.error('Service-worker readiness failure:',JSON.stringify(await cacheSnapshot()));
     throw error;
@@ -62,6 +63,7 @@ async function checkWorker(upgrade=false) {
     const response=await cache.match(new URL('index.html',registration.scope).href);
     return response?await response.text():null;
   },cacheName);
+  if(content!==index.toString()) console.error('Current cache content failure:',JSON.stringify(await cacheSnapshot()));
   assert.equal(content,index.toString(),'Current cache must contain exact current HTML');
 }
 try {
@@ -97,11 +99,11 @@ try {
     const root='http://127.0.0.1:'+server.address().port+'/Iris/';
     await context.route('**/*', route => new URL(route.request().url()).origin===new URL(root).origin?route.continue():route.abort());
     await page.goto(root,{waitUntil:'domcontentloaded'});
-    await page.waitForFunction(async name=>{
+    await waitForReady(()=>page.evaluate(async name=>{
       const registration=await navigator.serviceWorker.getRegistration();
       return Boolean(registration&&navigator.serviceWorker.controller?.state==='activated'&&
         await caches.has(name)&&await (await caches.open(name)).match(new URL('index.html',registration.scope).href));
-    },priorCache,{timeout:30000});
+    },priorCache),{timeoutMs:30000,label:'synthetic prior worker and stale cache'});
     const oldContent=await page.evaluate(async name=>{
       const r=await navigator.serviceWorker.getRegistration();
       return (await (await (await caches.open(name)).match(new URL('index.html',r.scope).href)).text());

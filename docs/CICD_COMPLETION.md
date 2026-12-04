@@ -1,6 +1,6 @@
 # Iris CI/CD persistent completion register
 
-Round 7 — continuing the formal scoring baseline; original Universal GitHub CI/CD Master Directive §§1–17 plus Continuous Development & Completion Directive. Infrastructure-only scope. All acceptance criteria remain open until evidenced. Do not delete tasks or lower criteria to raise progress. Split newly discovered requirements into additional IDs and recalculate prior and current on the same denominator.
+Round 8 — continuing the formal scoring baseline; original Universal GitHub CI/CD Master Directive §§1–17 plus Continuous Development & Completion Directive. Infrastructure-only scope. All acceptance criteria remain open until evidenced. Do not delete tasks or lower criteria to raise progress. Split newly discovered requirements into additional IDs and recalculate prior and current on the same denominator.
 
 ## Evidence and scoring
 
@@ -12,13 +12,14 @@ Round 7 — continuing the formal scoring baseline; original Universal GitHub CI
 - E4: [commit 065ba86](https://github.com/marcusdhaynes/Iris/commit/065ba86e5ee0411d6d55af27f248be8de72f5825), [run 47250322739](https://github.com/marcusdhaynes/Iris/actions/runs/47250322739) — 11/11 jobs, 305/305 unit tests, 8/8 artifact verifier tests, 8/8 warm cache hits and clean installs, 25 gate combinations, zero CI dependency vulnerabilities and 20 PCM pulses. [Unit log](https://github.com/marcusdhaynes/Iris/actions/runs/47250322739/job/144764096095) verifies deterministic full current-tree archives; [deploy log](https://github.com/marcusdhaynes/Iris/actions/runs/47250322739/job/144765453090) confirms actual downloaded artifact 15800480877, 31 archive files, matching recovery/content manifest sha256:5c02906511fb86d97ab3e1f656e2346fb29ab4fc5d879c028dc747b65ddd0df4, downloaded tar SHA-256 788101fa9061d5c74c4a87897d9358ca9685409945d6c42000ab6346dfd6a491, and 31 live files / 56 URLs. Latest known good E4.
 - E5: [commit a3cf490](https://github.com/marcusdhaynes/Iris/commit/a3cf490639fe96a2428e9525b26aa01f975a223f), [run 47251371480](https://github.com/marcusdhaynes/Iris/actions/runs/47251371480): 11/11 jobs, 305 unit tests, zero npm audit vulnerabilities, 8/8 cache hits, 20 PCM matched pulses, 8 archive and 14 publication guard tests; [unit logs](https://github.com/marcusdhaynes/Iris/actions/runs/47251371480/job/144767652114) verify exact historical E4 recovery, 31 files; [deploy logs](https://github.com/marcusdhaynes/Iris/actions/runs/47251371480/job/144770320702) show actual archive verified, current main accepted, 31 published files and 56 URLs. Artifact 15803286010. Latest known good E5.
 - E6: [commit 2cdc8e4](https://github.com/marcusdhaynes/Iris/commit/2cdc8e4060a7fe5e56385fc55e8ad31b3d23f0fb), [run 47253332573](https://github.com/marcusdhaynes/Iris/actions/runs/47253332573): unit and six of seven browser suites plus PCM succeeded (8 jobs); layout failed on new PWA test at line 84, TypeError reading undefined cached index; aggregate failed; deploy and independent live-browser skipped. Unit 305/305, 8 archive and 14 guard tests, exact E4 recovery, zero npm vulnerabilities; all 8 warm cache hits; PCM matched 20. Original layout/browser tests passed. Last verified live remains E5. No successful publication claimed.
-- NEW: round 7 candidate parent E6, stronger bounded service-worker lifecycle/entry readiness and diagnostics; original offline and state assertions retained; docs/CICD_AUDIT.md formal full infrastructure inventory and historical failure log audit. Static comparison only, local Chromium navigation blocked by administrator; Git clone DNS failure. Self SHA/run recorded after CI.
+- E7: [commit 4f5ad3b](https://github.com/marcusdhaynes/Iris/commit/4f5ad3bbd1c1db5928c7b137a282d1c6f2692ec0), [run 47254276271](https://github.com/marcusdhaynes/Iris/actions/runs/47254276271): 8 successful jobs, layout and aggregate failed, deploy/live skipped; [layout log](https://github.com/marcusdhaynes/Iris/actions/runs/47254276271/job/144777502204) exact cached index assertion actual null; 305/305 unit tests, 8 archive, 14 guard, 20 PCM pulses, zero npm vulnerabilities, eight warm cache hits. Last verified production E5. No publication duration.
+- NEW: round 8 candidate parent E7; [pinned Playwright source](https://github.com/microsoft/playwright/blob/v1.56.1/packages/playwright-core/src/server/frames.ts) confirms async predicate truthiness problem. Four async waits replaced using helper and unchanged predicates/time limits; 8/8 local unit tests passed under Node 22.16.0; blob IDs e6b8ac8e323ffc1019da68a0b9f0ccaa9230a5f9 and 73b0ac5a68bb9f92bf2216bd9f60091de6a18dfe. Full test inventory audited. Browser CI pending; no runtime completion credit for new browser checks.
 
 ## Weighted score
 
 | Category | Weight | Prior V | Current V | Applicable | Current category % |
 |---|---:|---:|---:|---:|---:|
-| Comprehensive Infrastructure Audit | 5% | 1 | 2 | 5 | 40.00% |
+| Comprehensive Infrastructure Audit | 5% | 2 | 3 | 5 | 60.00% |
 | Root-Cause Failure Resolution | 15% | 2 | 2 | 6 | 33.33% |
 | Build Speed Optimization | 15% | 4 | 4 | 8 | 50.00% |
 | Independent Platform Qualification | 10% | 3 | 3 | 4 | 75.00% |
@@ -32,7 +33,7 @@ Round 7 — continuing the formal scoring baseline; original Universal GitHub CI
 | Application Preservation Verification | 5% | 2 | 2 | 5 | 40.00% |
 | Rollback and Regression Prevention | 5% | 3 | 3 | 5 | 60.00% |
 
-Previous verified score **49.57%**; current verified score **50.57%**; delta **+1.00 percentage points**. V 36, U 28, P 5, B 2, N 3.
+Previous verified score **50.57%**; current verified score **51.57%**; delta **+1.00 percentage points**. V 37, U 27, P 5, B 2, N 3.
 
 ## Requirements
 
@@ -44,9 +45,9 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 |---|---|---|---|---|---|---|---|---|
 | A01 | Inventory workflows, repository tree, build and deployment configurations | P1 | Complete tracked inventory and active workflow identified | V | V | Tree and active Pages workflow inspected; static web/ has no build manifest | E0/E1 | No unknown native packaging in tree |
 | A02 | Inspect successful, failed, cancelled, stalled and incomplete runs | P1 | Recent run inventory and representative job logs across states; outstanding anomalies investigated | U | U | Reviewed all six additional historical failed/cancelled job logs; exact PCM, fallback ack, cancellation and E6 PWA evidence recorded in docs/CICD_AUDIT.md | E0/E1/E6 | Historical PCM and acknowledgement causal mechanisms and exact cancel triggers still unresolved |
-| A03 | Audit job ordering, dependencies, caches, artifact paths, tool versions and execution policies | P1 | Document all dependency edges, caches, runtime versions and artifact lifecycle | U | V | Complete job DAG, timeouts, matrix commands, dependency graph, action/runtime versions, cache key/lifecycle, artifact lifecycle and permissions documented in docs/CICD_AUDIT.md; cross-checked with workflow and logs | E5/E6/NEW | Re-audit when workflow changes; D04 and administrative controls separate |
+| A03 | Audit job ordering, dependencies, caches, artifact paths, tool versions and execution policies | P1 | Document all dependency edges, caches, runtime versions and artifact lifecycle | V | V | Complete job DAG, timeouts, matrix commands, dependency graph, action/runtime versions, cache key/lifecycle, artifact lifecycle and permissions documented in docs/CICD_AUDIT.md; cross-checked with workflow and logs | E5/E6/E7 | Re-audit when workflow changes; D04 and administrative controls separate |
 | A04 | Audit Pages configuration, release permissions, runner requirements, external integrations and protections | P0 | Read actual settings, permissions and external requirements; identify scope and restrictions | B | B | Pages output, public domain, workflow permissions and repo tree inspected | E1 | Administrative Pages/branch/Actions settings not exposed by available connector; external service configuration unverified |
-| A05 | Audit automated test inventory and acceptance criteria | P1 | Map each test to intended behavior and identify coverage gaps | U | U | Test tree and major browser suite reviewed | E1 | Full coverage mapping outstanding |
+| A05 | Audit automated test inventory and acceptance criteria | P1 | Map each test to intended behavior and identify coverage gaps | U | V | Audited all 36 previous tests/ files, mapped 17 unit families and 17 executable/fixture files plus dependency manifests to intended behavior; new helper and tests mapped; coverage gaps documented in CICD_TEST_COVERAGE.md | E7/NEW | Real integration/other engines/stress qualification tracked separately; T03/T04 deeper behavioral audit remains |
 
 ### Root-Cause Failure Resolution (15%)
 
@@ -56,8 +57,8 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 | F02 | Replace unbounded serial workflow with bounded parallel production suites | P0 | All original production cases execute under aggregate gate with explicit timeouts | V | V | Parallel matrix and mandatory gate | E0/E1 | None for this criterion |
 | F03 | Diagnose cancelled/stalled runs and runner bottlenecks | P1 | Separate cancellation cause, actual hang, queue and slow suites using job logs | U | U | Historical cancellation logs show actual progress to Account 9/20 and Device First 19/20, not proven hangs; E5 staggered runners and E6 queue timings recorded | E0/E1/E5/E6 | Exact cancellation trigger and representative repeated runner scheduling still open |
 | F04 | Remove brittle fixed-version deployment acceptance | P0 | Deployment compares published content with qualified source instead of static marker | V | V | Full public-file and versioned-URL byte verification | E1 | 31 files / 56 URLs passed |
-| F05 | Resolve reproducible infrastructure defects without changing application or weakening checks | P0 | All identified infrastructure defects resolved or tracked with precise cause and regression | U | U | E6 new PWA check failed due missing cached index entry; stronger lifecycle readiness and diagnostics implemented without changing production | E6/NEW | Candidate verification and exact failure cause unresolved |
-| F06 | Document actual application-code defects separately | P0 | Distinguish application defects from infra and test issues with reproduction; leave application untouched | U | U | Historical fallback assertion entry.ack>0 and PCM assertion documented as unresolved; E6 PWA failure recorded separately | E6/NEW | Application vs fixture cause remains unproven; no app edits |
+| F05 | Resolve reproducible infrastructure defects without changing application or weakening checks | P0 | All identified infrastructure defects resolved or tracked with precise cause and regression | U | U | Confirmed pinned Playwright async predicate truthiness defect from upstream source; four call sites replaced with strictly awaited polling; local helper 8/8 passed | E7/NEW | Actual browser rerun and other unresolved defects still outstanding |
+| F06 | Document actual application-code defects separately | P0 | Distinguish application defects from infra and test issues with reproduction; leave application untouched | U | U | E7 cache null after readiness wait is consistent with confirmed test-harness polling defect; historical PCM/ACK failures remain documented | E7/NEW | Application behavior not fully qualified; no source changes |
 
 ### Build Speed Optimization (15%)
 
@@ -71,7 +72,7 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 | S06 | Use dependency-aware changed-file and platform-aware scheduling | P1 | Skip only proven irrelevant work; shared/security changes trigger full gate | U | U | Full workflow on main pushes | E1 | No safe change classifier yet |
 | S07 | Use incremental/compiler cache where supported | P2 | Compiler/build exists or static tree proves no compilation to cache | N | N | Static JS/CSS/HTML; no compilation command or manifest | E1 | Not applicable to current static app |
 | S08 | Optimize artifact compression, runner choice and deterministic early failure detection | P1 | Benchmark feasible runner/transfer choices; validate syntax before expensive tests | U | U | Node syntax check concurrent with browser; artifact ~100KB | E1 | Runner/compression and fail-early analysis open |
-| S09 | Measure comparable queue, cold/warm, test, package, deploy, total and consumption | P1 | Repeated comparable measurements including cache states and runner consumption | U | U | E6 failed qualification measured separately; all 8 warm cache hits; no publication duration since gate rejected | E6 | Controlled repeated passing config still outstanding |
+| S09 | Measure comparable queue, cold/warm, test, package, deploy, total and consumption | P1 | Repeated comparable measurements including cache states and runner consumption | U | U | E7 failed gate measured separately; warm install range recorded | E7 | Comparable repeated passing config still outstanding |
 
 ### Independent Platform Qualification (10%)
 
@@ -90,9 +91,9 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 | T01 | Maintain original unit/benchmark coverage and production acceptance gate | P0 | Original assertions retained and 305 unit tests + four benchmarks pass | V | V | Unit job and gate logs | E0/E1 | New sharded run must repeat |
 | T02 | Verify original browser tests across layout, fallback, device, online, account | P0 | All existing production suites pass without weakened assertions | V | V | All five original matrix jobs passed twice | E0/E1 | Sharded candidate pending |
 | T03 | Audit obsolete selectors, assumptions and superseded behavior | P1 | Each test mapped to current behavior; stale assertions corrected only with evidence | U | U | Current suites pass | E1 | Complete audit still required |
-| T04 | Replace fragile sleeps and timing assumptions with readiness conditions | P1 | Audit timing dependencies; eliminate unjustified sleeps and verify replacements | U | U | Bounded readiness in workflow; voice fixture uses bounded polling | E1 | Full test timing audit outstanding |
+| T04 | Replace fragile sleeps and timing assumptions with readiness conditions | P1 | Audit timing dependencies; eliminate unjustified sleeps and verify replacements | U | U | Audited async predicates and timing call sites across full test tree; four faulty async readiness calls replaced, local helper tests pass | E7/NEW | CI execution and remaining timer semantics/historical flake audit outstanding |
 | T05 | Use deterministic fixtures, isolate external services and retain real integration coverage | P1 | Mock-only tests distinguished from real integration; fixture and external dependency audit | U | U | Voice routes simulate OAuth/Supabase; synthetic audio | E1 | Real external integrations and other fixtures not fully qualified |
-| T06 | Confirm sharded test coverage and failure propagation | P0 | Every global case index appears once; missing/failed shard blocks publication; default full run intact | V | V | E2 full shard indices; E3 25-result truth table; E6 real failed browser job rejected by aggregate, deploy skipped | E2/E3/E6 | No case removed; real stale overlap Q04 remains |
+| T06 | Confirm sharded test coverage and failure propagation | P0 | Every global case index appears once; missing/failed shard blocks publication; default full run intact | V | V | E2 case indices, E3 truth-table and E6/E7 actual failed matrix rejection; two voice readiness checks now enforce original RTP conditions | E2/E3/E6/E7 | New stronger voice checks await qualification; original cases unchanged |
 | T07 | Repeated reliability and coverage evaluation | P1 | Repeated qualifying runs and meaningful coverage gaps documented | U | U | Six successful revisions, repeated warm installs and original application coverage; E5 PCM matched 20 pulses | E0/E1/E2/E3/E4/E5 | Same-config repetitions and long-lived browser stress qualification still open |
 
 ### Infrastructure Resilience and Recovery (10%)
@@ -143,9 +144,9 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 |---|---|---|---|---|---|---|---|---|
 | L01 | Correct Pages source, output, routing, domain, assets and publication permission | P0 | Existing URL serves qualified web/ files, deploy logs confirm correct source | V | V | 31 published files and 56 URLs byte-equal; Pages deployment success | E1 | Admin configuration audit A04 separate |
 | L02 | Verify revision, canonical index and all public assets by exact bytes | P0 | Full source file verification and versioned URLs pass with SHA evidence | V | V | Full verifier completed; deployment revision matched | E1 | Independent external check separate |
-| L03 | Independently load published application and verify real functionality | P0 | External browser smoke checks at live URL, not just deployment status | P | P | E6 live-browser skipped correctly after aggregate failure; strengthen live worker check to verify all precache keys and actual cached index | E6/NEW | Independent live browser runtime pending |
-| L04 | Validate cache invalidation and avoid stale cached versions | P0 | Browser-level update test with prior cache populated, fresh assets and active state retained | P | P | E6 missing index cache match failure; require changed activated controller, registration scope, all 39 unique precache entries and exact cached HTML with bounded diagnostics | E6/NEW | Need actual passing upgrade, cause not yet proven; synthetic predecessor only |
-| L05 | Preserve offline behavior, local settings and production user data | P0 | Offline/online update test preserves state and no data reset; production data verification non-destructive | P | P | Preserved offline/reconnect navigation, exact local identity/protection comparison, unrelated cache assertion and stale-content check | E6/NEW | E6 halted before offline; runtime and actual production data verification pending |
+| L03 | Independently load published application and verify real functionality | P0 | External browser smoke checks at live URL, not just deployment status | P | P | E7 live browser skipped; explicit awaited readiness now replaces async Playwright predicate in both local and live paths | E7/NEW | Independent live browser still pending |
+| L04 | Validate cache invalidation and avoid stale cached versions | P0 | Browser-level update test with prior cache populated, fresh assets and active state retained | P | P | E7 exact cached HTML returned null after false-ready check; pinned Playwright source confirms async predicate defect; helper awaits actual boolean and all 39 entries | E7/NEW | Candidate browser result required |
+| L05 | Preserve offline behavior, local settings and production user data | P0 | Offline/online update test preserves state and no data reset; production data verification non-destructive | P | P | All original offline, reconnect, synthetic identity and preferences assertions retained; old-worker and current-worker readiness explicitly awaited | E7/NEW | Offline stage not reached E7; actual production data unverified |
 
 ### Security and Permission Integrity (5%)
 
@@ -161,10 +162,10 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 
 | ID | Requirement | Priority | Acceptance criteria | Prior | Current | Implementation evidence | Verification / SHA / run | Remaining issue |
 |---|---|---|---|---|---|---|---|---|
-| AP01 | Compare entire infrastructure round diff against prior revision | P0 | Only workflow, test infrastructure and CI docs differ; no web source/assets changed | V | V | E6 cumulative changes remain infrastructure-only; new candidate changes audit docs, PWA harness and register | E6/NEW | Candidate post-commit diff comparison |
+| AP01 | Compare entire infrastructure round diff against prior revision | P0 | Only workflow, test infrastructure and CI docs differ; no web source/assets changed | V | V | E7 diff remains infrastructure-only; candidate changes test harness and CI docs only | E7/NEW | Candidate exact compare and CI pending |
 | AP02 | Preserve interface, behavior, performance, security, account and API architecture | P0 | No application changes; relevant original regression checks all pass | V | V | E5 same 31 web files, all original gates passed | E5 | Candidate runtime pending |
 | AP03 | Preserve database, settings, data and URLs | P0 | No migration or destructive operations; actual data/state preservation verified where feasible | U | U | No production data operations or URL changes | E1 | Real-state independent verification pending |
-| AP04 | Precommit verification including syntax, dependency, security, artifact and compatibility | P0 | Execute maximum local checks and inspect full diff; CI supplements unavailable local execution | U | U | Inspected PWA failure line, source, exact cache declarations and proposed test changes; local Chromium loopback blocked by administrator and clone DNS blocked | NEW | Full candidate CI runtime pending |
+| AP04 | Precommit verification including syntax, dependency, security, artifact and compatibility | P0 | Execute maximum local checks and inspect full diff; CI supplements unavailable local execution | U | U | Local helper syntax and 8/8 unit tests passed under Node 22.16.0; exact blob hashes recorded; static PWA/voice diffs inspected | NEW | Full browser CI pending; local exact runtime and full repository not available |
 | AP05 | Verify final comprehensive preservation against original baseline | P0 | Full cumulative diff, repeated functional and appearance verification; rollback untouched | U | U | Current round excludes web and existing checkpoints | E2 | Final cumulative qualification pending |
 
 ### Rollback and Regression Prevention (5%)
@@ -173,8 +174,8 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 |---|---|---|---|---|---|---|---|---|
 | RR01 | Identify and retain last-known-good revision | P0 | Known qualified revision recorded with evidence; no rollback ref overwritten | V | V | E5 qualified commit and run recorded as latest known good | E5 | Retain all previous known-good revisions |
 | RR02 | Maintain verified rollback artifacts and recovery procedures | P0 | Reproducible known-good restore and retention procedure, non-destructive rehearsal | V | V | E5 non-publishing historical worktree and git archive recovery verified 31 files against exact E4 commit; recovery runbook exists | E4/E5 | No real production rollback performed or authorized |
-| RR03 | Prevent failed tests from replacing working production | P0 | Mandatory gate before publication; failed checks cannot publish | V | V | E6 actual failed browser matrix caused aggregate to fail, deploy and live-browser skipped; prior working production unaffected | E6 | Controlled concurrency tests Q04 separate |
-| RR04 | Add regression tests for workflow, cache, permissions and artifact integrity | P1 | Automated negative-path checks and environment diagnostics pass | P | P | E6 actual failed gate negative path verified; new PWA lifecycle diagnostic prevents namespace-only false readiness | E6/NEW | Candidate PWA and cache corruption/permission scenarios pending |
+| RR03 | Prevent failed tests from replacing working production | P0 | Mandatory gate before publication; failed checks cannot publish | V | V | E6 and E7 actual failed matrix rejected and publication skipped; production E5 retained | E6/E7 | Controlled overlapping workflow qualification still open |
+| RR04 | Add regression tests for workflow, cache, permissions and artifact integrity | P1 | Automated negative-path checks and environment diagnostics pass | P | P | Added eight locally passing regression tests for awaited readiness, timeout, hung predicate and permanent failures; included in existing mandatory unit glob | NEW | Full CI and remaining cache/permission scenarios outstanding |
 | RR05 | Repeated final qualification and release integrity audit | P0 | All applicable tasks verified; repeated qualification, recovery and final report | U | U | Two successful revisions only | E0/E1 | Remaining tasks and external verification outstanding |
 
 ## Performance qualification
@@ -338,10 +339,34 @@ E5 has substantially staggered runner starts (first 02:26:15 UTC; online-2 02:28
 
 E6 qualification elapsed is not comparable to successful production publication. No claimed build-speed improvement from failed run. Cold cache E3 1.063–2.852 s, median 1.958; E4 warm median 1.450; further controlled full runs needed.
 
-## Round 7 changes / verification boundary
+## Round 7 changes / verification boundary (historical)
 
 - `tests/pwa-qualification.mjs`: previous namespace-only predicate replaced with bounded wait for an activated current controller (different from prior during upgrade), prior cache removal, registration-scope-resolved entries for all 39 unique declared precache paths; exact current HTML and original offline, state, unrelated cache and navigation assertions preserved. Verify synthetic prior cache response; diagnostic snapshot on failure includes cache keys, scope and worker states. No retry of the entire test, no assertion weakening. Failure cause not yet proven; real app defect remains possible. Local Chromium loopback access blocked by administrator; full repository clone DNS failure. CI pending.
 - `docs/CICD_AUDIT.md`: formal complete workflow/order/dependency/cache/runtime/artifact inventory (A03 verified against immutable workflow/logs), historical job failure evidence and unresolved classifications. 
 - `docs/CICD_COMPLETION.md`: 74 criteria retained; credit only A03. E6 actual aggregate rejection confirms negative path without modifying prior production. No new workflow configuration change, application source, security behavior, data, domain, rollback checkpoint or paid provider changes. Next: qualify corrected readiness test and investigate actual service worker if still missing entries; verify live browser and offline state, then test inventory and runner efficiency.
 
-**INCOMPLETE — 50.57%**
+## Round 8 measured failure-path results (E7)
+
+| Metric | E6 failed | E7 failed |
+|---|---:|---:|
+| Commit to workflow creation | 4 s | 5 s |
+| Workflow creation to first runner | 4.6 s | 3.9 s |
+| First runner to aggregate finish | 158.1 s | 172.1 s |
+| Online critical job | 144.7 s | 157.6 s |
+| Device critical job | 149.0 s | 164.5 s |
+| Unit job | 22.3 s | 25.4 s |
+| Packaging / deployment | Skipped | Skipped |
+| Commit to verified publication | Not published | Not published |
+| Approximate runner consumption | 938.0 s | 942.8 s |
+| Warm cache hits | 8/8 | 8/8; clean install 0.628–3.047 s |
+
+No speedup claim for failed runs. E3 cold install 1.063–2.852 s; E4 warm 0.667–1.815 s; full comparable repetitions remain required.
+
+## Round 8 changes / verification boundary
+
+- `tests/wait-for-ready.mjs`, `tests/wait-for-ready.test.mjs`: explicitly awaited strict-boolean polling with bounded wall-clock timeout, no overlapping checks or retry of thrown errors. 8/8 local tests passed (Node 22.16.0), exact blob hashes verified before main update; new tests automatically included in existing mandatory unit glob.
+- `tests/pwa-qualification.mjs`, `tests/online-voice.mjs`: replace all four async waitForFunction predicates with awaited page.evaluate polling, preserve original predicates, timeout bounds, all voice assertions and mandatory offline/state checks. Diagnostic snapshot on HTML mismatch. Actual browser results still pending.
+- `docs/CICD_TEST_COVERAGE.md`: full 36-file prior test inventory, all unit families and executable/fixture roles, dependency files, new helper/tests, timing and coverage gaps. Verified A05, no credit for broader test reliability until CI and outstanding gaps resolved.
+- `docs/CICD_AUDIT.md`, `docs/CICD_COMPLETION.md`: record E7 failure, upstream polling defect, local evidence and unchanged 74 criteria. No production source, security behavior, data, checkpoint, distribution or paid service changes. Next: verify full PWA and stricter voice RTP checks, classify any remaining application defects and complete live verification.
+
+**INCOMPLETE — 51.57%**

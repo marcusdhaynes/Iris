@@ -1,0 +1,54 @@
+# Iris test coverage inventory — round 8
+
+Audited the complete tests/ tree at 4f5ad3bbd1c1db5928c7b137a282d1c6f2692ec0: 36 tracked files, including 17 unit test modules, 17 other executable/fixture files, two dependency manifests. Repeated cases are grouped by their source test family (305 Node unit cases in E7, all passed). Source inspection and run logs establish mapping, not live physical-device or external-service qualification. New helper and eight tests below expand the inventory to 38 files. Existing case counts and production gate retained.
+
+| Unit module (tests/) | Intended behavior / family |
+|---|---|
+| account-numbers.test.mjs | Account number validation, type and normalization cases |
+| audio-quality.test.mjs | Audio quality and peak protection |
+| https-voice.test.mjs | HTTPS voice crypto and codec |
+| latency-scheduling.test.mjs | Deadline-aware scheduling and stale-frame bound |
+| latency.test.mjs | Fast transport frame and bounded queue |
+| network-adaptation.test.mjs | Weak-network queue, stale audio and bitrate control |
+| pcm-adaptive.test.mjs | Adaptive PCM queue under burst |
+| pcm-recovery.test.mjs | Receive cooldown does not disable healthy outbound capture |
+| pcm-voice.test.mjs | Aligned PCM codec, startup reserve, bounded queue and underrun fallback |
+| protection.test.mjs | Ordinary content quiet, automatic risk check, independent preferences, only preferences persisted, malformed preferences fail safely |
+| real-number.test.mjs | Linked real number rounds |
+| receiver-relay.test.mjs | Receiving OAuth relay fixture |
+| shield.test.mjs | Credential requests, urgency, payment methods, impersonation and suspicious URLs; ordinary text and HTTPS negative examples |
+| voice-capture.test.mjs | Audio render-thread framing and adaptive latency |
+| voice-network.test.mjs | Mobile voice network |
+| voice-push.test.mjs | Private push, authenticated frames, replay and congestion |
+| voice-tab.test.mjs | Voice tab ownership |
+| wait-for-ready.test.mjs (new) | False promise, ready first check, nonboolean, no overlap, timeout, hung predicate, error propagation, invalid timing |
+
+| Other file (tests/) | Purpose / acceptance and execution path |
+|---|---|
+| adaptive-layout.mjs | Responsive resizing and all three modules, accessible side panels, bounded regions, active-call header; layout job |
+| browser.mjs | 20 viewports, dial/SMS URI, local identity, account overlay, transport guard, social feed/comments and protection; layout job |
+| direct-call.mjs | 20 direct-call iterations, fake microphone and local browser signaling; account job |
+| oauth-popup.mjs | Account login, OAuth callback, username, number options/edit, device naming and self-call; routed synthetic OAuth/Supabase; account job |
+| online-voice.mjs | 40 online cases, 20 device cases, 3 HTTPS and 3 push fallback cases; independent sessions, device routing, messaging receipts, ICE candidate exchange, RTP, mute/restart/hangup, forced recovery; synthetic routing and audio |
+| iris-oauth-relay.fixture.mjs | Test-only same-origin OAuth return relay, used by receiver-relay and routed browser fixtures; not an independent live authorization check |
+| latency-compare.mjs | 20 matched scheduling simulation pairs; unit benchmark |
+| latency-pipeline-compare.mjs | 20 capture/playout timer pairs, simulated 2x20ms links, excludes actual device/codec/network; unit benchmark |
+| latency-push-compare.mjs | 20 encrypted push scheduling comparison pairs; unit benchmark |
+| pcm-compare.mjs | 20 PCM codec/playout sample-clock trials; unit benchmark |
+| pcm-benchmark.html | Experimental benchmark HTML entry point |
+| pcm-benchmark-page.mjs | WebAudio pulse generator, local audio graph and lane comparison |
+| pcm-detector.mjs | AudioWorklet pulse detector; fixture, not production code |
+| pcm-benchmark.mjs | 20 matched pulses required; independent experimental job |
+| pwa-qualification.mjs | Synthetic prior worker, exact actual service worker, 39 precache entries, offline and reconnect state; local required layout job and independent anonymous live job |
+| check_publication.py | 14 current/stale/ref/retry/permission guard cases, unit self-test and actual deploy guard |
+| verify_pages.py | 8 archive negative/positive cases; deterministic recovery and actual archive check |
+| wait-for-ready.mjs (new) | Bounded explicitly awaited readiness helper; used by PWA and online voice tests |
+| package.json / package-lock.json | CI-only exact dependency graph and integrity; not test cases |
+
+Coverage gaps: no independent physical-device/audio hardware qualification, cross-network real calling, real OAuth/Supabase production integration, non-Chromium engines, full live user data preservation, or long-lived unsharded stress repetitions. PWA local failure E6/E7 prevented actual post-deploy browser test. Experimental pulse failures and historical fallback ACK failure remain unclassified. The 305 application unit cases are not all real integration tests. No claim of verified full selector/behavior parity (T03) or elimination of all timing gaps (T04).
+
+## Confirmed asynchronous polling defect
+
+The exact pinned Playwright v1.56.1 implementation in [frames.ts](https://github.com/microsoft/playwright/blob/v1.56.1/packages/playwright-core/src/server/frames.ts) tests the truthiness of the result of calling the predicate before awaiting a promise. An async predicate returning false is therefore not reliably polled until true. In E7 the readiness wait returned but the subsequent actual cache lookup returned null; this is consistent with the upstream implementation. All four async waitForFunction call sites in the audited tests tree are replaced with explicitly awaited page.evaluate polling (two PWA, two voice). The same original predicates and 10/20/30 second bounds remain, and the current HTML equality assertion remains mandatory. Eight local helper tests passed (Node v22.16.0, local runtime differs from CI 22.23.5); exact tested blob IDs e6b8ac8e323ffc1019da68a0b9f0ccaa9230a5f9 and 73b0ac5a68bb9f92bf2216bd9f60091de6a18dfe. Full PWA and voice behavior still requires candidate CI. No evidence yet that this alone resolves offline behavior. No application code changes.
+
+Timing inventory: no waitForTimeout occurrences in audited test files; synchronous waitForFunction checks in browser, OAuth, PCM and voice are retained; direct-call, OAuth relay, online voice and PCM page include timer logic; four timer benchmarks intentionally model scheduling. Timing semantics and historical PCM failure still require separate analysis. All 36 prior files were inspected by source inventory; no tests discarded.
