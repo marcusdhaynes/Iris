@@ -77,3 +77,7 @@ Timing inventory: no waitForTimeout occurrences in audited test files; synchrono
 ## Round 14 additions
 
 - .github/workflows/ci-rehearsal.yml: separate non-publishing workflow to exercise actual current-head guard, historical run metadata/download and exact live bytes, controlled overlapping workflow runs, and clean job-attempt recovery after an intentional exit 75. Local YAML and all four shell blocks pass syntax checks. Hosted evidence pending; not a substitute for mandatory production or PWA qualification.
+
+## Round 15 additions
+
+- tests/measure_ci.py: read-only API snapshot timing accounting, six local regression tests for parallel job accounting, skipped jobs/no publication, incomplete listings, duplicate IDs, incomplete run, negative duration and successful publication timestamp. Mandatory unit self-test added; exact blob locally tested and verified. API whole-second resolution; cache state requires separate logs; no claim of billed minutes or successful speedup from failed runs.

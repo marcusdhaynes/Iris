@@ -51,6 +51,9 @@ jobs:
       - name: Test Pages archive download failure and recovery paths
         timeout-minutes: 1
         run: python tests/download_artifact.py --self-test
+      - name: Test CI performance measurement accounting
+        timeout-minutes: 1
+        run: python tests/measure_ci.py --self-test
       - name: Test publication guard failure and recovery paths
         run: python tests/check_publication.py --self-test
       - name: Rehearse restoration of exact last-known-good revision
