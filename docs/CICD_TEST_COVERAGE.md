@@ -69,3 +69,7 @@ Timing inventory: no waitForTimeout occurrences in audited test files; synchrono
 ## Round 12 additions
 
 - tests/check_artifact.py: actual Pages run-scoped artifact metadata qualification, 17 local regression tests for valid metadata, visibility/digest propagation, exhausted retries, ambiguous/expired/invalid digest/wrong run/size/name, inconsistent/malformed listing, CLI success/transient/permanent/timeout/malformed responses and transient-to-permanent failure. Actual E5 API response fields checked against local selection logic. Mandatory unit self-test and actual deploy use same script; new hosted invocation pending. Existing archive verification and stale-head guard retained.
+
+## Round 13 additions
+
+- tests/download_artifact.py: production archive download and qualification helper; 10 locally passing regression tests for success, isolated partial-download cleanup, retry exhaustion, permanent failure, corruption rejection without retry, CLI success/missing archive/transient/permanent/timeout. Separate synthetic tar integration with existing verifier passed. Local Python 3.13.5, imported relevant helper definitions reconstructed verbatim from repository; full checkout not executed. Mandatory hosted self-tests and actual deployment step use the same code. Hosted and live integration pending.

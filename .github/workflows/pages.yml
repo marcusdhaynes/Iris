@@ -48,6 +48,9 @@ jobs:
       - name: Test Pages artifact metadata failure and recovery paths
         timeout-minutes: 1
         run: python tests/check_artifact.py --self-test
+      - name: Test Pages archive download failure and recovery paths
+        timeout-minutes: 1
+        run: python tests/download_artifact.py --self-test
       - name: Test publication guard failure and recovery paths
         run: python tests/check_publication.py --self-test
       - name: Rehearse restoration of exact last-known-good revision
@@ -218,25 +221,7 @@ jobs:
         timeout-minutes: 3
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          tmp=$(mktemp -d)
-          trap 'rm -rf "$tmp"' EXIT
-          downloaded=false
-          for delay in 1 2 4; do
-            dir=$(mktemp -d "$tmp/attempt.XXXXXX")
-            if timeout --kill-after=5s 35s gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name github-pages --dir "$dir" && [[ -f "$dir/artifact.tar" ]]; then
-              downloaded=true
-              break
-            fi
-            sleep "$delay"
-          done
-          if [[ "$downloaded" != true ]]; then
-            echo "::error::Unable to download uploaded Pages artifact"
-            exit 1
-          fi
-          python tests/verify_pages.py "$dir/artifact.tar" web
-          sha256sum "$dir/artifact.tar"
+        run: python tests/download_artifact.py
       - name: Reject stale or non-main publication
         timeout-minutes: 2
         env:
