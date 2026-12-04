@@ -16,7 +16,7 @@ const precachePaths = [...new Set(declaredPrecachePaths)];
 const duplicatePaths = [...new Set(declaredPrecachePaths.filter((path,i)=>declaredPrecachePaths.indexOf(path)!==i))];
 assert.ok(precachePaths.includes('./index.html')&&precachePaths.includes('./'), 'Missing precache entry points');
 const mode = process.argv[2];
-assert.ok(['local', 'live'].includes(mode), 'Use local or live');
+assert.ok(['local', 'live', 'live-ui'].includes(mode), 'Use local, live or explicit read-only live-ui diagnostic');
 const publicURL = 'https://marcusdhaynes.github.io/Iris/';
 const priorCache = 'iris-ci-synthetic-prior';
 const unrelated = 'ci-unrelated-preserve';
@@ -48,6 +48,7 @@ async function checkWorker(upgrade=false) {
     await waitForReady(()=>page.evaluate(async ({cacheName,priorCache,paths,upgrade})=>{
       const registration=await navigator.serviceWorker.getRegistration();
       const controller=navigator.serviceWorker.controller;
+      if(upgrade&&window.__irisUpdateCandidate?.state==='redundant')throw new Error('Actual service-worker update became redundant before activation');
       if(!registration||!controller||controller.state!=='activated'||controller!==registration.active)return false;
       if(upgrade&&(controller===window.__irisPriorController||await caches.has(priorCache)))return false;
       if(!(await caches.has(cacheName)))return false;
@@ -69,7 +70,7 @@ async function checkWorker(upgrade=false) {
   assert.equal(content,index.toString(),'Current cache must contain exact current HTML');
 }
 try {
-  if (mode === 'live') {
+  if (mode === 'live' || mode === 'live-ui') {
     // Fresh anonymous browser; no login, calls, messages, or server-side writes.
     const response = await page.goto(publicURL,{waitUntil:'domcontentloaded',timeout:30000});
     assert.ok(response?.ok(), 'Published root must load');
@@ -80,9 +81,14 @@ try {
     await page.getByRole('dialog',{name:'Somniel account'}).waitFor();
     await page.keyboard.press('Escape');
     await page.getByRole('dialog',{name:'Somniel account'}).waitFor({state:'hidden'});
-    await checkWorker();
-    assert.deepEqual(errors,[]);
-    console.log('PASS live anonymous browser: exact HTML, modules, navigation, account overlay and real service worker');
+    if(mode==='live-ui') {
+      assert.deepEqual(errors,[]);
+      console.log('PASS read-only live UI diagnostic: exact HTML, modules, navigation and account overlay; not service-worker qualification or publication');
+    } else {
+      await checkWorker();
+      assert.deepEqual(errors,[]);
+      console.log('PASS live anonymous browser: exact HTML, modules, navigation, account overlay and real service worker');
+    }
   } else {
     // Synthetic old worker ONLY on loopback; actual current web files never modified.
     const old = 'self.addEventListener("install",e=>e.waitUntil(caches.open('+JSON.stringify(priorCache)+').then(c=>c.put(new URL("index.html",self.registration.scope),new Response("synthetic stale content"))).then(()=>self.skipWaiting())));self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));';
@@ -143,7 +149,7 @@ try {
     await page.evaluate(()=>{window.__irisPriorController=navigator.serviceWorker.controller;});
     current=true;
     // Real update lifecycle: active old worker -> actual repository worker.
-    await page.evaluate(async()=>{const registration=await navigator.serviceWorker.ready;await registration.update();});
+    await page.evaluate(async()=>{const registration=await navigator.serviceWorker.ready;const track=()=>{if(registration.installing)window.__irisUpdateCandidate=registration.installing;};registration.addEventListener('updatefound',track);await registration.update();track();});
     await checkWorker(true);
     const sentinel=await page.evaluate(async name=>{
       const response=await (await caches.open(name)).match(new URL('sentinel',location.href).href);

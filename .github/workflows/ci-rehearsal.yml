@@ -1,7 +1,7 @@
 name: Iris read-only infrastructure rehearsal
 on:
   push:
-    branches: [ci/rehearsal-a, ci/rehearsal-b]
+    branches: [ci/rehearsal-a, ci/rehearsal-b, ci/rehearsal-live]
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,7 +12,7 @@ concurrency:
 jobs:
   rehearsal:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -74,3 +74,21 @@ jobs:
           python tests/verify_pages.py "$RUNNER_TEMP/iris-rehearsal-partial/artifact.tar" web
           rm -rf "$RUNNER_TEMP/iris-rehearsal-partial"
           echo "PASS fresh-attempt workspace and exact archive recovery; attempt $GITHUB_RUN_ATTEMPT"
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        if: github.ref_name == 'ci/rehearsal-live'
+        with:
+          node-version: '22.23.5'
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - name: Verify exact locked CI runtime
+        if: github.ref_name == 'ci/rehearsal-live'
+        timeout-minutes: 1
+        run: python tests/check_toolchain.py
+      - name: Install locked browser test dependencies
+        if: github.ref_name == 'ci/rehearsal-live'
+        timeout-minutes: 3
+        run: time npm ci --prefix tests --ignore-scripts --prefer-offline --no-fund --no-audit --fetch-retries=2 --fetch-retry-mintimeout=1000 --fetch-retry-maxtimeout=10000 --fetch-timeout=30000
+      - name: Independently inspect existing public UI without publishing or modifying data
+        if: github.ref_name == 'ci/rehearsal-live'
+        timeout-minutes: 2
+        run: timeout --kill-after=10s 100s node tests/pwa-qualification.mjs live-ui

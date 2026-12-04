@@ -16,3 +16,8 @@ export async function waitForReady(check, {timeoutMs=30000, intervalMs=100, labe
   try { return await Promise.race([poll(),expiry]); }
   finally { stopped=true;clearTimeout(timer); }
 }
+
+// The fallback fixture must observe actual acknowledgements and negotiated fast frames on both lanes.
+export function httpsFramesReady(entries) {
+  return entries.size===2 && [...entries.values()].every(entry=>entry.ack>0 && entry.frames.some(frame=>frame.rate===48000));
+}

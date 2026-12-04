@@ -57,6 +57,19 @@ jobs:
           cmp "$tmp/a.tar" "$tmp/b.tar"
           python tests/verify_pages.py "$tmp/a.tar" web
           sha256sum "$tmp/a.tar"
+          # Compression proxy on the already verified archive; no change to official upload settings.
+          python - "$tmp/a.tar" <<'PY'
+          import gzip, pathlib, statistics, sys, time
+          raw = pathlib.Path(sys.argv[1]).read_bytes()
+          for level in (0, 1, 6, 9):
+              samples = []
+              for _ in range(3):
+                  start = time.perf_counter()
+                  packed = gzip.compress(raw, compresslevel=level, mtime=0)
+                  samples.append((time.perf_counter() - start) * 1000)
+                  assert gzip.decompress(packed) == raw
+              print(f'Compression proxy level={level} bytes={len(packed)} median_ms={statistics.median(samples):.3f} raw_bytes={len(raw)}')
+          PY
       - name: Test live verification failure and recovery paths
         timeout-minutes: 1
         run: python tests/verify_live.py --self-test
@@ -215,7 +228,8 @@ jobs:
   deploy:
     needs: test
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # Allow the pinned action's own bounded poll/cancel and the other bounded checks to finish.
+    timeout-minutes: 30
     permissions:
       contents: read
       pages: write
@@ -249,7 +263,10 @@ jobs:
         run: python tests/check_publication.py
       - name: Deploy
         id: deployment
+        timeout-minutes: 12
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          timeout: 600000
 
       - name: Verify every published file against the qualified revision
         timeout-minutes: 4
