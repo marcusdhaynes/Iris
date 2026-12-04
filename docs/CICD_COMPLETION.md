@@ -1,6 +1,6 @@
 # Iris CI/CD persistent completion register
 
-Round 5 — continuing the formal scoring baseline; original Universal GitHub CI/CD Master Directive §§1–17 plus Continuous Development & Completion Directive. Infrastructure-only scope. All acceptance criteria remain open until evidenced. Do not delete tasks or lower criteria to raise progress. Split newly discovered requirements into additional IDs and recalculate prior and current on the same denominator.
+Round 6 — continuing the formal scoring baseline; original Universal GitHub CI/CD Master Directive §§1–17 plus Continuous Development & Completion Directive. Infrastructure-only scope. All acceptance criteria remain open until evidenced. Do not delete tasks or lower criteria to raise progress. Split newly discovered requirements into additional IDs and recalculate prior and current on the same denominator.
 
 ## Evidence and scoring
 
@@ -10,7 +10,8 @@ Round 5 — continuing the formal scoring baseline; original Universal GitHub CI
 - E2: [commit c00b1ae7](https://github.com/marcusdhaynes/Iris/commit/c00b1ae78d6ac30276c9e4667afc1ab252379c4f), [run 47247261338](https://github.com/marcusdhaynes/Iris/actions/runs/47247261338) — all 11 jobs passed; 305 unit tests, 40 online and 20 device cases (indices each exactly once), six fallback cases, 20 PCM matched pulses; [deploy log](https://github.com/marcusdhaynes/Iris/actions/runs/47247261338/job/144754933338) confirms 31 files / 56 URLs, correct deployment SHA; artifact 15794333516 digest sha256:a0c1d205dc40c0eb3d8dbc08fe1abf0da250e618e5e69ff15d7dc60df266702b (metadata only). Last known good E2; one-day artifact retention. Shard jobs 144753585176, 144753585233, 144753585272, 144753585397.
 - E3: [commit 8e01c70](https://github.com/marcusdhaynes/Iris/commit/8e01c70de227b2ceb0edbb9f92f3d69c93aa7916), [run 47249078661](https://github.com/marcusdhaynes/Iris/actions/runs/47249078661) — 11/11 jobs, 305/305 unit tests, eight locked npm ci jobs, npm audit found 0 vulnerabilities ([unit log](https://github.com/marcusdhaynes/Iris/actions/runs/47249078661/job/144759817970)), 25 qualification combinations ([gate log](https://github.com/marcusdhaynes/Iris/actions/runs/47249078661/job/144761300585)), PCM 20 matched, 31 files and 56 URLs ([deploy log](https://github.com/marcusdhaynes/Iris/actions/runs/47249078661/job/144761348093)). Artifact 15798715659, SHA-256 metadata 7fba6e6fff73f34a5ffbb2522cbd0fbfe39360db3a249cdbb426cda49bf10899. Last known good E3. All eight cache lookups missed; one save succeeded and seven save reservations lost, no job failure. No warm-cache evidence yet.
 - E4: [commit 065ba86](https://github.com/marcusdhaynes/Iris/commit/065ba86e5ee0411d6d55af27f248be8de72f5825), [run 47250322739](https://github.com/marcusdhaynes/Iris/actions/runs/47250322739) — 11/11 jobs, 305/305 unit tests, 8/8 artifact verifier tests, 8/8 warm cache hits and clean installs, 25 gate combinations, zero CI dependency vulnerabilities and 20 PCM pulses. [Unit log](https://github.com/marcusdhaynes/Iris/actions/runs/47250322739/job/144764096095) verifies deterministic full current-tree archives; [deploy log](https://github.com/marcusdhaynes/Iris/actions/runs/47250322739/job/144765453090) confirms actual downloaded artifact 15800480877, 31 archive files, matching recovery/content manifest sha256:5c02906511fb86d97ab3e1f656e2346fb29ab4fc5d879c028dc747b65ddd0df4, downloaded tar SHA-256 788101fa9061d5c74c4a87897d9358ca9685409945d6c42000ab6346dfd6a491, and 31 live files / 56 URLs. Latest known good E4.
-- NEW: round 5 candidate parent E4; actual publication guard refactored into 14 locally verified fault tests and bounded classified retry; exact E4 recovery rehearsal added to mandatory unit job. Local guard test 14/14 and Python compile pass; exact tested blob b0de8ec63d51dcaa7561e48635737510e599cd2e. Full candidate CI pending; no runtime completion credit for NEW.
+- E5: [commit a3cf490](https://github.com/marcusdhaynes/Iris/commit/a3cf490639fe96a2428e9525b26aa01f975a223f), [run 47251371480](https://github.com/marcusdhaynes/Iris/actions/runs/47251371480): 11/11 jobs, 305 unit tests, zero npm audit vulnerabilities, 8/8 cache hits, 20 PCM matched pulses, 8 archive and 14 publication guard tests; [unit logs](https://github.com/marcusdhaynes/Iris/actions/runs/47251371480/job/144767652114) verify exact historical E4 recovery, 31 files; [deploy logs](https://github.com/marcusdhaynes/Iris/actions/runs/47251371480/job/144770320702) show actual archive verified, current main accepted, 31 published files and 56 URLs. Artifact 15803286010. Latest known good E5.
+- NEW: round 6 candidate parent E5; mandatory local real-worker upgrade/offline qualification and independent read-only-permissions live anonymous browser job. Static review only; candidate CI pending; self SHA/run recorded next round.
 
 ## Weighted score
 
@@ -18,19 +19,19 @@ Round 5 — continuing the formal scoring baseline; original Universal GitHub CI
 |---|---:|---:|---:|---:|---:|
 | Comprehensive Infrastructure Audit | 5% | 1 | 1 | 5 | 20.00% |
 | Root-Cause Failure Resolution | 15% | 2 | 2 | 6 | 33.33% |
-| Build Speed Optimization | 15% | 3 | 4 | 8 | 50.00% |
+| Build Speed Optimization | 15% | 4 | 4 | 8 | 50.00% |
 | Independent Platform Qualification | 10% | 3 | 3 | 4 | 75.00% |
 | Test Reliability and Coverage | 10% | 3 | 3 | 7 | 42.86% |
 | Infrastructure Resilience and Recovery | 10% | 3 | 3 | 7 | 42.86% |
 | Dependency and Toolchain Stability | 5% | 4 | 4 | 5 | 80.00% |
-| Queue and Concurrency Management | 5% | 1 | 1 | 5 | 20.00% |
-| Artifact and Release Management | 5% | 2 | 3 | 4 | 75.00% |
+| Queue and Concurrency Management | 5% | 1 | 2 | 5 | 40.00% |
+| Artifact and Release Management | 5% | 3 | 4 | 4 | 100.00% |
 | Live Deployment and Cache Verification | 5% | 2 | 2 | 5 | 40.00% |
 | Security and Permission Integrity | 5% | 2 | 2 | 5 | 40.00% |
 | Application Preservation Verification | 5% | 2 | 2 | 5 | 40.00% |
-| Rollback and Regression Prevention | 5% | 2 | 2 | 5 | 40.00% |
+| Rollback and Regression Prevention | 5% | 2 | 3 | 5 | 60.00% |
 
-Previous verified score **43.20%**; current verified score **46.32%**; delta **+3.13 percentage points**. V 32, U 32, P 5, B 2, N 3.
+Previous verified score **46.32%**; current verified score **49.57%**; delta **+3.25 percentage points**. V 35, U 29, P 5, B 2, N 3.
 
 ## Requirements
 
@@ -63,13 +64,13 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 |---|---|---|---|---|---|---|---|---|
 | S01 | Parallelize independent unit and browser suites | P1 | Independent jobs run concurrently with same coverage and gate | V | V | Matrix and unit jobs; timestamps overlap | E0/E1 | None |
 | S02 | Shard longest independent repeated voice cases | P1 | All 40 online and 20 device cases run exactly once across shards; compare elapsed and consumption | V | V | All 40 online and 20 device cases passed exactly once across four shards; original default preserved | E2 | Elapsed and runner consumption measured; long-lived stress coverage and repeated performance qualification tracked under T07/S09 |
-| S03 | Use lockfile-based dependency caching and content-addressed cache keys | P1 | Verified cold and warm installs; keys reflect lock, OS and toolchain | P | V | All eight cold installs (E3) and eight exact-key warm restores/clean installs (E4) passed; lockfile hash includes toolchain metadata | E3/E4 | Warm install median 1.450s versus cold 1.958s; no repeat cache saves on warm run |
+| S03 | Use lockfile-based dependency caching and content-addressed cache keys | P1 | Verified cold and warm installs; keys reflect lock, OS and toolchain | V | V | All eight cold installs (E3) and eight exact-key warm restores/clean installs (E4) passed; lockfile hash includes toolchain metadata | E3/E4 | Warm install median 1.450s versus cold 1.958s; no repeat cache saves on warm run |
 | S04 | Avoid redundant compilation, builds, and artifact generation | P1 | No duplicate compilation or packaging; reuse qualified single output | V | V | Static web/; single Pages upload in run | E0/E1 | None for static publication |
-| S05 | Avoid redundant installs, checkouts, downloads and requests | P1 | Quantify and eliminate avoidable duplication while preserving isolated verification | P | U | E4 exact-key restores avoided all eight redundant warm saves; cold misses can still compete for one cache reservation | E3/E4 | Full duplicate checkout/install/request analysis remains; preserve isolated installs; no extra writer job without measured net benefit |
+| S05 | Avoid redundant installs, checkouts, downloads and requests | P1 | Quantify and eliminate avoidable duplication while preserving isolated verification | U | U | E5 second warm run all 8 cache hits with no duplicate warm saves; cold reservation contention and redundant checkout work remain | E3/E4/E5 | No speculative extra cache writer; measure before change |
 | S06 | Use dependency-aware changed-file and platform-aware scheduling | P1 | Skip only proven irrelevant work; shared/security changes trigger full gate | U | U | Full workflow on main pushes | E1 | No safe change classifier yet |
 | S07 | Use incremental/compiler cache where supported | P2 | Compiler/build exists or static tree proves no compilation to cache | N | N | Static JS/CSS/HTML; no compilation command or manifest | E1 | Not applicable to current static app |
 | S08 | Optimize artifact compression, runner choice and deterministic early failure detection | P1 | Benchmark feasible runner/transfer choices; validate syntax before expensive tests | U | U | Node syntax check concurrent with browser; artifact ~100KB | E1 | Runner/compression and fail-early analysis open |
-| S09 | Measure comparable queue, cold/warm, test, package, deploy, total and consumption | P1 | Repeated comparable measurements including cache states and runner consumption | U | U | Five successful observed configurations; E3 cold versus E4 warm lockfile matched; measured install medians and end-to-end times | E0/E1/E2/E3/E4 | Repeated controlled tests and full cache overhead analysis pending |
+| S09 | Measure comparable queue, cold/warm, test, package, deploy, total and consumption | P1 | Repeated comparable measurements including cache states and runner consumption | U | U | Six successful observed configurations, E5 warm cache and delayed staggered runners measured | E0/E1/E2/E3/E4/E5 | Repeated identical configurations and controlled cache comparisons still outstanding |
 
 ### Independent Platform Qualification (10%)
 
@@ -79,7 +80,7 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 | P02 | Qualify supported web deployment independently | P0 | All production tests and required aggregate gate pass before Pages publication | V | V | Unit/browser aggregate and deploy success | E0/E1 | None |
 | P03 | Separate truly isolated experimental benchmark without bypassing relevant gates | P0 | Disabled feature remains isolated, benchmark reported; shipping path gated | V | V | Existing disabled PCM diagnostic job plus production gate; benchmark successful | E0/E1 | No change to existing isolation; revisit if enabled |
 | P04 | Native desktop/mobile binaries, extensions and independent release gates | P1 | Native/extension packaging present or explicitly absent from current repository | N | N | No native packaging, build manifests, or release assets in tracked tree | E1 | No native distribution pipeline to qualify |
-| P05 | Qualify browser compatibility and PWA/offline behavior | P1 | Supported browser/viewport matrix and offline persistence verified | U | U | Chromium layout and browser tests pass; service worker inspected | E1 | Other browser engines, offline behavior and real devices not independently verified |
+| P05 | Qualify browser compatibility and PWA/offline behavior | P1 | Supported browser/viewport matrix and offline persistence verified | U | U | Existing Chromium 20-viewport suite plus new offline/update test | E5/NEW | Other supported browser engines and real devices still unqualified |
 
 ### Test Reliability and Coverage (10%)
 
@@ -91,7 +92,7 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 | T04 | Replace fragile sleeps and timing assumptions with readiness conditions | P1 | Audit timing dependencies; eliminate unjustified sleeps and verify replacements | U | U | Bounded readiness in workflow; voice fixture uses bounded polling | E1 | Full test timing audit outstanding |
 | T05 | Use deterministic fixtures, isolate external services and retain real integration coverage | P1 | Mock-only tests distinguished from real integration; fixture and external dependency audit | U | U | Voice routes simulate OAuth/Supabase; synthetic audio | E1 | Real external integrations and other fixtures not fully qualified |
 | T06 | Confirm sharded test coverage and failure propagation | P0 | Every global case index appears once; missing/failed shard blocks publication; default full run intact | V | V | E2 case index logs confirm 40 online and 20 device cases; E3 mandatory gate tested all 25 result pairs, only mutual success qualifies | E2/E3 | Actual overlapping workflow exercise remains Q04; no missing assertions |
-| T07 | Repeated reliability and coverage evaluation | P1 | Repeated qualifying runs and meaningful coverage gaps documented | U | U | Three successful revisions; all PCM pulses, full original browser coverage, sharded cases verified | E0/E1/E2 | Repeated same-config qualification and long-lived browser stress verification still open |
+| T07 | Repeated reliability and coverage evaluation | P1 | Repeated qualifying runs and meaningful coverage gaps documented | U | U | Six successful revisions, repeated warm installs and original application coverage; E5 PCM matched 20 pulses | E0/E1/E2/E3/E4/E5 | Same-config repetitions and long-lived browser stress qualification still open |
 
 ### Infrastructure Resilience and Recovery (10%)
 
@@ -99,11 +100,11 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 |---|---|---|---|---|---|---|---|---|
 | R01 | Bound all jobs and browser processes; cleanup test servers | P0 | Explicit job/test timeouts, readiness and cleanup verified in CI | V | V | Production + experimental server cleanup and bounded jobs | E1 | Successful-path qualification; failure injection separate |
 | R02 | Bound artifact propagation and API availability checks | P0 | Timeout and finite attempts; available digest required before publish | V | V | Artifact API validation passed before deployment | E1 | Failure-path testing separate |
-| R03 | Retry transient HTTP/DNS/rate/service failures with backoff, jitter and diagnostics | P1 | Classified transient retries on relevant network steps, fail-fast for permanent errors; injected failure checks | U | U | New head lookup classifies transient failures, bounded retries/backoff/jitter; local rate-limit/timeout/permission tests pass | NEW | Other API/HTTP/npm and failure modes still need injected checks |
+| R03 | Retry transient HTTP/DNS/rate/service failures with backoff, jitter and diagnostics | P1 | Classified transient retries on relevant network steps, fail-fast for permanent errors; injected failure checks | U | U | New head lookup classifies transient failures, bounded retries/backoff/jitter; local rate-limit/timeout/permission tests pass | E5 | Other API/HTTP/npm and failure modes still need injected checks |
 | R04 | Handle package download and registry outages | P1 | Bounded package install retry policy, diagnostics and lock integrity | P | P | Eight integrity-locked installs succeeded; explicit bounded fetch and step timeouts | E3 | Transient registry failure injection still outstanding |
 | R05 | Handle runner, emulator and cache corruption where applicable | P1 | Runner recovery and cache validation demonstrated; no native emulator if absent | U | U | Hosted runners and no native emulator | E1 | Runner/cache recovery unverified; emulator portion non-applicable |
 | R06 | Avoid retrying deterministic failures and publishing incomplete artifacts | P0 | Mandatory test failures fail closed; no blanket retry or continue-on-error | V | V | Aggregate gate requires success; deployment needs gate | E0/E1 | Negative-path simulation still separate |
-| R07 | Test recovery paths for transient deployment and verification failure | P1 | Fault injection proves predictable timeout, retry and diagnostics | U | U | Artifact fault cases verified in E4; 14 local publication guard cases pass, including retry exhaustion and permanent failure | E4/NEW | Live HTTP and other deployment failure modes still require injection and CI guard verification |
+| R07 | Test recovery paths for transient deployment and verification failure | P1 | Fault injection proves predictable timeout, retry and diagnostics | U | U | E5 guard transient/permanent fault tests passed and real guard accepted; artifact negative cases pass | E4/E5 | Live HTTP failure injection and other deployment recovery cases remain |
 
 ### Dependency and Toolchain Stability (5%)
 
@@ -120,9 +121,9 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 | ID | Requirement | Priority | Acceptance criteria | Prior | Current | Implementation evidence | Verification / SHA / run | Remaining issue |
 |---|---|---|---|---|---|---|---|---|
 | Q01 | Serialize active production publication without auto-cancellation | P0 | Configuration prevents cancelling active workflow; normal deployment passes | V | V | cancel-in-progress false; successful production workflow | E1 | Adversarial concurrency test separate |
-| Q02 | Prevent stale or non-main publication and incorrect revision | P0 | Prepublication current-main check rejects wrong SHA; valid SHA succeeds | U | P | Actual deployment guard replaced with tested fail-closed helper; 14 local tests pass including stale, invalid/non-main, and transient head change | NEW | Real current-main check and mandatory CI self-test pending |
+| Q02 | Prevent stale or non-main publication and incorrect revision | P0 | Prepublication current-main check rejects wrong SHA; valid SHA succeeds | P | V | E5 guard self-tests 14/14 and actual current main SHA accepted immediately before publication | E5 | Overlapping real workflow exercise remains Q04 |
 | Q03 | Minimize redundant development runs and cancellation churn | P1 | Coalesce superseded work safely; measure queue impact; avoid unnecessary commits | U | U | One atomic commit after previous run completed; no competing publication | E2/E3 | Measure queue impact and safe change classifier |
-| Q04 | Verify overlapping and manually rerun publication scenarios | P0 | Controlled concurrency test demonstrates old deployment cannot overwrite newer | U | U | Tested stale revision and head changes during retry in isolated guard; workflow serialized | NEW | No actual overlapping/manual rerun experiment yet |
+| Q04 | Verify overlapping and manually rerun publication scenarios | P0 | Controlled concurrency test demonstrates old deployment cannot overwrite newer | U | U | Tested stale revision and head changes during retry in isolated guard; workflow serialized | E5 | No actual overlapping/manual rerun experiment yet |
 | Q05 | Avoid release metadata races and competing platform jobs | P1 | Scope existing release path; release collision tests if applicable | U | U | Single Pages pipeline; no binary release metadata | E1 | Concurrency regression proof pending |
 
 ### Artifact and Release Management (5%)
@@ -131,8 +132,8 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 |---|---|---|---|---|---|---|---|---|
 | M01 | Generate complete, named artifact from qualified source once | P0 | Expected public files packaged and artifact associated with exact SHA | V | V | github-pages artifact and run head SHA; successful deployment | E0/E1 | None for current web package |
 | M02 | Require unexpired unique artifact with digest before deployment | P0 | API returns exactly one valid artifact with digest; deployment succeeds | V | V | Artifact 15792487711 SHA-256 and visibility check | E1 | Negative path separate |
-| M03 | Verify artifact contents and reproducibility independent of deployment | P1 | Download and independently hash/compare archive entries; repeated packaging study | P | V | E4 actual Pages archive downloaded before deployment; 31 files verified; two deterministic current-tree archives byte-identical and same content manifest as uploaded archive | E4 | Archive metadata may vary, public bytes verified; continue repeated final qualification |
-| M04 | Preserve distribution, retention and rollback artifact availability | P0 | Verified retention/recovery sufficient for last-known-good revision | P | P | E4 actual artifact verified and current-tree deterministic reconstruction passed; explicit historical known-good worktree rehearsal added | E4/NEW | One-day Pages retention; verify source-based historical recovery before credit |
+| M03 | Verify artifact contents and reproducibility independent of deployment | P1 | Download and independently hash/compare archive entries; repeated packaging study | V | V | E4 actual Pages archive downloaded before deployment; 31 files verified; two deterministic current-tree archives byte-identical and same content manifest as uploaded archive | E4 | Archive metadata may vary, public bytes verified; continue repeated final qualification |
+| M04 | Preserve distribution, retention and rollback artifact availability | P0 | Verified retention/recovery sufficient for last-known-good revision | P | V | E5 detached worktree at exact E4 known-good commit reconstructed and verified all 31 files; actual artifact download passed | E4/E5 | One-day Pages retention unchanged; durable Git recovery tested, no new artifact store |
 | M05 | Binary download/update/release metadata and signing | P1 | Existing native release mechanism verified or conclusively absent | N | N | No GitHub releases or native distribution files; PWA update tracked under L05 | E1 | No native download/update mechanism in current tree |
 
 ### Live Deployment and Cache Verification (5%)
@@ -141,9 +142,9 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 |---|---|---|---|---|---|---|---|---|
 | L01 | Correct Pages source, output, routing, domain, assets and publication permission | P0 | Existing URL serves qualified web/ files, deploy logs confirm correct source | V | V | 31 published files and 56 URLs byte-equal; Pages deployment success | E1 | Admin configuration audit A04 separate |
 | L02 | Verify revision, canonical index and all public assets by exact bytes | P0 | Full source file verification and versioned URLs pass with SHA evidence | V | V | Full verifier completed; deployment revision matched | E1 | Independent external check separate |
-| L03 | Independently load published application and verify real functionality | P0 | External browser smoke checks at live URL, not just deployment status | U | U | CI live HTTP comparisons and mocked browser tests | E1 | No external live browser session performed |
-| L04 | Validate cache invalidation and avoid stale cached versions | P0 | Browser-level update test with prior cache populated, fresh assets and active state retained | U | U | Canonical/versioned URL checks and existing SW inspected | E1 | Service-worker/browser cache transition not tested |
-| L05 | Preserve offline behavior, local settings and production user data | P0 | Offline/online update test preserves state and no data reset; production data verification non-destructive | U | U | No source/data changes | E1 | Offline and real-data preservation verification incomplete |
+| L03 | Independently load published application and verify real functionality | P0 | External browser smoke checks at live URL, not just deployment status | U | P | New independent post-deploy fresh Chromium job, exact published HTML and anonymous navigation/account overlay/service-worker smoke | NEW | Actual browser execution pending; real account and physical calls excluded |
+| L04 | Validate cache invalidation and avoid stale cached versions | P0 | Browser-level update test with prior cache populated, fresh assets and active state retained | U | P | New mandatory local real service-worker update test from synthetic old active worker with stale cache; validates fresh exact HTML and unrelated cache retention | NEW | CI execution pending; synthetic old worker is not a historical production worker |
+| L05 | Preserve offline behavior, local settings and production user data | P0 | Offline/online update test preserves state and no data reset; production data verification non-destructive | U | P | New mandatory loopback offline/reconnect test checks real UI navigation and synthetic local identity/protection settings preservation | NEW | CI execution pending; actual production accounts/data not touched or verified |
 
 ### Security and Permission Integrity (5%)
 
@@ -159,20 +160,20 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 
 | ID | Requirement | Priority | Acceptance criteria | Prior | Current | Implementation evidence | Verification / SHA / run | Remaining issue |
 |---|---|---|---|---|---|---|---|---|
-| AP01 | Compare entire infrastructure round diff against prior revision | P0 | Only workflow, test infrastructure and CI docs differ; no web source/assets changed | V | V | E4 and candidate changes confined to CI, tests, documentation; full proposed diff compared | E4/NEW | Continue cumulative comparison before final qualification |
-| AP02 | Preserve interface, behavior, performance, security, account and API architecture | P0 | No application changes; relevant original regression checks all pass | V | V | E4 original production tests and all 31 published files passed; no web source diff | E4 | Candidate CI pending |
+| AP01 | Compare entire infrastructure round diff against prior revision | P0 | Only workflow, test infrastructure and CI docs differ; no web source/assets changed | V | V | E5 verified production CI diff restricted to infrastructure; new candidate changes only test harness, workflow and register | E5/NEW | Full candidate CI pending |
+| AP02 | Preserve interface, behavior, performance, security, account and API architecture | P0 | No application changes; relevant original regression checks all pass | V | V | E5 same 31 web files, all original gates passed | E5 | Candidate runtime pending |
 | AP03 | Preserve database, settings, data and URLs | P0 | No migration or destructive operations; actual data/state preservation verified where feasible | U | U | No production data operations or URL changes | E1 | Real-state independent verification pending |
-| AP04 | Precommit verification including syntax, dependency, security, artifact and compatibility | P0 | Execute maximum local checks and inspect full diff; CI supplements unavailable local execution | U | U | Local Python guard self-test 14/14 and bytecode compilation passed; static workflow checks and diff reviewed | NEW | Full local checkout/npm/browser unavailable; exact candidate CI pending |
+| AP04 | Precommit verification including syntax, dependency, security, artifact and compatibility | P0 | Execute maximum local checks and inspect full diff; CI supplements unavailable local execution | U | U | Inspected exact workflow additions, current application selectors, actual service-worker source and test-only change boundaries | NEW | Local browser and full repository unavailable; candidate CI pending |
 | AP05 | Verify final comprehensive preservation against original baseline | P0 | Full cumulative diff, repeated functional and appearance verification; rollback untouched | U | U | Current round excludes web and existing checkpoints | E2 | Final cumulative qualification pending |
 
 ### Rollback and Regression Prevention (5%)
 
 | ID | Requirement | Priority | Acceptance criteria | Prior | Current | Implementation evidence | Verification / SHA / run | Remaining issue |
 |---|---|---|---|---|---|---|---|---|
-| RR01 | Identify and retain last-known-good revision | P0 | Known qualified revision recorded with evidence; no rollback ref overwritten | V | V | E4 last-known-good SHA, workflow and verified artifact recorded; no existing checkpoint overwritten | E4 | Historical recovery rehearsal RR02 separate |
-| RR02 | Maintain verified rollback artifacts and recovery procedures | P0 | Reproducible known-good restore and retention procedure, non-destructive rehearsal | P | P | Full current-tree archive rehearsal passed E4; new exact historical revision detached worktree and git archive verification | E4/NEW | Historical worktree recovery run pending; no real rollback authorized |
+| RR01 | Identify and retain last-known-good revision | P0 | Known qualified revision recorded with evidence; no rollback ref overwritten | V | V | E5 qualified commit and run recorded as latest known good | E5 | Retain all previous known-good revisions |
+| RR02 | Maintain verified rollback artifacts and recovery procedures | P0 | Reproducible known-good restore and retention procedure, non-destructive rehearsal | P | V | E5 non-publishing historical worktree and git archive recovery verified 31 files against exact E4 commit; recovery runbook exists | E4/E5 | No real production rollback performed or authorized |
 | RR03 | Prevent failed tests from replacing working production | P0 | Mandatory gate before publication; failed checks cannot publish | V | V | Existing aggregate gate; historical skipped deploy for failed qualification | E0/E1 | Fault injection of new safeguards separate |
-| RR04 | Add regression tests for workflow, cache, permissions and artifact integrity | P1 | Automated negative-path checks and environment diagnostics pass | P | P | E4 eight archive tests pass; 25 gate combinations pass; local 14 guard tests pass | E4/NEW | CI guard execution, cache corruption and additional permissions/artifact failure scenarios remain |
+| RR04 | Add regression tests for workflow, cache, permissions and artifact integrity | P1 | Automated negative-path checks and environment diagnostics pass | P | P | E5 14 guard, eight archive, 25 aggregate combinations verified; new PWA regressions committed | E5/NEW | Cache corruption, permission diagnostics and new CI tests pending |
 | RR05 | Repeated final qualification and release integrity audit | P0 | All applicable tasks verified; repeated qualification, recovery and final report | U | U | Two successful revisions only | E0/E1 | Remaining tasks and external verification outstanding |
 
 ## Performance qualification
@@ -286,11 +287,37 @@ E3 elapsed-to-live increased 17.0% vs E2, but remains 38.2% below E0. Audit step
 
 E4 installation-only median declined 25.9%, excluding restore overhead. Execution-to-live declined 11.2% vs E3 (45.1% vs E0), runner consumption declined 2.7% vs E3. Different configuration and scheduling mean no causal claim. Cache restoration itself took additional time; cold reservation contention still possible. Static app no separate compilation phase. No extra cache writer job added because the measured clean dependency install is small and the warm primary-key hit already suppresses saves.
 
-## Round 5 changes / verification boundary
+## Round 5 changes / verification boundary (historical)
 
 - `tests/check_publication.py`: actual deployed guard uses exact current main SHA validation, classified transient retry (maximum three 15-second CLI calls), exponential backoff/jitter and safe failure diagnostics. Reject invalid refs, malformed/stale heads and permanent or unclassified errors without retry; no deployment operations in helper. Local 14 tests and bytecode compile passed, exact blob checked. Actual CI runtime still pending.
 - `.github/workflows/pages.yml`: mandatory unit guard self-tests; exact last-known-good E4 commit recovery using detached temporary worktree, git archive and actual archive verifier, no production publication in rehearsal. Replace inline guard with tested helper immediately before deploy. Existing mandatory unit/browser gate, artifact checks, live verification and production concurrency retained.
 - `docs/CICD_RECOVERY.md`: updated known-good evidence and exact revision recovery procedure.
 - All 74 criteria preserved. No web, production settings, data, distribution or checkpoint modifications. No new paid service. Next: verify candidate guard and actual historical recovery; then browser cache/offline and live-browser verification, security audit and repeated performance qualification.
 
-**INCOMPLETE — 46.32%**
+## Round 6 measured results (E5)
+
+| Metric | E4 | E5 |
+|---|---:|---:|
+| Commit to workflow creation | 4 s | 5 s |
+| Workflow creation to first runner | 4.6 s | 89.1 s |
+| First runner to aggregate completion | 180.7 s | 271.0 s |
+| Online critical job | 156.0 s | 166.1 s |
+| Device critical job | 154.4 s | 166.5 s |
+| Unit job | 27.2 s | 32.2 s |
+| Packaging/upload | 0.85 s | 2.36 s |
+| Pages creation to reported success | 5.23 s | 4.64 s |
+| First runner to verified publication | 200.3 s | 302.2 s |
+| Commit to verified publication | 208.9 s | 396.3 s |
+| Approximate runner consumption | 938.0 s | 981.8 s |
+| Warm npm cache hits | 8/8 | 8/8 |
+| Warm clean npm ci range | 0.667–1.815 s | 0.617–1.833 s |
+
+E5 has substantially staggered runner starts (first 02:26:15 UTC; online-2 02:28:06 UTC; account 02:28:10 UTC). The queue and runner scheduling dominate the wall-clock regression; no claim of causal speedup. Runner consumption and elapsed times are different measurements. No separate static application compilation phase.
+
+## Round 6 changes / verification boundary
+
+- `.github/workflows/pages.yml`: add mandatory loopback PWA qualification to layout shard; add independent post-deploy live-browser job using contents-read only, pinned actions and existing locked npm cache. Existing production gates and archive/live byte verification unchanged. New job adds overhead; measure it.
+- `tests/pwa-qualification.mjs`: fresh anonymous browser at actual public URL (exact HTML, local navigation, account overlay, worker activation); local synthetic prior worker followed by actual unchanged service worker, stale cache removal, unrelated cache preservation, exact current HTML, offline navigation and local identity/protection preferences across offline and reconnect reloads. No real account login, production writes, or application source edits. Synthetic update is not proof of every historical production transition; physical devices and production data remain unverified. Static review only; no local browser runtime available.
+- All 74 criteria remain. E5 confirms previous guard and historical recovery; no new completion credit for candidate tests. Next: qualify live and offline browser checks, diagnose any actual application defects without changing application code, then further test coverage and workflow scheduling/runner consumption.
+
+**INCOMPLETE — 49.57%**

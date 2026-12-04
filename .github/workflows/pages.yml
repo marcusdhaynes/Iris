@@ -102,6 +102,7 @@ jobs:
             layout)
               timeout --kill-after=10s 180s node tests/adaptive-layout.mjs
               timeout --kill-after=10s 300s node tests/browser.mjs
+              timeout --kill-after=10s 120s node tests/pwa-qualification.mjs local
               ;;
             fallback)
               IRIS_TEST_HTTPS_AUDIO=1 timeout --kill-after=10s 240s node tests/online-voice.mjs
@@ -325,3 +326,26 @@ jobs:
               raise SystemExit("Publication verification failed:\n" + "\n".join(failures))
           print(f"Verified {len(files)} published files and {len(targets)} URLs at {base} for {os.environ['GITHUB_SHA']}")
           PY
+
+  live-browser:
+    name: independent live browser qualification
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22.23.5'
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - name: Install locked browser test dependencies
+        timeout-minutes: 2
+        run: time npm ci --prefix tests --ignore-scripts --prefer-offline --no-fund --no-audit --fetch-retries=2 --fetch-retry-mintimeout=1000 --fetch-retry-maxtimeout=10000 --fetch-timeout=30000
+      - name: Check the actual published application in a fresh browser
+        timeout-minutes: 2
+        run: timeout --kill-after=10s 100s node tests/pwa-qualification.mjs live
