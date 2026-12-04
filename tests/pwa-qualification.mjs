@@ -135,6 +135,11 @@ try {
     },unrelated);
     assert.ok(before.identity);
     assert.equal(JSON.parse(before.protection).social,false);
+    // Independent feasible state preservation before the actual-worker lifecycle, not a substitute for offline qualification.
+    await page.reload({waitUntil:'domcontentloaded',timeout:30000});
+    await navigation();
+    assert.deepEqual(await page.evaluate(()=>({identity:localStorage.getItem('iris-identities-v1'),protection:localStorage.getItem('iris.protection.preferences.v1')})),before,'Online reload must preserve local identity and protection preferences');
+    console.log('PASS isolated online reload preserved local identity and protection preferences');
     // Diagnostic only: exercise the exact production batch and a unique-list control
     // in disposable loopback caches. Never change the worker or prepopulate its cache.
     if(duplicatePaths.length) {
