@@ -45,7 +45,9 @@ async function observe(attachSink){
 }
 try{
   const baseline=await observe(false),control=await observe(true);
-  assert.ok(baseline.packets>0&&baseline.samples>0,'Baseline must demonstrate actual inbound RTP');
+  assert.ok(baseline.packets>0,'Baseline must demonstrate actual inbound RTP packets');
+  assert.equal(baseline.samples,0,'Absent sink must reproduce zero rendered samples');
+  assert.ok(control.packets>0&&control.samples>0,'Control must receive RTP and render audio samples');
   assert.ok(control.sinks.some(s=>s.played),'Control audio sink must actually play');
   assert.equal(baseline.opus,0,'Original zero Opus matches must reproduce');
   assert.equal(control.opus,20,'Audio sink control must restore all original Opus matches');
