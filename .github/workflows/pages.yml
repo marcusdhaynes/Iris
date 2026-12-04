@@ -24,6 +24,9 @@ jobs:
       - name: Audit locked CI dependencies
         timeout-minutes: 2
         run: npm audit --prefix tests --package-lock-only --audit-level=high --fetch-retries=2 --fetch-retry-mintimeout=1000 --fetch-retry-maxtimeout=10000 --fetch-timeout=30000
+      - name: Exercise bounded npm registry outage recovery
+        timeout-minutes: 2
+        run: node tests/npm-registry-recovery.mjs
       - name: Rehearse deterministic artifact recovery without publishing
         timeout-minutes: 2
         run: |

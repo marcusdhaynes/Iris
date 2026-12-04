@@ -11,7 +11,9 @@ const cacheName = worker.toString().match(/const CACHE='([^']+)'/)?.[1];
 assert.ok(cacheName, 'Expected actual service-worker cache declaration');
 const precache = worker.toString().match(/\bFILES=\[([^\]]+)\]/)?.[1];
 assert.ok(precache, 'Expected actual service-worker precache list');
-const precachePaths = [...new Set([...precache.matchAll(/'([^']+)'/g)].map(match=>match[1]))];
+const declaredPrecachePaths = [...precache.matchAll(/'([^']+)'/g)].map(match=>match[1]);
+const precachePaths = [...new Set(declaredPrecachePaths)];
+const duplicatePaths = [...new Set(declaredPrecachePaths.filter((path,i)=>declaredPrecachePaths.indexOf(path)!==i))];
 assert.ok(precachePaths.includes('./index.html')&&precachePaths.includes('./'), 'Missing precache entry points');
 const mode = process.argv[2];
 assert.ok(['local', 'live'].includes(mode), 'Use local or live');
@@ -119,6 +121,25 @@ try {
     },unrelated);
     assert.ok(before.identity);
     assert.equal(JSON.parse(before.protection).social,false);
+    // Diagnostic only: exercise the exact production batch and a unique-list control
+    // in disposable loopback caches. Never change the worker or prepopulate its cache.
+    if(duplicatePaths.length) {
+      const result=await page.evaluate(async ({declared,unique})=>{
+        const registration=await navigator.serviceWorker.getRegistration();
+        async function probe(name,paths){
+          try{
+            const cache=await caches.open(name);
+            await cache.addAll(paths.map(path=>new Request(new URL(path,registration.scope),{cache:'reload'})));
+            return {ok:true,count:(await cache.keys()).length};
+          }catch(error){return {ok:false,name:error.name,message:error.message};}
+          finally{await caches.delete(name);}
+        }
+        return {exact:await probe('ci-precache-duplicate-probe',declared),
+          unique:await probe('ci-precache-unique-control',unique)};
+      },{declared:declaredPrecachePaths,unique:precachePaths});
+      console.error('Production precache diagnostic:',JSON.stringify({duplicates:duplicatePaths,declared:declaredPrecachePaths.length,unique:precachePaths.length,...result}));
+      // The mandatory actual-worker upgrade below must still succeed; no exemption.
+    }
     await page.evaluate(()=>{window.__irisPriorController=navigator.serviceWorker.controller;});
     current=true;
     // Real update lifecycle: active old worker -> actual repository worker.
