@@ -282,4 +282,4 @@ jobs:
           pid=$!
           for i in {1..15}; do curl --max-time 3 -fsS http://127.0.0.1:8000/tests/pcm-benchmark.html >/dev/null && break; sleep 1; done
           curl --max-time 3 -fsS http://127.0.0.1:8000/tests/pcm-benchmark.html >/dev/null
-          timeout --kill-after=10s 100s node tests/historical-pcm-replay.mjs
+          timeout --kill-after=10s 100s node tests/historical-pcm-comparator.mjs
