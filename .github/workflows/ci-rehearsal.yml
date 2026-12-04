@@ -1,0 +1,76 @@
+name: Iris read-only infrastructure rehearsal
+on:
+  push:
+    branches: [ci/rehearsal-a, ci/rehearsal-b]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: iris-ci-rehearsal
+  cancel-in-progress: false
+jobs:
+  rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Verify actual main and reject stale and non-main candidates without publishing
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          PYTHONPATH=tests python - <<'PY'
+          import os
+          from check_publication import fetch_head, qualify, Rejected
+          repo = os.environ['GITHUB_REPOSITORY']
+          current = fetch_head(repo)
+          old = 'a3cf490639fe96a2428e9525b26aa01f975a223f'
+          assert current != old
+          def reject(ref, sha, expected_message):
+              try:
+                  qualify(ref, sha, lambda: fetch_head(repo))
+              except Rejected as exc:
+                  assert expected_message in str(exc), str(exc)
+                  print('PASS read-only rejection:', exc)
+              else:
+                  raise AssertionError('Invalid candidate qualified')
+          reject('refs/heads/main', old, 'no longer the current main revision')
+          reject('refs/heads/ci/rehearsal-a', current, 'Only a valid main revision')
+          assert qualify('refs/heads/main', current, lambda: fetch_head(repo)) == current
+          print('PASS actual current main accepted without deployment:', current)
+          PY
+      - name: Read-only exact historical artifact and live public bytes
+        if: github.ref_name == 'ci/rehearsal-a'
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:web)" = 0452829b1abaa8ccce914e6aad73c8f0cc3eb590
+          GITHUB_RUN_ID=47251371480 python tests/check_artifact.py
+          GITHUB_RUN_ID=47251371480 python tests/download_artifact.py
+          PAGE_URL=https://marcusdhaynes.github.io/Iris/ GITHUB_SHA=a3cf490639fe96a2428e9525b26aa01f975a223f python tests/verify_live.py
+          echo 'PASS read-only historical artifact and live byte rehearsal; no deployment'
+      - name: Bounded overlap observation window
+        if: github.ref_name == 'ci/rehearsal-a'
+        run: sleep 25
+      - name: Rehearse fresh-runner recovery from a deliberately interrupted process
+        if: github.ref_name == 'ci/rehearsal-b'
+        timeout-minutes: 1
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:web)" = 0452829b1abaa8ccce914e6aad73c8f0cc3eb590
+          test ! -e "$RUNNER_TEMP/iris-rehearsal-partial"
+          mkdir "$RUNNER_TEMP/iris-rehearsal-partial"
+          tar -cf "$RUNNER_TEMP/iris-rehearsal-partial/artifact.tar" -C web .
+          if [[ "$GITHUB_RUN_ATTEMPT" == 1 ]]; then
+            echo 'CONTROLLED FAILURE: simulated interrupted runner job; rerun failed job only'
+            exit 75
+          fi
+          python tests/verify_pages.py "$RUNNER_TEMP/iris-rehearsal-partial/artifact.tar" web
+          rm -rf "$RUNNER_TEMP/iris-rehearsal-partial"
+          echo "PASS fresh-attempt workspace and exact archive recovery; attempt $GITHUB_RUN_ATTEMPT"

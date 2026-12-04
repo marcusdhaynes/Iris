@@ -73,3 +73,7 @@ Timing inventory: no waitForTimeout occurrences in audited test files; synchrono
 ## Round 13 additions
 
 - tests/download_artifact.py: production archive download and qualification helper; 10 locally passing regression tests for success, isolated partial-download cleanup, retry exhaustion, permanent failure, corruption rejection without retry, CLI success/missing archive/transient/permanent/timeout. Separate synthetic tar integration with existing verifier passed. Local Python 3.13.5, imported relevant helper definitions reconstructed verbatim from repository; full checkout not executed. Mandatory hosted self-tests and actual deployment step use the same code. Hosted and live integration pending.
+
+## Round 14 additions
+
+- .github/workflows/ci-rehearsal.yml: separate non-publishing workflow to exercise actual current-head guard, historical run metadata/download and exact live bytes, controlled overlapping workflow runs, and clean job-attempt recovery after an intentional exit 75. Local YAML and all four shell blocks pass syntax checks. Hosted evidence pending; not a substitute for mandatory production or PWA qualification.
