@@ -39,6 +39,9 @@ jobs:
           cmp "$tmp/a.tar" "$tmp/b.tar"
           python tests/verify_pages.py "$tmp/a.tar" web
           sha256sum "$tmp/a.tar"
+      - name: Test live verification failure and recovery paths
+        timeout-minutes: 1
+        run: python tests/verify_live.py --self-test
       - name: Test publication guard failure and recovery paths
         run: python tests/check_publication.py --self-test
       - name: Rehearse restoration of exact last-known-good revision
@@ -249,86 +252,7 @@ jobs:
         timeout-minutes: 4
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
-        run: |
-          python - <<'PY'
-          import concurrent.futures
-          import hashlib
-          import os
-          import pathlib
-          import random
-          import re
-          import subprocess
-          import time
-          import urllib.error
-          import urllib.parse
-          import urllib.request
-
-          root = pathlib.Path("web")
-          base = os.environ["PAGE_URL"].rstrip("/") + "/"
-          tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "web"]).decode().split("\0")
-          files = {}
-          for name in tracked:
-              if not name:
-                  continue
-              path = pathlib.Path(name)
-              rel = path.relative_to(root)
-              if any(part.startswith(".") for part in rel.parts):
-                  continue  # Pages artifact action excludes hidden paths.
-              if not path.is_file() or path.is_symlink():
-                  raise SystemExit(f"Unexpected non-regular publication input: {path}")
-              files[rel.as_posix()] = path.read_bytes()
-          if "index.html" not in files:
-              raise SystemExit("Missing published index.html")
-
-          targets = {urllib.parse.quote(name, safe="/"): body for name, body in files.items()}
-          targets[""] = files["index.html"]
-          targets["?build=" + os.environ["GITHUB_SHA"]] = files["index.html"]
-          # Test actual versioned URLs used by HTML, modules and the service worker,
-          # as well as the canonical URL for every tracked public file.
-          versioned = re.compile(r"(?<![\w./-])(?:\./)?([\w./-]+\?v=[\w.-]+)")
-          for name, body in files.items():
-              if pathlib.Path(name).suffix not in {".html", ".css", ".js", ".mjs"}:
-                  continue
-              for match in versioned.findall(body.decode("utf-8")):
-                  asset = match.split("?", 1)[0]
-                  if asset in files:
-                      targets[match] = files[asset]
-
-          def verify(item):
-              url, expected = item
-              digest = hashlib.sha256(expected).hexdigest()
-              failure = ""
-              for attempt in range(4):
-                  try:
-                      request = urllib.request.Request(base + url, headers={"Cache-Control": "no-cache", "Accept-Encoding": "identity"})
-                      with urllib.request.urlopen(request, timeout=10) as response:
-                          actual = response.read()
-                      if actual == expected:
-                          return url or "/", digest
-                      failure = "byte mismatch: " + hashlib.sha256(actual).hexdigest()
-                  except urllib.error.HTTPError as exc:
-                      failure = str(exc)
-                      if exc.code not in {404, 408, 429, 500, 502, 503, 504}:
-                          break
-                  except (OSError, TimeoutError) as exc:
-                      failure = str(exc)
-                  if attempt < 3:
-                      time.sleep(2 ** attempt + random.random())
-              raise RuntimeError(f"{url or '/'}: {failure}; expected sha256 {digest}")
-
-          failures = []
-          with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
-              futures = {pool.submit(verify, item): item[0] for item in targets.items()}
-              for future in concurrent.futures.as_completed(futures):
-                  try:
-                      url, digest = future.result()
-                      print(f"Verified {url}: sha256 {digest}", flush=True)
-                  except Exception as exc:
-                      failures.append(str(exc))
-          if failures:
-              raise SystemExit("Publication verification failed:\n" + "\n".join(failures))
-          print(f"Verified {len(files)} published files and {len(targets)} URLs at {base} for {os.environ['GITHUB_SHA']}")
-          PY
+        run: python tests/verify_live.py
 
   live-browser:
     name: independent live browser qualification

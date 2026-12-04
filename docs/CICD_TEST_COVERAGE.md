@@ -57,3 +57,7 @@ Timing inventory: no waitForTimeout occurrences in audited test files; synchrono
 
 - npm-registry-recovery.mjs: isolated real npm ci, synthetic integrity-pinned package and loopback 503 registry; recovery on second request and exhausted retry limit after exactly three requests. Runs in mandatory unit job. Local two-scenario run passed; hosted CI qualification pending. Corrupt-package experiment not qualified and not included; R05 remains open.
 - pwa-qualification.mjs: exact duplicate-request Cache.addAll diagnostic and unique-list positive control on loopback only; actual worker gate retained. E8 confirmed awaited readiness properly fails; unchanged application duplicate listed in CICD_APPLICATION_DEFECTS.md.
+
+## Round 10 additions
+
+- tests/verify_live.py: actual production public-byte verifier, with nine regression cases for exact success, propagation/old bytes, rate limit/service failure, timeout/DNS, permanent HTTP, certificate failure, exhausted transient responses, exhausted stale bytes, and canonical/versioned URL selection. All nine local mocked fault-injection tests pass; Python bytecode compilation passes. Mandatory unit job executes self-tests; actual live integration awaits successful production gate.
