@@ -7,17 +7,20 @@ permissions:
   contents: read
 concurrency:
   group: iris-pages
-  cancel-in-progress: true
+  # Do not interrupt an active Pages publication. GitHub coalesces pending runs.
+  cancel-in-progress: false
 jobs:
   unit:
     name: unit and latency benchmarks
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          node-version: '22'
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22.23.5'
       - name: Check all JavaScript modules
         run: find web tests -name '*.mjs' -print0 | xargs -0 -n1 node --check
       - run: node --test tests/*.test.mjs
@@ -38,10 +41,12 @@ jobs:
       matrix:
         suite: [layout, fallback, device, online, account]
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          node-version: '22'
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22.23.5'
       - name: Install browser test dependencies
         run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - run: google-chrome --version
@@ -98,14 +103,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          node-version: '22'
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22.23.5'
       - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - run: |
-          python -m http.server 8000 &
-          for i in {1..15}; do curl -fsS http://127.0.0.1:8000/tests/pcm-benchmark.html >/dev/null && break; sleep 1; done
+          set -euo pipefail
+          python -m http.server 8000 >/tmp/iris-pcm-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in {1..15}; do curl --max-time 3 -fsS http://127.0.0.1:8000/tests/pcm-benchmark.html >/dev/null && break; sleep 1; done
+          curl --max-time 3 -fsS http://127.0.0.1:8000/tests/pcm-benchmark.html >/dev/null
           timeout --kill-after=10s 180s node tests/pcm-benchmark.mjs
   deploy:
     needs: test
@@ -120,17 +131,19 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/configure-pages@v6.0.0
-      - uses: actions/upload-pages-artifact@v5.0.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: web
       - name: Verify Pages artifact is visible to deployment API
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for i in $(seq 1 30); do
-            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --paginate --jq '.artifacts[] | select(.name == "github-pages" and .expired == false) | .id' | grep -q '[0-9]'; then
+          for i in $(seq 1 8); do
+            if count=$(timeout 15s gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" --jq '[.artifacts[] | select(.name == "github-pages" and .expired == false and (.digest // "" | startswith("sha256:")))] | length') && [[ "$count" == 1 ]]; then
               echo "Pages artifact is visible"
               exit 0
             fi
@@ -138,23 +151,108 @@ jobs:
           done
           echo 'Pages artifact never became visible' >&2
           exit 1
+      - name: Reject stale or non-main publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          head_sha=''
+          for delay in 1 2 4; do
+            if head_sha=$(timeout 15s gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha) && [[ "$head_sha" =~ ^[0-9a-f]{40}$ ]]; then
+              break
+            fi
+            sleep "$delay"
+          done
+          if [[ "$head_sha" != "$GITHUB_SHA" ]]; then
+            echo "::error::Publication rejected: qualified SHA $GITHUB_SHA is not the current main SHA ($head_sha)"
+            exit 1
+          fi
       - name: Deploy
         id: deployment
-        uses: actions/deploy-pages@v5.0.1
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
-      - name: Verify the deployed build
+      - name: Verify every published file against the qualified revision
+        timeout-minutes: 4
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
-          for i in {1..15}; do
-            if curl -fsSL "${PAGE_URL%/}/?build=$GITHUB_SHA" | grep -Fq 'name="iris-build" content="adaptive-workspace-v44"'; then
-              for asset in styles.css account-overlay.mjs account-overlay.css somniel-login.mjs account-numbers.mjs call.mjs auth-window.html auth-window.mjs voice-tab.mjs real-number.mjs app.mjs voice-network.mjs https-voice.mjs device-hub.mjs account-manager.mjs audio-quality.mjs voice-push.mjs voice-capture.mjs pcm-voice.mjs network-adaptation.mjs adaptive-layout.css; do
-                curl -fsSL "${PAGE_URL%/}/$asset?v=44" -o "/tmp/iris-$asset"
-                cmp "web/$asset" "/tmp/iris-$asset"
-              done
-              echo "Published Iris HTML and login asset bytes verified at $PAGE_URL"
-              exit 0
-            fi
-            sleep 3
-          done
-          exit 1
+          python - <<'PY'
+          import concurrent.futures
+          import hashlib
+          import os
+          import pathlib
+          import random
+          import re
+          import subprocess
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          root = pathlib.Path("web")
+          base = os.environ["PAGE_URL"].rstrip("/") + "/"
+          tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "web"]).decode().split("\0")
+          files = {}
+          for name in tracked:
+              if not name:
+                  continue
+              path = pathlib.Path(name)
+              rel = path.relative_to(root)
+              if any(part.startswith(".") for part in rel.parts):
+                  continue  # Pages artifact action excludes hidden paths.
+              if not path.is_file() or path.is_symlink():
+                  raise SystemExit(f"Unexpected non-regular publication input: {path}")
+              files[rel.as_posix()] = path.read_bytes()
+          if "index.html" not in files:
+              raise SystemExit("Missing published index.html")
+
+          targets = {urllib.parse.quote(name, safe="/"): body for name, body in files.items()}
+          targets[""] = files["index.html"]
+          targets["?build=" + os.environ["GITHUB_SHA"]] = files["index.html"]
+          # Test actual versioned URLs used by HTML, modules and the service worker,
+          # as well as the canonical URL for every tracked public file.
+          versioned = re.compile(r"(?<![\w./-])(?:\./)?([\w./-]+\?v=[\w.-]+)")
+          for name, body in files.items():
+              if pathlib.Path(name).suffix not in {".html", ".css", ".js", ".mjs"}:
+                  continue
+              for match in versioned.findall(body.decode("utf-8")):
+                  asset = match.split("?", 1)[0]
+                  if asset in files:
+                      targets[match] = files[asset]
+
+          def verify(item):
+              url, expected = item
+              digest = hashlib.sha256(expected).hexdigest()
+              failure = ""
+              for attempt in range(4):
+                  try:
+                      request = urllib.request.Request(base + url, headers={"Cache-Control": "no-cache", "Accept-Encoding": "identity"})
+                      with urllib.request.urlopen(request, timeout=10) as response:
+                          actual = response.read()
+                      if actual == expected:
+                          return url or "/", digest
+                      failure = "byte mismatch: " + hashlib.sha256(actual).hexdigest()
+                  except urllib.error.HTTPError as exc:
+                      failure = str(exc)
+                      if exc.code not in {404, 408, 429, 500, 502, 503, 504}:
+                          break
+                  except (OSError, TimeoutError) as exc:
+                      failure = str(exc)
+                  if attempt < 3:
+                      time.sleep(2 ** attempt + random.random())
+              raise RuntimeError(f"{url or '/'}: {failure}; expected sha256 {digest}")
+
+          failures = []
+          with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+              futures = {pool.submit(verify, item): item[0] for item in targets.items()}
+              for future in concurrent.futures.as_completed(futures):
+                  try:
+                      url, digest = future.result()
+                      print(f"Verified {url}: sha256 {digest}", flush=True)
+                  except Exception as exc:
+                      failures.append(str(exc))
+          if failures:
+              raise SystemExit("Publication verification failed:\n" + "\n".join(failures))
+          print(f"Verified {len(files)} published files and {len(targets)} URLs at {base} for {os.environ['GITHUB_SHA']}")
+          PY
