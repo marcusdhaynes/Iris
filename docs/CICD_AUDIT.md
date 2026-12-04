@@ -1,0 +1,59 @@
+# Iris CI/CD infrastructure audit — round 7
+
+Scope: immutable application tree; evidence at commit 2cdc8e4060a7fe5e56385fc55e8ad31b3d23f0fb and workflows E0–E6 in [completion register](CICD_COMPLETION.md). No deployment, repository setting or app modification is authorized by this document. Current workflow: [pages.yml](../.github/workflows/pages.yml). Static web/PWA, no compiler/native binary build, no release assets. Historical known-good production is E5, a3cf490639fe96a2428e9525b26aa01f975a223f.
+
+## Execution and dependency inventory (A03)
+
+| Job | Dependencies | Timeout | Environment / output |
+|---|---|---:|---|
+| unit | none | 8 min | Ubuntu 24.04, Node 22.23.5; npm lockfile audit, 8 artifact tests, deterministic archive comparison, 14 guard tests, exact historical recovery, module syntax, 305 tests, 4 benchmarks |
+| browser (seven suites) | none | 15 min/job | Ubuntu 24.04, Node 22.23.5, Chrome from hosted image; locked Playwright; bounded HTTP server and each subprocess; all seven suites mandatory |
+| experimental-pcm | none | 8 min | same test runtime/cache; separate 20-pulse benchmark for disabled experimental path; no deployment dependency |
+| test | unit + entire browser matrix | 3 min | always runs; 25 truth-table combinations and actual aggregate must both succeed |
+| deploy | test | 10 min | Ubuntu 24.04; checked-out revision, single web/ Pages archive, metadata/availability and downloaded archive check, stale-head guard, deployment, full public byte verification |
+| live-browser | deploy | 5 min | independent read-only job; pinned Node and cached Playwright, anonymous published-site smoke; not a predeployment gate |
+
+All runs for main pushes and workflow_dispatch share concurrency group iris-pages, cancel-in-progress false. No parallel publication; pending runs can be coalesced by GitHub. No path filtering: shared/security changes receive full qualification. Non-main dispatch cannot publish (guard). No test skips in required matrix. Failure does not interrupt sibling checks (fail-fast false). A real negative example: E6 layout failed, gate rejected failure, deploy and live-browser skipped.
+
+### Browser suite commands
+
+| Suite | Coverage / subprocess bounds |
+|---|---|
+| layout | adaptive-layout 180s, browser 300s, PWA local 120s |
+| fallback | HTTPS and push variants of online-voice, 240s each |
+| device-1, device-2 | global cases 1–10 and 11–20, 600s each |
+| online-1, online-2 | global cases 1–20 and 21–40, 600s each |
+| account | oauth-popup and direct-call, 240s each |
+
+All browser jobs start loopback HTTP server, verify readiness with bounded curl polling, cleanup via EXIT trap. Matrix step timeout 12 min. PWA local starts its own ephemeral server. PCM server readiness checks benchmark HTML; 180s test. Live smoke 100s subprocess, 2min step. All ordinary checkout credentials are not persisted.
+
+### Runtime and dependency inventory
+
+- Ubuntu 24.04 hosted runner (image version changes; observed Chrome 158.0.8127.88, Node 22.23.5, npm 10.9.9). Node exact pinned, package engines declare both versions. Runner and browser version drift remains D04; no claim that host image/Chrome is immutable.
+- CI-only tests/package-lock.json v3 pins Playwright and playwright-core 1.56.1, optional macOS-only fsevents 2.3.2; SHA-512 integrity fields; no application dependency change. npm ci --ignore-scripts --prefer-offline --no-fund --no-audit, two fetch retries with explicit request/step timeouts; single npm audit in unit job. Zero CI dependency vulnerabilities in E3–E6. Hosted npm download cache only, not node_modules.
+- Exact cache key observed: node-cache-Linux-x64-npm-a4186fbe3dae90541f8ee57bdb0aa1abfb543f1fdc76451f714b502ce97ef6b2. Linux/x64 + package-lock hash (lock contains exact toolchain metadata). setup-node cache on seven matrix jobs + PCM + new live smoke. E3 eight cold misses and one successful save, seven reservation losses; E4–E6 eight hits per observed production/experimental run, no repeat warm saves. No extra cache writer job; cache corruption test still open.
+- Immutable direct actions: checkout fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09; setup-node a0853c24544627f65ddf259abe73b1d18a591444; configure-pages 45bfe0192ca1faeb007ade9deae92b16b8254a0d; upload-pages-artifact fc324d3547104276b827a68afc52ff2a11cc49c9; deploy-pages 368f82528645a54fb793d4d04e342629a3f51346. Observed transitive upload-artifact bbbca2ddaa5d8feaa63e36b76fdaad77386f024f. Upstream runtime warnings remain D04.
+
+### Artifacts, permissions, and network
+
+Default contents:read. Deploy only adds pages:write, id-token:write and actions:read; github-pages environment. Live-browser explicitly contents:read. No secret values committed; GH_TOKEN supplied only for artifact/API checks and publication guard, no token persisted. Actual admin environment protections/branch rules not accessible; A04 and SEC03 remain blocked.
+
+One github-pages artifact generated from web/ after qualification, default one-day retention, upload action excludes hidden files. Check API for exactly one matching nonexpired artifact with digest metadata (8 bounded polls); download via gh run download with 3 bounded attempts; verify tar contents and record SHA-256; reject unsafe or mismatched files. Guard rechecks main before publication. Actual Pages deploy is followed by exact-byte comparison of every tracked public file and versioned URL (31 files/56 URLs at E5) with bounded retries. E4/E5 detached recovery uses exact Git revision rather than depending on short-lived artifact. No actual rollback. Production https://marcusdhaynes.github.io/Iris/; external Supabase and Somniel login/relay dependencies, synthetic voice fixtures are not real integration proof. GitHub API, Pages, npm registry, hosted runner and browser are infrastructure dependencies. Live anonymous browser job skipped E6 due failure.
+
+## Historical failure inventory
+
+| Run / job | Observed result | Classification / unresolved issue |
+|---|---|---|
+| 47133182114 / 144348159941; 47115302690 / 144284571857; 47107977147 / 144258745839; 47104842959 / 144247786952; 47095485718 / 144215203673 | PCM assertion: Both paths must detect each of the 20 pulses | experimental measurement failed; underlying pulse-loss mechanism unproven, not classified as harmless flake |
+| 47041934939 / 144032271938 | online-voice.mjs:55:480 assert.ok(entry.ack>0), after several HTTPS fallback passes | fallback acknowledgement absent; application versus fixture/scheduling cause unproven |
+| 47040366734 / 144026890709 | cancelled after Account 9/20; logs show operation cancelled | external cancellation, not demonstrated hang; newer runs exist |
+| 47037489810 / 144017243182 | cancelled after Device First 19/20 | external cancellation, not demonstrated hang |
+| 47237079996 / 144718827271 | cancelled during serial browser suite | prior serial execution bottleneck; exact cancel trigger unproven |
+| 47253332573 / 144774344800 | PWA TypeError reading text of undefined cache match at line 84; original browser layout passed | new test missing cache entry; readiness predicate only checked cache namespace, not active-controller identity or precache entries. Possible synchronization/lookup defect; application failure not ruled out. Candidate adds stronger bounded readiness and diagnostics, without changing application or dropping offline assertions. |
+| 47253332573 / 144775475975 | Unit success, browser failure, 25 truth-table combinations verified, aggregate rejected | desired fail-closed behavior; deploy and live-browser skipped |
+
+See [E6 failed layout log](https://github.com/marcusdhaynes/Iris/actions/runs/47253332573/job/144774344800) and [aggregate log](https://github.com/marcusdhaynes/Iris/actions/runs/47253332573/job/144775475975). No causal claim for unresolved PCM, fallback acknowledgement, or PWA defect. Local Chromium launch available but loopback navigation returned ERR_BLOCKED_BY_ADMINISTRATOR; full Git checkout unavailable due DNS. Do not bypass environment policy. Candidate browser verification remains CI-only.
+
+## Remaining audit
+
+A03 dependency/order/cache/runtime/artifact inventory is complete for this revision. A02 historical review substantially expanded, but unresolved anomalies remain. A05 full test-to-requirement coverage matrix, D04 browser/runtime compatibility, security administrative settings, real device coverage, actual registry fault injection and repeated performance qualification remain open. No assumption that all past application failures were infrastructure issues.

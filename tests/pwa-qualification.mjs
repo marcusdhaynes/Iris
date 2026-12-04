@@ -8,6 +8,10 @@ const index = await readFile(new URL('index.html', web));
 const worker = await readFile(new URL('sw.js', web));
 const cacheName = worker.toString().match(/const CACHE='([^']+)'/)?.[1];
 assert.ok(cacheName, 'Expected actual service-worker cache declaration');
+const precache = worker.toString().match(/\bFILES=\[([^\]]+)\]/)?.[1];
+assert.ok(precache, 'Expected actual service-worker precache list');
+const precachePaths = [...new Set([...precache.matchAll(/'([^']+)'/g)].map(match=>match[1]))];
+assert.ok(precachePaths.includes('./index.html')&&precachePaths.includes('./'), 'Missing precache entry points');
 const mode = process.argv[2];
 assert.ok(['local', 'live'].includes(mode), 'Use local or live');
 const publicURL = 'https://marcusdhaynes.github.io/Iris/';
@@ -28,9 +32,37 @@ async function navigation() {
     assert.equal(await nav.locator('[aria-current=page]').innerText(),label);
   }
 }
-async function checkWorker() {
-  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, {timeout:30000});
-  await page.waitForFunction(name => caches.has(name), cacheName, {timeout:30000});
+async function cacheSnapshot() {
+  return page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    return {page:location.href,scope:registration?.scope,controller:navigator.serviceWorker.controller?.state,
+      installing:registration?.installing?.state,waiting:registration?.waiting?.state,active:registration?.active?.state,
+      caches:await Promise.all((await caches.keys()).map(async name=>({name,entries:(await (await caches.open(name)).keys()).map(r=>r.url)})))};
+  });
+}
+async function checkWorker(upgrade=false) {
+  try {
+    await page.waitForFunction(async ({cacheName,priorCache,paths,upgrade})=>{
+      const registration=await navigator.serviceWorker.getRegistration();
+      const controller=navigator.serviceWorker.controller;
+      if(!registration||!controller||controller.state!=='activated'||controller!==registration.active)return false;
+      if(upgrade&&(controller===window.__irisPriorController||await caches.has(priorCache)))return false;
+      if(!(await caches.has(cacheName)))return false;
+      const cache=await caches.open(cacheName);
+      for(const path of paths)if(!(await cache.match(new URL(path,registration.scope).href)))return false;
+      return true;
+    },{cacheName,priorCache,paths:precachePaths,upgrade},{timeout:30000});
+  } catch(error) {
+    console.error('Service-worker readiness failure:',JSON.stringify(await cacheSnapshot()));
+    throw error;
+  }
+  const content=await page.evaluate(async name=>{
+    const registration=await navigator.serviceWorker.getRegistration();
+    const cache=await caches.open(name);
+    const response=await cache.match(new URL('index.html',registration.scope).href);
+    return response?await response.text():null;
+  },cacheName);
+  assert.equal(content,index.toString(),'Current cache must contain exact current HTML');
 }
 try {
   if (mode === 'live') {
@@ -65,7 +97,16 @@ try {
     const root='http://127.0.0.1:'+server.address().port+'/Iris/';
     await context.route('**/*', route => new URL(route.request().url()).origin===new URL(root).origin?route.continue():route.abort());
     await page.goto(root,{waitUntil:'domcontentloaded'});
-    await page.waitForFunction(name=>Boolean(navigator.serviceWorker.controller)&&caches.has(name),priorCache,{timeout:30000});
+    await page.waitForFunction(async name=>{
+      const registration=await navigator.serviceWorker.getRegistration();
+      return Boolean(registration&&navigator.serviceWorker.controller?.state==='activated'&&
+        await caches.has(name)&&await (await caches.open(name)).match(new URL('index.html',registration.scope).href));
+    },priorCache,{timeout:30000});
+    const oldContent=await page.evaluate(async name=>{
+      const r=await navigator.serviceWorker.getRegistration();
+      return (await (await (await caches.open(name)).match(new URL('index.html',r.scope).href)).text());
+    },priorCache);
+    assert.equal(oldContent,'synthetic stale content','Prior cache must actually contain the synthetic old response');
     await navigation();
     await page.locator('nav').getByRole('button',{name:'You',exact:true}).click();
     await page.locator('.inbox').getByRole('button',{name:/Protection/}).click();
@@ -76,14 +117,15 @@ try {
     },unrelated);
     assert.ok(before.identity);
     assert.equal(JSON.parse(before.protection).social,false);
+    await page.evaluate(()=>{window.__irisPriorController=navigator.serviceWorker.controller;});
     current=true;
     // Real update lifecycle: active old worker -> actual repository worker.
     await page.evaluate(async()=>{const registration=await navigator.serviceWorker.ready;await registration.update();});
-    await page.waitForFunction(async ({priorCache,cacheName})=>!(await caches.has(priorCache))&&await caches.has(cacheName),{priorCache,cacheName},{timeout:30000});
-    await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller),null,{timeout:30000});
-    const cached=await page.evaluate(async name=>await (await (await caches.open(name)).match(new URL('index.html',location.href))).text(),cacheName);
-    assert.equal(cached,index.toString(),'Current cache must contain exact current HTML');
-    const sentinel=await page.evaluate(async name=>await (await (await caches.open(name)).match(new URL('sentinel',location.href))).text(),unrelated);
+    await checkWorker(true);
+    const sentinel=await page.evaluate(async name=>{
+      const response=await (await caches.open(name)).match(new URL('sentinel',location.href).href);
+      return response?await response.text():null;
+    },unrelated);
     assert.equal(sentinel,'preserve');
     await context.setOffline(true);
     await page.reload({waitUntil:'domcontentloaded',timeout:30000});
