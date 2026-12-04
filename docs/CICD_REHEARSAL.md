@@ -18,3 +18,7 @@ Local YAML parse and all four shell syntax checks passed; workflow file Git blob
 - A submitted 04:55:20 UTC, B submitted 04:55:23 UTC. A job log span 04:55:36.936–04:56:06.297 (29.361s); B starts 04:56:10.996 (4.699s after A finishes). [B attempt 1](https://github.com/marcusdhaynes/Iris/actions/runs/47270061351/job/144830480576) intentional exit 75 at 04:56:20.709, log end 04:56:20.858. No job overlap; isolated group serialized. B queue-to-runner 47.996s. Not actual production lock test.
 - [B attempt 2 job 144831194476](https://github.com/marcusdhaynes/Iris/actions/runs/47270061351/job/144831194476): failed-job-only rerun requested and passed. Log span 04:58:05.553–04:58:16.749, clean temporary path, actual current/stale/non-main guard checks, reconstructed exact 31-file archive and same manifest. Actual clean job-attempt recovery from deliberate failure, not a real runner host outage or automatic recovery. No production deployment or write.
 - Total rehearsal runner log spans approximately 50.42s (A and B attempts 1 and 2). No publication or application modification. Historical artifact retention remains time-limited; do not claim indefinite download availability.
+
+## Sprint A coalescing probe
+
+Branch-only documentation marker for the latest pending rehearsal; no production change.
