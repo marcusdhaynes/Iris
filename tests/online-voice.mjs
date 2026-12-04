@@ -6,7 +6,11 @@ const origin='https://marcusdhaynes.github.io',home=origin+'/Iris/',api='https:/
 const browser=await chromium.launch({headless:true,channel:'chrome',args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--disable-features=WebRtcHideLocalIpsWithMdns']});
 try{
 const forcePush=process.env.IRIS_TEST_PUSH_AUDIO==='1',forceHttps=process.env.IRIS_TEST_HTTPS_AUDIO==='1'||forcePush,deviceFirst=process.env.IRIS_TEST_DEVICE_FIRST==='1';
-for(let i=1;i<=(forceHttps?3:deviceFirst?20:40);i++){const ownReal=deviceFirst||i%2===1;
+const totalCases=forceHttps?3:deviceFirst?20:40;
+const firstCase=Number(process.env.IRIS_TEST_FIRST_CASE??1),lastCase=Number(process.env.IRIS_TEST_LAST_CASE??totalCases);
+assert.ok(Number.isInteger(firstCase)&&Number.isInteger(lastCase)&&firstCase>=1&&lastCase>=firstCase&&lastCase<=totalCases,'Invalid voice test case range');
+console.log('Voice cases '+firstCase+'–'+lastCase+' of '+totalCases);
+for(let i=firstCase;i<=lastCase;i++){const ownReal=deviceFirst||i%2===1;
  const ids=['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002'];if(ownReal)ids[1]=ids[0];
  const profiles=ids.map((user_id,j)=>({user_id,identity:'id-'+j,iris_number:'number-'+j,username:'voice_test_'+j,subscriber_number:2000000000+j,iris_prefix:'0',chosen_digits:String(2000000000+j),real_number:null}));if(ownReal)profiles[1]=profiles[0];
  const pushSockets=new Map();let pushed=0;const devices=[],calls=[],messages=[],ice=new Map(),httpsAudio=new Map(),challenges=new Map(),callbackHits=new Set(),relayHits=new Set(),pkceHits=new Set();let seq=0,iceDelivered=0;const strip=s=>s?.replace(/^a=candidate:.*\r?\n/gm,'').replace(/^a=end-of-candidates\r?\n/gm,'');

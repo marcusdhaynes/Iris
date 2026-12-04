@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [layout, fallback, device, online, account]
+        suite: [layout, fallback, device-1, device-2, online-1, online-2, account]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -70,11 +70,17 @@ jobs:
               IRIS_TEST_HTTPS_AUDIO=1 timeout --kill-after=10s 240s node tests/online-voice.mjs
               IRIS_TEST_PUSH_AUDIO=1 timeout --kill-after=10s 240s node tests/online-voice.mjs
               ;;
-            device)
-              timeout --kill-after=10s 600s env IRIS_TEST_DEVICE_FIRST=1 node tests/online-voice.mjs
+            device-1)
+              timeout --kill-after=10s 600s env IRIS_TEST_DEVICE_FIRST=1 IRIS_TEST_FIRST_CASE=1 IRIS_TEST_LAST_CASE=10 node tests/online-voice.mjs
               ;;
-            online)
-              timeout --kill-after=10s 600s node tests/online-voice.mjs
+            device-2)
+              timeout --kill-after=10s 600s env IRIS_TEST_DEVICE_FIRST=1 IRIS_TEST_FIRST_CASE=11 IRIS_TEST_LAST_CASE=20 node tests/online-voice.mjs
+              ;;
+            online-1)
+              timeout --kill-after=10s 600s env IRIS_TEST_FIRST_CASE=1 IRIS_TEST_LAST_CASE=20 node tests/online-voice.mjs
+              ;;
+            online-2)
+              timeout --kill-after=10s 600s env IRIS_TEST_FIRST_CASE=21 IRIS_TEST_LAST_CASE=40 node tests/online-voice.mjs
               ;;
             account)
               timeout --kill-after=10s 240s node tests/oauth-popup.mjs
