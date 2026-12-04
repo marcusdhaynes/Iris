@@ -1,0 +1,25 @@
+name: Iris read-only history security audit
+on:
+  push:
+    branches: [ci/security-audit]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: iris-ci-security-audit
+  cancel-in-progress: false
+jobs:
+  history:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Qualify history scanner
+        timeout-minutes: 1
+        run: python tests/scan_history.py --self-test
+      - name: Audit reachable fetched Git blobs without printing matched bytes
+        timeout-minutes: 3
+        run: python tests/scan_history.py

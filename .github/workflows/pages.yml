@@ -24,6 +24,9 @@ jobs:
       - name: Verify exact locked CI runtime
         timeout-minutes: 1
         run: python tests/check_toolchain.py
+      - name: Test read-only history audit scanner
+        timeout-minutes: 1
+        run: python tests/scan_history.py --self-test
       - name: Test CI toolchain drift rejection
         timeout-minutes: 1
         run: python tests/check_toolchain.py --self-test
