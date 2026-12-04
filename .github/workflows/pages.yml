@@ -27,6 +27,9 @@ jobs:
       - name: Exercise bounded npm registry outage recovery
         timeout-minutes: 2
         run: node tests/npm-registry-recovery.mjs
+      - name: Exercise npm content-cache integrity recovery
+        timeout-minutes: 2
+        run: node tests/npm-cache-recovery.mjs
       - name: Rehearse deterministic artifact recovery without publishing
         timeout-minutes: 2
         run: |

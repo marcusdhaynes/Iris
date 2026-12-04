@@ -61,3 +61,7 @@ Timing inventory: no waitForTimeout occurrences in audited test files; synchrono
 ## Round 10 additions
 
 - tests/verify_live.py: actual production public-byte verifier, with nine regression cases for exact success, propagation/old bytes, rate limit/service failure, timeout/DNS, permanent HTTP, certificate failure, exhausted transient responses, exhausted stale bytes, and canonical/versioned URL selection. All nine local mocked fault-injection tests pass; Python bytecode compilation passes. Mandatory unit job executes self-tests; actual live integration awaits successful production gate.
+
+## Round 11 additions
+
+- npm-cache-recovery.mjs: actual npm ci, isolated integrity-pinned synthetic tarball and loopback registry; cold install one request, warm install no further request, deliberate corruption of exact cached content blob followed by one fresh download restoring original bytes and installed content. All three local installations and assertions pass. Mandatory hosted unit step, no shared cache mutation; hosted runner recovery remains unverified.

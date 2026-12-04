@@ -1,6 +1,6 @@
 # Iris CI/CD persistent completion register
 
-Round 10 — continuing the formal scoring baseline; original Universal GitHub CI/CD Master Directive §§1–17 plus Continuous Development & Completion Directive. Infrastructure-only scope. All acceptance criteria remain open until evidenced. Do not delete tasks or lower criteria to raise progress. Split newly discovered requirements into additional IDs and recalculate prior and current on the same denominator.
+Round 11 — continuing the formal scoring baseline; original Universal GitHub CI/CD Master Directive §§1–17 plus Continuous Development & Completion Directive. Infrastructure-only scope. All acceptance criteria remain open until evidenced. Do not delete tasks or lower criteria to raise progress. Split newly discovered requirements into additional IDs and recalculate prior and current on the same denominator.
 
 ## Evidence and scoring
 
@@ -15,14 +15,15 @@ Round 10 — continuing the formal scoring baseline; original Universal GitHub C
 - E7: [commit 4f5ad3b](https://github.com/marcusdhaynes/Iris/commit/4f5ad3bbd1c1db5928c7b137a282d1c6f2692ec0), [run 47254276271](https://github.com/marcusdhaynes/Iris/actions/runs/47254276271): 8 successful jobs, layout and aggregate failed, deploy/live skipped; [layout log](https://github.com/marcusdhaynes/Iris/actions/runs/47254276271/job/144777502204) exact cached index assertion actual null; 305/305 unit tests, 8 archive, 14 guard, 20 PCM pulses, zero npm vulnerabilities, eight warm cache hits. Last verified production E5. No publication duration.
 - E8: [commit 7e55788](https://github.com/marcusdhaynes/Iris/commit/7e55788a3cdf4efaf4daf0c19d4c9947f35fce10), [run 47256622467](https://github.com/marcusdhaynes/Iris/actions/runs/47256622467): 313/313 unit tests (8 readiness regressions), zero CI dependency vulnerabilities, 8 archive/14 guard tests, 8 warm hits, PCM matched 20; both online voice shards and other original suites pass. [Layout](https://github.com/marcusdhaynes/Iris/actions/runs/47256622467/job/144785393978) fails actual PWA readiness after 30s, old worker active and new cache empty. Gate rejects; deploy/live skipped. Source duplicate 40/39 and documented Chromium batch rejection; APP-PWA-001, no app changes. Last verified production E5.
 - E9: [commit f8eb13b](https://github.com/marcusdhaynes/Iris/commit/f8eb13bf611c74131844e1ca723668e69c58d731), [run 47258548905](https://github.com/marcusdhaynes/Iris/actions/runs/47258548905): 313 unit tests, zero CI vulnerabilities, eight warm hits, PCM matched 20, actual hosted registry tests passed 2/2. [Layout](https://github.com/marcusdhaynes/Iris/actions/runs/47258548905/job/144791958552): exact 40-request Cache.addAll failed duplicate InvalidStateError; 39 unique control succeeded; unchanged worker cache empty; aggregate rejects, deploy/live skipped. Last verified production E5.
-- NEW: round 10 candidate parent E9; actual post-deploy byte verifier extracted into tests/verify_live.py, mandatory local/hosted self-test. Nine local mocked fault cases and Python bytecode compile passed; exact blob 8a95110356e5e67cb1d8711e9c918635fc019ad7. Actual hosted invocation pending. No application edits.
+- E10: [commit d6720e8](https://github.com/marcusdhaynes/Iris/commit/d6720e8ea3365226576b7a70094d9edfc067a6f6), [run 47259596582](https://github.com/marcusdhaynes/Iris/actions/runs/47259596582): [unit](https://github.com/marcusdhaynes/Iris/actions/runs/47259596582/job/144795484453) nine live-verifier self-tests, 313/313 Node tests, both registry outage cases, zero npm vulnerabilities; eight warm hits, PCM 20 pulses. [Layout](https://github.com/marcusdhaynes/Iris/actions/runs/47259596582/job/144795484728) repeated exact duplicate-batch rejection and 39-entry control success; PWA failed; aggregate rejected, deploy/live skipped. E5 last verified publication.
+- NEW: round 11 candidate parent E10; exact local npm cold/warm/corruption recovery fixture tested successfully under Node 22.16.0/npm 10.9.2, Git blob b6effda55540ccf11c65e0b2abe3e07b1a437d64. New hosted test pending. Scoped complete current changed-file/public-tree credential signature and privilege audit documented in CICD_SECURITY_AUDIT.md. No comprehensive security clearance or actual new publication claimed.
 
 ## Weighted score
 
 | Category | Weight | Prior V | Current V | Applicable | Current category % |
 |---|---:|---:|---:|---:|---:|
 | Comprehensive Infrastructure Audit | 5% | 3 | 3 | 5 | 60.00% |
-| Root-Cause Failure Resolution | 15% | 2 | 3 | 6 | 50.00% |
+| Root-Cause Failure Resolution | 15% | 3 | 3 | 6 | 50.00% |
 | Build Speed Optimization | 15% | 4 | 4 | 8 | 50.00% |
 | Independent Platform Qualification | 10% | 3 | 3 | 4 | 75.00% |
 | Test Reliability and Coverage | 10% | 3 | 3 | 7 | 42.86% |
@@ -31,11 +32,11 @@ Round 10 — continuing the formal scoring baseline; original Universal GitHub C
 | Queue and Concurrency Management | 5% | 2 | 2 | 5 | 40.00% |
 | Artifact and Release Management | 5% | 4 | 4 | 4 | 100.00% |
 | Live Deployment and Cache Verification | 5% | 2 | 2 | 5 | 40.00% |
-| Security and Permission Integrity | 5% | 2 | 2 | 5 | 40.00% |
+| Security and Permission Integrity | 5% | 2 | 3 | 5 | 60.00% |
 | Application Preservation Verification | 5% | 2 | 2 | 5 | 40.00% |
 | Rollback and Regression Prevention | 5% | 3 | 3 | 5 | 60.00% |
 
-Previous verified score **53.00%**; current verified score **55.50%**; delta **+2.50 percentage points**. V 39, U 25, P 2, B 5, N 3.
+Previous verified score **55.50%**; current verified score **56.50%**; delta **+1.00 percentage points**. V 40, U 23, P 3, B 5, N 3.
 
 ## Requirements
 
@@ -59,8 +60,8 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 | F02 | Replace unbounded serial workflow with bounded parallel production suites | P0 | All original production cases execute under aggregate gate with explicit timeouts | V | V | Parallel matrix and mandatory gate | E0/E1 | None for this criterion |
 | F03 | Diagnose cancelled/stalled runs and runner bottlenecks | P1 | Separate cancellation cause, actual hang, queue and slow suites using job logs | U | U | Historical cancellation logs show actual progress to Account 9/20 and Device First 19/20, not proven hangs; E5 staggered runners and E6 queue timings recorded | E0/E1/E5/E6 | Exact cancellation trigger and representative repeated runner scheduling still open |
 | F04 | Remove brittle fixed-version deployment acceptance | P0 | Deployment compares published content with qualified source instead of static marker | V | V | Full public-file and versioned-URL byte verification | E1 | 31 files / 56 URLs passed |
-| F05 | Resolve reproducible infrastructure defects without changing application or weakening checks | P0 | All identified infrastructure defects resolved or tracked with precise cause and regression | U | U | E9 confirms separate actual application defect; E8/E9 strengthened polling and registry regression pass; candidate adds actual verifier fault tests | E8/E9/NEW | Historical PCM and ACK mechanisms, broader infrastructure faults still unresolved |
-| F06 | Document actual application-code defects separately | P0 | Distinguish application defects from infra and test issues with reproduction; leave application untouched | U | V | APP-PWA-001 confirmed by direct hosted browser exact batch failure and unique positive control; separate application defect register documents reproduction and authorization boundary; historical ACK/PCM explicitly unresolved, not assumed application defects | E9 | No application repair authorized; historical classifications tracked F01/F05 |
+| F05 | Resolve reproducible infrastructure defects without changing application or weakening checks | P0 | All identified infrastructure defects resolved or tracked with precise cause and regression | U | U | E10 repeated confirmed separate app defect; live verifier hosted self-tests pass; no production gate weakened | E8/E9/E10 | Historical PCM/ACK root causes and broader infrastructure work outstanding |
+| F06 | Document actual application-code defects separately | P0 | Distinguish application defects from infra and test issues with reproduction; leave application untouched | V | V | APP-PWA-001 confirmed by direct hosted browser exact batch failure and unique positive control; separate application defect register documents reproduction and authorization boundary; historical ACK/PCM explicitly unresolved, not assumed application defects | E9 | No application repair authorized; historical classifications tracked F01/F05 |
 
 ### Build Speed Optimization (15%)
 
@@ -70,11 +71,11 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 | S02 | Shard longest independent repeated voice cases | P1 | All 40 online and 20 device cases run exactly once across shards; compare elapsed and consumption | V | V | All 40 online and 20 device cases passed exactly once across four shards; original default preserved | E2 | Elapsed and runner consumption measured; long-lived stress coverage and repeated performance qualification tracked under T07/S09 |
 | S03 | Use lockfile-based dependency caching and content-addressed cache keys | P1 | Verified cold and warm installs; keys reflect lock, OS and toolchain | V | V | All eight cold installs (E3) and eight exact-key warm restores/clean installs (E4) passed; lockfile hash includes toolchain metadata | E3/E4 | Warm install median 1.450s versus cold 1.958s; no repeat cache saves on warm run |
 | S04 | Avoid redundant compilation, builds, and artifact generation | P1 | No duplicate compilation or packaging; reuse qualified single output | V | V | Static web/; single Pages upload in run | E0/E1 | None for static publication |
-| S05 | Avoid redundant installs, checkouts, downloads and requests | P1 | Quantify and eliminate avoidable duplication while preserving isolated verification | U | U | E5 second warm run all 8 cache hits with no duplicate warm saves; cold reservation contention and redundant checkout work remain | E3/E4/E5 | No speculative extra cache writer; measure before change |
+| S05 | Avoid redundant installs, checkouts, downloads and requests | P1 | Quantify and eliminate avoidable duplication while preserving isolated verification | U | U | E10 eight warm cache hits; local isolated cold/warm installation demonstrates zero redundant warm registry downloads | E3/E4/E10/NEW | Hosted cache recovery pending; redundant checkout/runner work still needs optimization |
 | S06 | Use dependency-aware changed-file and platform-aware scheduling | P1 | Skip only proven irrelevant work; shared/security changes trigger full gate | U | U | Full workflow on main pushes | E1 | No safe change classifier yet |
 | S07 | Use incremental/compiler cache where supported | P2 | Compiler/build exists or static tree proves no compilation to cache | N | N | Static JS/CSS/HTML; no compilation command or manifest | E1 | Not applicable to current static app |
 | S08 | Optimize artifact compression, runner choice and deterministic early failure detection | P1 | Benchmark feasible runner/transfer choices; validate syntax before expensive tests | U | U | Node syntax check concurrent with browser; artifact ~100KB | E1 | Runner/compression and fail-early analysis open |
-| S09 | Measure comparable queue, cold/warm, test, package, deploy, total and consumption | P1 | Repeated comparable measurements including cache states and runner consumption | U | U | E9 failed qualification recorded separately; warm install range and runner elapsed/consumption measured | E9 | No successful publication or controlled repeated comparable full workflow |
+| S09 | Measure comparable queue, cold/warm, test, package, deploy, total and consumption | P1 | Repeated comparable measurements including cache states and runner consumption | U | U | E10 failed qualification timing and cache range measured, no production publication | E10 | Controlled repeated passing full workflow remains |
 
 ### Independent Platform Qualification (10%)
 
@@ -104,11 +105,11 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 |---|---|---|---|---|---|---|---|---|
 | R01 | Bound all jobs and browser processes; cleanup test servers | P0 | Explicit job/test timeouts, readiness and cleanup verified in CI | V | V | Production + experimental server cleanup and bounded jobs | E1 | Successful-path qualification; failure injection separate |
 | R02 | Bound artifact propagation and API availability checks | P0 | Timeout and finite attempts; available digest required before publish | V | V | Artifact API validation passed before deployment | E1 | Failure-path testing separate |
-| R03 | Retry transient HTTP/DNS/rate/service failures with backoff, jitter and diagnostics | P1 | Classified transient retries on relevant network steps, fail-fast for permanent errors; injected failure checks | U | U | Added actual production HTTP verifier local fault regression for 404/stale bytes, 429/503, DNS/timeouts, 403 and TLS failure; bounded four attempts and jitter preserved | E5/E9/NEW | Hosted self-test and production invocation pending; other artifact/API classified retry paths remain |
+| R03 | Retry transient HTTP/DNS/rate/service failures with backoff, jitter and diagnostics | P1 | Classified transient retries on relevant network steps, fail-fast for permanent errors; injected failure checks | U | U | E10 actual live verifier self-tests pass, including temporary HTTP/network and permanent certificate errors; hosted registry tests repeated | E5/E9/E10 | Artifact/API classified retry paths and actual new production invocation remain |
 | R04 | Handle package download and registry outages | P1 | Bounded package install retry policy, diagnostics and lock integrity | V | V | E9 exact hosted Node/npm executed both isolated real npm ci fault tests: 2 requests recover, 3 requests exhaust; locked installs and audit passed | E3/E8/E9 | Cache corruption R05 separate |
-| R05 | Handle runner, emulator and cache corruption where applicable | P1 | Runner recovery and cache validation demonstrated; no native emulator if absent | U | U | Local corrupt-package experiment did not complete within command budget; no verified corruption recovery claimed | E9 | Isolated cache corruption and hosted runner recovery still outstanding |
+| R05 | Handle runner, emulator and cache corruption where applicable | P1 | Runner recovery and cache validation demonstrated; no native emulator if absent | U | P | Actual isolated npm ci cold/warm/corrupt-cache test passed locally; cold fetch once, warm no additional request, corrupt blob triggers one refetch and exact SHA-512 bytes restored | NEW | Hosted test and runner recovery qualification outstanding; native emulator absent |
 | R06 | Avoid retrying deterministic failures and publishing incomplete artifacts | P0 | Mandatory test failures fail closed; no blanket retry or continue-on-error | V | V | Aggregate gate requires success; deployment needs gate | E0/E1 | Negative-path simulation still separate |
-| R07 | Test recovery paths for transient deployment and verification failure | P1 | Fault injection proves predictable timeout, retry and diagnostics | U | P | Nine local verifier tests pass, including timeout, backoff, exhaustion, permanent rejection and exact targets; previous guard and artifact regression retained | NEW | Hosted unit qualification and actual live integration pending; other deployment failure modes remain |
+| R07 | Test recovery paths for transient deployment and verification failure | P1 | Fault injection proves predictable timeout, retry and diagnostics | P | P | E10 hosted nine verifier fault self-tests passed; existing guard and artifact negative paths verified | E5/E10 | Actual post-deploy invocation and other deployment failure scenarios remain |
 
 ### Dependency and Toolchain Stability (5%)
 
@@ -146,7 +147,7 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 |---|---|---|---|---|---|---|---|---|
 | L01 | Correct Pages source, output, routing, domain, assets and publication permission | P0 | Existing URL serves qualified web/ files, deploy logs confirm correct source | V | V | 31 published files and 56 URLs byte-equal; Pages deployment success | E1 | Admin configuration audit A04 separate |
 | L02 | Verify revision, canonical index and all public assets by exact bytes | P0 | Full source file verification and versioned URLs pass with SHA evidence | V | V | Full verifier completed; deployment revision matched | E1 | Independent external check separate |
-| L03 | Independently load published application and verify real functionality | P0 | External browser smoke checks at live URL, not just deployment status | P | B | E9 independent live browser skipped by actual PWA failure; production E5 last verified | E9 | APP-PWA-001 prevents new publication; separate live diagnostic possible but cannot certify full worker functionality |
+| L03 | Independently load published application and verify real functionality | P0 | External browser smoke checks at live URL, not just deployment status | B | B | E9 independent live browser skipped by actual PWA failure; production E5 last verified | E9 | APP-PWA-001 prevents new publication; separate live diagnostic possible but cannot certify full worker functionality |
 | L04 | Validate cache invalidation and avoid stale cached versions | P0 | Browser-level update test with prior cache populated, fresh assets and active state retained | B | B | E9 direct exact 40-request batch fails duplicate InvalidStateError; 39 unique control succeeds; actual worker cache empty | E9 | Requires explicit authorization to fix web/sw.js; no bypass |
 | L05 | Preserve offline behavior, local settings and production user data | P0 | Offline/online update test preserves state and no data reset; production data verification non-destructive | B | B | E9 confirmed worker install failure prevents offline/reconnect checks; all original assertions retained | E9 | APP-PWA-001 and real production state qualification outstanding |
 
@@ -155,19 +156,19 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 | ID | Requirement | Priority | Acceptance criteria | Prior | Current | Implementation evidence | Verification / SHA / run | Remaining issue |
 |---|---|---|---|---|---|---|---|---|
 | SEC01 | Use scoped workflow permissions and no persisted checkout credentials | P0 | Inspect permissions and checkout setup; qualified run confirms operation | V | V | contents read by default; deploy only elevated Pages/OIDC/actions read; checkout persist-credentials false | E1 | Repository-level controls separate |
-| SEC02 | No exposed secrets, excessive access, or sensitive artifacts | P0 | Audit complete changed diff and artifact contents for secrets and privileges | U | U | No secret values added; existing Pages output | E1 | Comprehensive secret/artifact audit pending |
+| SEC02 | No exposed secrets, excessive access, or sensitive artifacts | P0 | Audit complete changed diff and artifact contents for secrets and privileges | U | V | All 31 exact public-source files and all 16 cumulative changed infrastructure file contents reviewed with five common credential signatures; targeted auth literal review and explicit workflow privilege/artifact scope inspection documented in CICD_SECURITY_AUDIT.md; no high-confidence secret matches | E5/E10/NEW | Scoped audit only; arbitrary/historical secrets and comprehensive application/security policy scanning remain SEC04; administrative controls SEC03 |
 | SEC03 | Preserve scanning, branch protections, environment safeguards and signing | P0 | Inspect actual repository settings, verify not weakened; report inaccessible controls | B | B | Rulesets API empty; no protections changed by this work | E1 | Branch protection and environment admin visibility unavailable |
-| SEC04 | Dependency vulnerability and security configuration verification | P0 | Execute relevant security scanning and document remediation/blockers | U | U | Mandatory npm lockfile audit found zero vulnerabilities; 305 unit tests passed | E3 | Broader application security configuration and scanning still outstanding |
+| SEC04 | Dependency vulnerability and security configuration verification | P0 | Execute relevant security scanning and document remediation/blockers | U | U | E10 zero npm audit vulnerabilities; scoped public artifact/changed-file credential review complete | E10/NEW | Full application/security policy and historical secret scanning remain; no RLS or admin verification |
 | SEC05 | No new paid services, billing commitments or production writes | P0 | Review infrastructure diff; no new paid provider or DB changes | V | V | Only workflow changed; existing GitHub-hosted jobs, no paid integration | E0/E1 | Runner consumption must still be measured; account billing not accessible |
 
 ### Application Preservation Verification (5%)
 
 | ID | Requirement | Priority | Acceptance criteria | Prior | Current | Implementation evidence | Verification / SHA / run | Remaining issue |
 |---|---|---|---|---|---|---|---|---|
-| AP01 | Compare entire infrastructure round diff against prior revision | P0 | Only workflow, test infrastructure and CI docs differ; no web source/assets changed | V | V | Candidate only workflow, CI verifier and CI documentation; exact allowlist and cumulative compare before update | E9/NEW | Candidate runtime pending |
+| AP01 | Compare entire infrastructure round diff against prior revision | P0 | Only workflow, test infrastructure and CI docs differ; no web source/assets changed | V | V | E10 web tree unchanged; candidate only CI workflow, test fixture and CI docs; exact allowlist compared before update | E10/NEW | Candidate hosted runtime pending |
 | AP02 | Preserve interface, behavior, performance, security, account and API architecture | P0 | No application changes; relevant original regression checks all pass | V | V | E8 all original application suites and stronger voice checks passed; web tree unchanged | E5/E8 | PWA independent application defect remains open; no app modifications |
 | AP03 | Preserve database, settings, data and URLs | P0 | No migration or destructive operations; actual data/state preservation verified where feasible | U | U | No production data operations or URL changes | E1 | Real-state independent verification pending |
-| AP04 | Precommit verification including syntax, dependency, security, artifact and compatibility | P0 | Execute maximum local checks and inspect full diff; CI supplements unavailable local execution | U | U | Python verifier locally passed 9/9 tests and bytecode compile; exact Git blob 8a95110356e5e67cb1d8711e9c918635fc019ad7; reviewed workflow replacement | NEW | Full hosted runtime and production integration pending |
+| AP04 | Precommit verification including syntax, dependency, security, artifact and compatibility | P0 | Execute maximum local checks and inspect full diff; CI supplements unavailable local execution | U | U | Local cache fixture syntax and actual three installs pass, exact Git blob b6effda55540ccf11c65e0b2abe3e07b1a437d64; scoped security review and workflow diff inspected | NEW | Exact hosted runtime and complete local browser/checkout unavailable |
 | AP05 | Verify final comprehensive preservation against original baseline | P0 | Full cumulative diff, repeated functional and appearance verification; rollback untouched | U | U | Current round excludes web and existing checkpoints | E2 | Final cumulative qualification pending |
 
 ### Rollback and Regression Prevention (5%)
@@ -177,7 +178,7 @@ Each row includes its priority, measurable acceptance, prior/current status, imp
 | RR01 | Identify and retain last-known-good revision | P0 | Known qualified revision recorded with evidence; no rollback ref overwritten | V | V | E5 qualified commit and run recorded as latest known good | E5 | Retain all previous known-good revisions |
 | RR02 | Maintain verified rollback artifacts and recovery procedures | P0 | Reproducible known-good restore and retention procedure, non-destructive rehearsal | V | V | E5 non-publishing historical worktree and git archive recovery verified 31 files against exact E4 commit; recovery runbook exists | E4/E5 | No real production rollback performed or authorized |
 | RR03 | Prevent failed tests from replacing working production | P0 | Mandatory gate before publication; failed checks cannot publish | V | V | Four consecutive actual failed PWA matrix runs rejected by aggregate; deploy skipped | E6/E7/E8/E9 | Controlled overlapping workflow qualification remains |
-| RR04 | Add regression tests for workflow, cache, permissions and artifact integrity | P1 | Automated negative-path checks and environment diagnostics pass | P | P | E9 registry and previous readiness/guard/archive negative tests passed; nine new verifier tests locally passed | E9/NEW | Hosted verifier tests, cache corruption and further permission scenarios pending |
+| RR04 | Add regression tests for workflow, cache, permissions and artifact integrity | P1 | Automated negative-path checks and environment diagnostics pass | P | P | E10 nine verifier regressions and earlier registry/readiness/guard/archive tests passed; new isolated corrupt cache regression locally passes | E10/NEW | Hosted cache test, runner and further permission scenarios pending |
 | RR05 | Repeated final qualification and release integrity audit | P0 | All applicable tasks verified; repeated qualification, recovery and final report | U | U | Two successful revisions only | E0/E1 | Remaining tasks and external verification outstanding |
 
 ## Performance qualification
@@ -413,11 +414,34 @@ No speedup claimed from failed runs. E8 staggered runner starts and full 30-seco
 
 Cold cache reference E3 1.063–2.852 s. No successful end-to-end speedup inferred from failed runs. Registry fault test adds intentional bounded retry delay; E9 first runner scheduling improved.
 
-## Round 10 changes / verification boundary
+## Round 10 changes / verification boundary (historical)
 
 - `tests/verify_live.py`: extracted actual post-deploy verifier; preserves all tracked canonical/versioned URLs, exact public byte equality, six workers, four attempts, 10s request limit, exponential backoff/jitter and aggregate failure. Permanent certificate errors now fail without retry. Nine mocked fault/coverage tests pass locally; Python compile passes; exact blob verified before update. Production execution not yet verified.
 - `.github/workflows/pages.yml`: uses same tested verifier for post-deploy check, adds mandatory self-test to unit job; existing mandatory PWA gate, original tests, artifact and publication guard, deployment target and concurrency unchanged.
 - Application defects, audit and coverage documentation updated: E9 direct browser reproduction proves APP-PWA-001; F06 verified for documented confirmed application defect and boundary. Historical PCM/ACK causality remains open. L03 now blocked for new production qualification; no application permission granted. All 74 criteria preserved. No source, behavior, security, data, domain or checkpoint edits; no paid services introduced.
 - Next: hosted verifier self-tests, cache corruption and security audit, independent performance and concurrency work. Actual production verification and PWA remain blocked until separately authorized application repair.
 
-**INCOMPLETE — 55.50%**
+## Round 11 measured failure-path results (E10)
+
+| Metric | E9 failed | E10 failed |
+|---|---:|---:|
+| Commit to workflow creation | 4 s | 4 s (run created 03:29:44 UTC) |
+| Workflow creation to first runner | 4.5 s | 4.5 s |
+| First runner to aggregate finish | 177.6 s | 167.1 s |
+| Online critical job | 168.3 s | 159.3 s |
+| Device critical job | 165.7 s | 152.0 s |
+| Unit job | 41.3 s | 44.6 s |
+| Packaging / deployment | Skipped | Skipped |
+| Commit to verified publication | Not published | Not published |
+| Approximate runner consumption | 1030.5 s | 974.5 s |
+| Warm cache hits | 8/8 | 8/8; clean install 0.677–2.075 s |
+
+No successful end-to-end speedup inferred. Original E3 cold install 1.063–2.852s. E10 failure gate elapsed and approximate job consumption fell, but hosted variability and failed publication prevent equivalent full-workflow comparison.
+
+## Round 11 changes / verification boundary
+
+- `tests/npm-cache-recovery.mjs`: actual npm ci three installations with same production retry options, isolated integrity-pinned synthetic tarball, cold fetch once, warm reuse, deliberate content-addressed cache blob corruption, one refetch restoring exact archive and installed content. Local Node 22.16.0/npm 10.9.2, syntax and execution passed; exact blob verified. Mandatory hosted unit step with bounded duration. R05 remains pending hosted and runner recovery.
+- `docs/CICD_SECURITY_AUDIT.md`: complete scoped current changed-file (16) and published-source (31) credential signature and workflow privilege audit; E5 actual artifact content previously verified against identical source. SEC02 credit for scoped audit; SEC04 broader security and SEC03 admin controls remain unresolved. No claim of comprehensive security clearance.
+- E10 nine live-verifier fault regressions passed hosted; actual post-deployment verification pending due APP-PWA-001, no additional credit for R07. All 74 criteria preserved. No changes to application, data, security architecture, URLs, rollback checkpoints or paid services. Next: hosted cache test, classify artifact API failure paths, independent runner/concurrency qualification. No application repair without authorization.
+
+**INCOMPLETE — 56.50%**
