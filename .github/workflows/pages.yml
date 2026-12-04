@@ -21,6 +21,9 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '22.23.5'
+      - name: Qualify suite-specific HTTP fixture routing
+        timeout-minutes: 1
+        run: bash tests/ci-local-server.test.sh
       - name: Audit locked CI dependencies
         timeout-minutes: 2
         run: npm audit --prefix tests --package-lock-only --audit-level=high --fetch-retries=2 --fetch-retry-mintimeout=1000 --fetch-retry-maxtimeout=10000 --fetch-timeout=30000
@@ -111,11 +114,9 @@ jobs:
           SUITE: ${{ matrix.suite }}
         run: |
           set -euo pipefail
-          python -m http.server 8000 >/tmp/iris-test-server.log 2>&1 &
-          server_pid=$!
-          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
-          for i in {1..15}; do curl --max-time 3 -fsS http://127.0.0.1:8000/web/ >/dev/null && break; sleep 1; done
-          curl --max-time 3 -fsS http://127.0.0.1:8000/web/ >/dev/null
+          source tests/ci-local-server.sh
+          trap ci_stop_server EXIT
+          ci_start_server "$SUITE" /tmp/iris-test-server.log
           case "$SUITE" in
             layout)
               timeout --kill-after=10s 180s node tests/adaptive-layout.mjs
@@ -189,11 +190,9 @@ jobs:
         run: time npm ci --prefix tests --ignore-scripts --prefer-offline --no-fund --no-audit --fetch-retries=2 --fetch-retry-mintimeout=1000 --fetch-retry-maxtimeout=10000 --fetch-timeout=30000
       - run: |
           set -euo pipefail
-          python -m http.server 8000 >/tmp/iris-pcm-server.log 2>&1 &
-          server_pid=$!
-          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
-          for i in {1..15}; do curl --max-time 3 -fsS http://127.0.0.1:8000/tests/pcm-benchmark.html >/dev/null && break; sleep 1; done
-          curl --max-time 3 -fsS http://127.0.0.1:8000/tests/pcm-benchmark.html >/dev/null
+          source tests/ci-local-server.sh
+          trap ci_stop_server EXIT
+          ci_start_server pcm /tmp/iris-pcm-server.log
           timeout --kill-after=10s 180s node tests/pcm-benchmark.mjs
   deploy:
     needs: test

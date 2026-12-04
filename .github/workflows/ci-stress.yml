@@ -43,11 +43,9 @@ jobs:
           SUITE: ${{ matrix.suite }}
         run: |
           set -euo pipefail
-          python -m http.server 8000 --bind 127.0.0.1 >/tmp/iris-stress-server.log 2>&1 &
-          server_pid=$!
-          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
-          for i in {1..15}; do curl --max-time 3 -fsS http://127.0.0.1:8000/web/ >/dev/null && break; sleep 1; done
-          curl --max-time 3 -fsS http://127.0.0.1:8000/web/ >/dev/null
+          source tests/ci-local-server.sh
+          trap ci_stop_server EXIT
+          ci_start_server "$SUITE" /tmp/iris-stress-server.log
           unset IRIS_TEST_FIRST_CASE IRIS_TEST_LAST_CASE IRIS_TEST_DEVICE_FIRST IRIS_TEST_HTTPS_AUDIO IRIS_TEST_PUSH_AUDIO
           case "$SUITE" in
             online)
