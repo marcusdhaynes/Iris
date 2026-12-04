@@ -9,7 +9,36 @@ concurrency:
   group: iris-ci-stress
   cancel-in-progress: false
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Classify optional stress changes conservatively
+        id: scope
+        env:
+          CI_BEFORE: ${{ github.event.before }}
+          CI_AFTER: ${{ github.sha }}
+          CI_EVENT: ${{ github.event_name }}
+          CI_FORCED: ${{ github.event.forced }}
+        run: |
+          set -euo pipefail
+          scope=full
+          if [[ "$CI_EVENT" == push && "$CI_FORCED" == false && "$CI_BEFORE" =~ ^[0-9a-f]{40}$ && "$CI_BEFORE" != 0000000000000000000000000000000000000000 ]]; then
+            if git cat-file -e "$CI_BEFORE^{commit}" 2>/dev/null || timeout --kill-after=5s 30s git fetch --no-tags --depth=1 origin "$CI_BEFORE"; then
+              scope=$(python tests/classify_changes.py) || scope=full
+            fi
+          fi
+          [[ "$scope" == docs-only ]] || scope=full
+          echo "Optional stress scope: $scope (not production qualification)"
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
   sustained:
+    needs: plan
+    if: ${{ always() && !cancelled() && (needs.plan.result != 'success' || needs.plan.outputs.scope != 'docs-only') }}
     name: sustained / ${{ matrix.suite }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
