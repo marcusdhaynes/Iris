@@ -1,7 +1,7 @@
 name: Iris read-only infrastructure rehearsal
 on:
   push:
-    branches: [ci/rehearsal-a, ci/rehearsal-b, ci/rehearsal-live]
+    branches: [ci/rehearsal-a, ci/rehearsal-b, ci/rehearsal-live, ci/rehearsal-sprint]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,6 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   rehearsal:
+    if: github.ref_name != 'ci/rehearsal-sprint'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -92,3 +93,134 @@ jobs:
         if: github.ref_name == 'ci/rehearsal-live'
         timeout-minutes: 2
         run: timeout --kill-after=10s 100s node tests/pwa-qualification.mjs live-ui
+  history-performance:
+    if: github.ref_name == 'ci/rehearsal-sprint'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22.23.5'
+      - name: Verify exact runtime and observation regression
+        timeout-minutes: 1
+        run: |
+          python tests/check_toolchain.py
+          node --test tests/pcm-observation.test.mjs
+      - name: Qualify historical application mechanisms using exact read-only source blobs
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          early=4cbbe339750df651274f6c55f09e01b8f2bcb85b
+          later=790381e43fe6af3d423b2d9d4b0874162607296e
+          for sha in "$early" "$later"; do
+            git cat-file -e "$sha^{commit}" 2>/dev/null || timeout --kill-after=5s 45s git fetch --no-tags --depth=1 origin "$sha"
+          done
+          git show "$early:web/pcm-voice.mjs" >"$tmp/early.mjs"
+          git show "$later:web/pcm-voice.mjs" >"$tmp/later.mjs"
+          test "$(git hash-object "$tmp/early.mjs")" = 2fb31ae28985637823894786a6eda9bf6fb37140
+          test "$(git hash-object "$tmp/later.mjs")" = 2a32cf2e13aec8d60f8341213c4da2d3ea73dafb
+          test "$(git hash-object web/pcm-voice.mjs)" = 1e5323ff32e88dd20e072acf3dc6d526ea5944bf
+          node tests/history-pcm.mjs "$tmp/early.mjs" "$tmp/later.mjs" "$PWD/web/pcm-voice.mjs"
+      - name: Measure two paired cold and warm locked installs on the same runner
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          cp tests/package.json tests/package-lock.json "$tmp/"
+          for pair in 1 2; do
+            cache="$tmp/cache-$pair"
+            test ! -e "$cache"
+            for state in cold warm; do
+              printf 'Install pair=%s state=%s\n' "$pair" "$state"
+              time npm ci --prefix "$tmp" --cache "$cache" --ignore-scripts --prefer-offline --no-fund --no-audit --fetch-retries=2 --fetch-retry-mintimeout=1000 --fetch-retry-maxtimeout=10000 --fetch-timeout=30000
+              node -e 'const p=require(process.argv[1]);if(p.version!=="1.56.1")process.exit(1)' "$tmp/node_modules/playwright/package.json"
+            done
+          done
+      - name: Create and verify exact archive once
+        timeout-minutes: 1
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/iris-compare"
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --format=gnu --exclude='.[^/]*' -cf "$RUNNER_TEMP/iris-compare/artifact.tar" -C web .
+          python tests/verify_pages.py "$RUNNER_TEMP/iris-compare/artifact.tar" web
+      - name: Transfer comparison level 0
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        timeout-minutes: 2
+        with:
+          name: iris-ci-compression-0
+          path: ${{ runner.temp }}/iris-compare/artifact.tar
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - name: Transfer comparison level 6
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        timeout-minutes: 2
+        with:
+          name: iris-ci-compression-6
+          path: ${{ runner.temp }}/iris-compare/artifact.tar
+          compression-level: 6
+          retention-days: 1
+          if-no-files-found: error
+      - name: Transfer comparison level 9
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        timeout-minutes: 2
+        with:
+          name: iris-ci-compression-9
+          path: ${{ runner.temp }}/iris-compare/artifact.tar
+          compression-level: 9
+          retention-days: 1
+          if-no-files-found: error
+      - name: Download and verify all three comparison artifacts
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          for level in 0 6 9; do
+            mkdir "$tmp/$level"
+            printf 'Download comparison level=%s\n' "$level"
+            time timeout --kill-after=5s 35s gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "iris-ci-compression-$level" --dir "$tmp/$level"
+            cmp "$tmp/$level/artifact.tar" "$RUNNER_TEMP/iris-compare/artifact.tar"
+            python tests/verify_pages.py "$tmp/$level/artifact.tar" web
+          done
+  browser-compatibility:
+    if: github.ref_name == 'ci/rehearsal-sprint'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22.23.5'
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - name: Verify exact locked CI runtime
+        timeout-minutes: 1
+        run: python tests/check_toolchain.py
+      - name: Install locked browser test dependencies
+        timeout-minutes: 2
+        run: time npm ci --prefix tests --ignore-scripts --prefer-offline --no-fund --no-audit --fetch-retries=2 --fetch-retry-mintimeout=1000 --fetch-retry-maxtimeout=10000 --fetch-timeout=30000
+      - name: Install exact Playwright browser engine
+        timeout-minutes: 5
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: timeout --kill-after=10s 260s tests/node_modules/.bin/playwright install --with-deps "$ENGINE"
+      - name: Read-only independent public UI smoke
+        timeout-minutes: 2
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: timeout --kill-after=10s 100s node tests/pwa-qualification.mjs live-ui "$ENGINE"

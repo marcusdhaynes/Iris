@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
-import {chromium} from 'playwright';
+import {chromium,firefox,webkit} from 'playwright';
 import {waitForReady} from './wait-for-ready.mjs';
 
 const web = new URL('../web/', import.meta.url);
@@ -22,7 +22,11 @@ const priorCache = 'iris-ci-synthetic-prior';
 const unrelated = 'ci-unrelated-preserve';
 let current = false;
 let server;
-const browser = await chromium.launch({headless:true, channel:'chrome'});
+const engine=process.argv[3]||'chromium';
+assert.ok(['chromium','firefox','webkit'].includes(engine),'Unsupported diagnostic engine');
+assert.ok(mode==='live-ui'||engine==='chromium','Mandatory worker checks retain their existing Chromium configuration');
+const browser=await ({chromium,firefox,webkit})[engine].launch(engine==='chromium'?{headless:true,channel:'chrome'}:{headless:true});
+console.log('Qualification engine:',engine,browser.version());
 const context = await browser.newContext({serviceWorkers:'allow', viewport:{width:1280,height:800}});
 const page = await context.newPage();
 const errors = [];
