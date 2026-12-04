@@ -36,6 +36,25 @@ jobs:
           cmp "$tmp/a.tar" "$tmp/b.tar"
           python tests/verify_pages.py "$tmp/a.tar" web
           sha256sum "$tmp/a.tar"
+      - name: Test publication guard failure and recovery paths
+        run: python tests/check_publication.py --self-test
+      - name: Rehearse restoration of exact last-known-good revision
+        timeout-minutes: 3
+        env:
+          RECOVERY_SHA: '065ba86e5ee0411d6d55af27f248be8de72f5825'
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'git worktree remove "$tmp/checkout" 2>/dev/null || true; rm -rf "$tmp"' EXIT
+          if ! git cat-file -e "$RECOVERY_SHA^{commit}" 2>/dev/null; then
+            timeout --kill-after=5s 45s git fetch --no-tags --depth=1 origin "$RECOVERY_SHA"
+          fi
+          git worktree add --detach "$tmp/checkout" "$RECOVERY_SHA"
+          test "$(git -C "$tmp/checkout" rev-parse HEAD)" = "$RECOVERY_SHA"
+          git archive --format=tar "$RECOVERY_SHA:web" > "$tmp/recovery.tar"
+          (cd "$tmp/checkout" && python "$GITHUB_WORKSPACE/tests/verify_pages.py" "$tmp/recovery.tar" web)
+          sha256sum "$tmp/recovery.tar"
+          echo "Non-publishing recovery rehearsal verified $RECOVERY_SHA"
       - name: Check all JavaScript modules
         run: find web tests -name '*.mjs' -print0 | xargs -0 -n1 node --check
       - run: node --test tests/*.test.mjs
@@ -214,22 +233,10 @@ jobs:
           python tests/verify_pages.py "$dir/artifact.tar" web
           sha256sum "$dir/artifact.tar"
       - name: Reject stale or non-main publication
+        timeout-minutes: 2
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          test "$GITHUB_REF" = refs/heads/main
-          head_sha=''
-          for delay in 1 2 4; do
-            if head_sha=$(timeout 15s gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha) && [[ "$head_sha" =~ ^[0-9a-f]{40}$ ]]; then
-              break
-            fi
-            sleep "$delay"
-          done
-          if [[ "$head_sha" != "$GITHUB_SHA" ]]; then
-            echo "::error::Publication rejected: qualified SHA $GITHUB_SHA is not the current main SHA ($head_sha)"
-            exit 1
-          fi
+        run: python tests/check_publication.py
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
