@@ -45,6 +45,9 @@ jobs:
       - name: Test live verification failure and recovery paths
         timeout-minutes: 1
         run: python tests/verify_live.py --self-test
+      - name: Test Pages artifact metadata failure and recovery paths
+        timeout-minutes: 1
+        run: python tests/check_artifact.py --self-test
       - name: Test publication guard failure and recovery paths
         run: python tests/check_publication.py --self-test
       - name: Rehearse restoration of exact last-known-good revision
@@ -207,18 +210,10 @@ jobs:
         with:
           path: web
       - name: Verify Pages artifact is visible to deployment API
+        timeout-minutes: 3
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          for i in $(seq 1 8); do
-            if count=$(timeout 15s gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" --jq '[.artifacts[] | select(.name == "github-pages" and .expired == false and (.digest // "" | startswith("sha256:")))] | length') && [[ "$count" == 1 ]]; then
-              echo "Pages artifact is visible"
-              exit 0
-            fi
-            sleep 3
-          done
-          echo 'Pages artifact never became visible' >&2
-          exit 1
+        run: python tests/check_artifact.py
       - name: Independently download and verify uploaded Pages archive
         timeout-minutes: 3
         env:

@@ -65,3 +65,7 @@ Timing inventory: no waitForTimeout occurrences in audited test files; synchrono
 ## Round 11 additions
 
 - npm-cache-recovery.mjs: actual npm ci, isolated integrity-pinned synthetic tarball and loopback registry; cold install one request, warm install no further request, deliberate corruption of exact cached content blob followed by one fresh download restoring original bytes and installed content. All three local installations and assertions pass. Mandatory hosted unit step, no shared cache mutation; hosted runner recovery remains unverified.
+
+## Round 12 additions
+
+- tests/check_artifact.py: actual Pages run-scoped artifact metadata qualification, 17 local regression tests for valid metadata, visibility/digest propagation, exhausted retries, ambiguous/expired/invalid digest/wrong run/size/name, inconsistent/malformed listing, CLI success/transient/permanent/timeout/malformed responses and transient-to-permanent failure. Actual E5 API response fields checked against local selection logic. Mandatory unit self-test and actual deploy use same script; new hosted invocation pending. Existing archive verification and stale-head guard retained.
