@@ -36,7 +36,11 @@ async function navigation() {
   const nav = page.locator('nav');
   for (const label of ['Connect','Social','You','Connect']) {
     await nav.getByRole('button',{name:label,exact:true}).click();
-    assert.equal(await nav.locator('[aria-current=page]').innerText(),label);
+    const active=nav.locator('[aria-current=page]');
+    assert.equal(await active.count(),1,'Exactly one active module');
+    assert.ok(await active.isVisible(),'Active module must be visible');
+    assert.equal((await active.innerText()).trim(),label,'Exact visible module label, excluding edge whitespace');
+    assert.equal(await active.getAttribute('data-module'),label,'Exact active module identity');
   }
 }
 async function cacheSnapshot() {

@@ -1,7 +1,7 @@
 name: Iris read-only infrastructure rehearsal
 on:
   push:
-    branches: [ci/rehearsal-a, ci/rehearsal-b, ci/rehearsal-live, ci/rehearsal-sprint]
+    branches: [ci/rehearsal-a, ci/rehearsal-b, ci/rehearsal-live, ci/rehearsal-sprint, ci/rehearsal-final]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   rehearsal:
-    if: github.ref_name != 'ci/rehearsal-sprint'
+    if: github.ref_name != 'ci/rehearsal-sprint' && github.ref_name != 'ci/rehearsal-final'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -192,13 +192,13 @@ jobs:
             python tests/verify_pages.py "$tmp/$level/artifact.tar" web
           done
   browser-compatibility:
-    if: github.ref_name == 'ci/rehearsal-sprint'
+    if: github.ref_name == 'ci/rehearsal-sprint' || github.ref_name == 'ci/rehearsal-final'
     runs-on: ubuntu-24.04
     timeout-minutes: 9
     strategy:
       fail-fast: false
       matrix:
-        engine: [firefox, webkit]
+        engine: ${{ fromJSON(github.ref_name == 'ci/rehearsal-final' && '["webkit"]' || '["firefox","webkit"]') }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -224,3 +224,26 @@ jobs:
         env:
           ENGINE: ${{ matrix.engine }}
         run: timeout --kill-after=10s 100s node tests/pwa-qualification.mjs live-ui "$ENGINE"
+  deployment-recovery:
+    if: github.ref_name == 'ci/rehearsal-final'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22.23.5'
+      - name: Verify exact runtime and pinned action recovery without any deployment
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          python tests/check_toolchain.py
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          git init -q "$tmp/upstream"
+          timeout --kill-after=5s 45s git -C "$tmp/upstream" fetch --no-tags --depth=1 https://github.com/actions/deploy-pages.git 368f82528645a54fb793d4d04e342629a3f51346
+          git -C "$tmp/upstream" show FETCH_HEAD:src/internal/deployment.js >"$tmp/deployment.cjs"
+          test "$(git hash-object "$tmp/deployment.cjs")" = b3eea6818a915b3daf27582cd55740d913adc859
+          node tests/pages-action-recovery.mjs "$tmp/deployment.cjs"
