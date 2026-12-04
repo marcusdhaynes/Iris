@@ -24,6 +24,18 @@ jobs:
       - name: Audit locked CI dependencies
         timeout-minutes: 2
         run: npm audit --prefix tests --package-lock-only --audit-level=high --fetch-retries=2 --fetch-retry-mintimeout=1000 --fetch-retry-maxtimeout=10000 --fetch-timeout=30000
+      - name: Rehearse deterministic artifact recovery without publishing
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          python tests/verify_pages.py --self-test
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --format=gnu --exclude='.[^/]*' -cf "$tmp/a.tar" -C web .
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --format=gnu --exclude='.[^/]*' -cf "$tmp/b.tar" -C web .
+          cmp "$tmp/a.tar" "$tmp/b.tar"
+          python tests/verify_pages.py "$tmp/a.tar" web
+          sha256sum "$tmp/a.tar"
       - name: Check all JavaScript modules
         run: find web tests -name '*.mjs' -print0 | xargs -0 -n1 node --check
       - run: node --test tests/*.test.mjs
@@ -178,6 +190,29 @@ jobs:
           done
           echo 'Pages artifact never became visible' >&2
           exit 1
+      - name: Independently download and verify uploaded Pages archive
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          downloaded=false
+          for delay in 1 2 4; do
+            dir=$(mktemp -d "$tmp/attempt.XXXXXX")
+            if timeout --kill-after=5s 35s gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name github-pages --dir "$dir" && [[ -f "$dir/artifact.tar" ]]; then
+              downloaded=true
+              break
+            fi
+            sleep "$delay"
+          done
+          if [[ "$downloaded" != true ]]; then
+            echo "::error::Unable to download uploaded Pages artifact"
+            exit 1
+          fi
+          python tests/verify_pages.py "$dir/artifact.tar" web
+          sha256sum "$dir/artifact.tar"
       - name: Reject stale or non-main publication
         env:
           GH_TOKEN: ${{ github.token }}
