@@ -150,3 +150,26 @@ dialog:not(.iris-account-overlay){max-width:calc(100vw - 12px);max-height:calc(v
  .iris-passive-call{padding:0}.passive-open,.passive-mute,.passive-end{height:26px;min-height:26px}
 }
 @media(prefers-reduced-motion:reduce){.app,.layout,.pane{scroll-behavior:auto}}
+
+/* Personal Connect: two panes, account identity, dense actions and empty state. */
+@container (min-width:1120px){.layout-connect:not(.flow-layout){grid-template-columns:clamp(270px,30cqw,390px) minmax(0,1fr)}}
+.layout-connect .connect-empty{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;min-height:130px;padding:16px;color:var(--muted)}
+.connect-empty h2,.connect-empty h3{margin:0;color:var(--text)}
+.connect-empty p{max-width:30ch;margin:0}
+.connect-empty-icon{display:grid;place-items:center;width:48px;height:48px;border:1px solid #bd93f940;border-radius:15px;color:#bd93f9;background:#bd93f912}
+.connect-empty-icon svg{width:24px;height:24px}
+.connect-list-empty,.connect-muted{padding:6px 2px;color:var(--muted)}
+.contact-quick-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.contact-friend-actions{display:flex;gap:5px;flex-wrap:wrap}
+.contact-field{display:grid;gap:5px;min-width:0}
+.contact-field label{font-size:.8rem;color:var(--muted)}
+.contact-field input,.contact-field textarea{width:100%;min-width:0}
+.contact-account{display:flex;align-items:center;gap:10px}
+.contact-account small{display:block;overflow-wrap:anywhere}
+.account-message-input{flex:1;min-width:0;max-height:120px;resize:vertical}
+.layout-connect .person span{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.layout-connect .connect-controls .tabs{overflow-x:auto}
+.layout-connect .row-copy{min-width:0}
+.layout-connect .row-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.layout-connect .activity-card{min-width:0;flex-wrap:wrap}
+.layout-connect .activity-text{min-width:0;flex:1}
