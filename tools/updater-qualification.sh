@@ -20,7 +20,8 @@ import re,sys
 want=sys.argv[1]
 x=open('dump.xml',encoding='utf-8',errors='ignore').read()
 for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
-    if m.group(1)==want:
+    label=m.group(1).replace('&#10;','\n').split('\n')[0].strip()
+    if label==want:
         print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
 PYEOF
 }
