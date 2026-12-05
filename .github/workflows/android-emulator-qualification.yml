@@ -42,7 +42,7 @@ jobs:
           bash android/ci-gradle.sh :app:assembleRelease
           cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Iris-9002.apk"
       - name: Install v9001 then update in place to v9002 on an emulator
-        uses: reactivecircus/android-emulator-runner@a421e43855164a97212bea0e8ea215614ecdf2de
+        uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           arch: x86_64
