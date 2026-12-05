@@ -41,6 +41,11 @@ jobs:
           source android/ci-sdk.sh
           bash android/ci-gradle.sh :app:assembleRelease
           cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Iris-9002.apk"
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
       - name: Install v9001 then update in place to v9002 on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
