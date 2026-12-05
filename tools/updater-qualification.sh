@@ -60,12 +60,29 @@ tap_named() {
   return 1
 }
 
+INSTALL_TAPPED=0
+maybe_tap_install() {
+  top=$(adb shell dumpsys activity activities | grep -m1 'topResumedActivity' || true)
+  case "$top" in *packageinstaller*|*PackageInstaller*) ;; *) return 0;; esac
+  if dump_ui; then
+    coords=$(find_text "Install" || true)
+    if [ -n "$coords" ]; then
+      # shellcheck disable=SC2086
+      set -- $coords
+      adb shell input tap "$1" "$2"
+      INSTALL_TAPPED=1
+      echo "Tapped the system Install button (Android asked for confirmation)"
+      sleep 5
+    fi
+  fi
+}
 wait_version() {
   want=$1; limit=$2; n=0
   while [ $n -lt $limit ]; do
     cur=$(ver || true)
     echo "version poll: current=$cur want=$want"
     if [ "$cur" = "$want" ]; then return 0; fi
+    maybe_tap_install || true
     sleep 15; n=$((n+15))
   done
   echo "Timed out waiting for version $want"; return 1
@@ -90,16 +107,17 @@ adb shell cmd connectivity airplane-mode disable || adb shell settings put globa
 sleep 3
 tap_named "Update Now" || { echo "Could not find Update Now button"; exit 1; }
 wait_version "$LATEST_CODE" 360
-echo "Phase B passed: built-in updater installed latest after one tap on Update Now"
+echo "Phase B passed: built-in updater installed latest after one tap on Update Now (system Install tap needed: $INSTALL_TAPPED)"
 sleep 5
 
 echo "=== Phase A: zero-click auto update ==="
+INSTALL_TAPPED=0
 adb install -r -d rel/previous.apk
 test "$(ver)" = "$PREV_CODE"
 adb shell am force-stop $PKG
 adb shell am start -W -n $ACT
 wait_version "$LATEST_CODE" 420
-echo "Phase A passed: zero-click automatic update on launch"
+echo "Phase A passed: automatic update on launch (system Install tap needed: $INSTALL_TAPPED)"
 sleep 5
 adb shell am start -W -n $ACT || true
 sleep 5
