@@ -9,9 +9,12 @@ ACT=$PKG/.MainActivity
 
 ver() { adb shell dumpsys package $PKG | grep versionCode= | head -1 | sed 's/.*versionCode=//;s/ .*//'; }
 
-tap_text() {
-  adb shell uiautomator dump /sdcard/dump.xml >/dev/null 2>&1 || true
+dump_ui() {
+  adb shell uiautomator dump /sdcard/dump.xml >/dev/null 2>&1 || return 1
   adb pull /sdcard/dump.xml ./dump.xml >/dev/null 2>&1 || return 1
+}
+
+find_text() {
   python3 - "$1" <<'PYEOF'
 import re,sys
 want=sys.argv[1]
@@ -22,12 +25,36 @@ for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]
 PYEOF
 }
 
+show_texts() {
+  python3 - <<'PYEOF'
+import re
+x=open('dump.xml',encoding='utf-8',errors='ignore').read()
+seen=[]
+for m in re.finditer(r'text="([^"]+)"',x):
+    if m.group(1) not in seen: seen.append(m.group(1))
+print("VISIBLE TEXTS:", " | ".join(seen[:60]))
+PYEOF
+}
+
+# Poll until the named element appears (WebView content can take a while
+# on a cold emulator), then tap it. On timeout, print what IS on screen.
 tap_named() {
-  coords=$(tap_text "$1")
-  if [ -z "$coords" ]; then echo "UI element not found: $1"; return 1; fi
-  # shellcheck disable=SC2086
-  set -- $coords
-  adb shell input tap "$1" "$2"
+  want=$1; waited=0
+  while [ $waited -lt 90 ]; do
+    if dump_ui; then
+      coords=$(find_text "$want" || true)
+      if [ -n "$coords" ]; then
+        # shellcheck disable=SC2086
+        set -- $coords
+        adb shell input tap "$1" "$2"
+        return 0
+      fi
+    fi
+    sleep 5; waited=$((waited+5))
+  done
+  echo "UI element not found after ${waited}s: $want"
+  if [ -f dump.xml ]; then show_texts || true; fi
+  return 1
 }
 
 wait_version() {
@@ -52,7 +79,6 @@ echo "firstInstallTime before: $FIRST_INSTALL"
 echo "=== Phase B: single-click update via You -> Updates -> Update Now ==="
 adb shell cmd connectivity airplane-mode enable || adb shell settings put global airplane_mode_on 1
 adb shell am start -W -n $ACT
-sleep 8
 tap_named "You" || { echo "Could not find You tab"; exit 1; }
 sleep 3
 tap_named "Updates" || { echo "Could not find Updates section"; exit 1; }
