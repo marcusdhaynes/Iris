@@ -150,6 +150,7 @@ jobs:
               timeout --kill-after=10s 180s node tests/adaptive-layout.mjs
               timeout --kill-after=10s 300s node tests/browser.mjs
               timeout --kill-after=10s 300s node tests/connect-browser.mjs
+              timeout --kill-after=10s 90s node tests/recording-browser.mjs
               timeout --kill-after=10s 120s node tests/pwa-qualification.mjs local
               ;;
             fallback)
