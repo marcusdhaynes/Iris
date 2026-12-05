@@ -3,6 +3,8 @@ const browser=await chromium.launch({headless:true,channel:'chrome'});
 try{
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ // Isolate the UI's transport contract from the actual account overlay. All fixture data lives in this test only.
+ await page.route('**/account-overlay.mjs?*',r=>r.fulfill({contentType:'application/javascript',body:''}));
  await page.goto('http://127.0.0.1:8000/web/');
  await page.locator('.connect-quick').waitFor();
  assert.equal(await page.locator('.inbox .rows .row').count(),0);
@@ -30,6 +32,8 @@ try{
  await page.setViewportSize({width:390,height:844});
  assert.ok(await page.locator('.detail').isVisible());
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('iris-device-state',{detail:{signedIn:false,localId:'',devices:[],messages:[]}})));
+ assert.equal(await page.locator('.msg').count(),0);assert.equal(await page.locator('.inbox .rows .row').count(),0);assert.equal(await page.getByText('My friend',{exact:true}).count(),0);
  assert.deepEqual(errors,[]);
  console.log('PASS Connect empty state, missed call, private contact, friendship, messages, filters and mobile bounds');
 }finally{await browser.close()}
