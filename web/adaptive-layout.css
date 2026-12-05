@@ -175,3 +175,5 @@ dialog:not(.iris-account-overlay){max-width:calc(100vw - 12px);max-height:calc(v
 .layout-connect .activity-text{min-width:0;flex:1}
 
 .connect-head-actions{display:flex;gap:4px;flex:none}.layout-connect .inbox .tabs{overflow-x:auto;max-width:100%}.layout-connect .inbox .head .icon-btn{flex:none}.layout-connect .connect-quick{min-width:0}
+
+.iris-recording-panel:not([hidden]){display:grid;gap:6px;padding:8px;border:1px solid #bd93f944;border-radius:10px;background:#bd93f910}.recording-notice{color:#e6d5ff;line-height:1.35}.recording-controls{display:flex;gap:6px;flex-wrap:wrap}.recording-controls button{flex:1 1 auto}.passive-record{min-width:36px;font-size:10px;font-weight:700;color:#ffb86c}.passive-record.recording{color:#ff6e6e}.passive-record[hidden],.iris-recording-panel[hidden]{display:none!important}
