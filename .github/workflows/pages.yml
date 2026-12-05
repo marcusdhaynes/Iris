@@ -301,3 +301,82 @@ jobs:
       - name: Check the actual published application in a fresh browser
         timeout-minutes: 2
         run: timeout --kill-after=10s 100s node tests/pwa-qualification.mjs live
+
+  android-build:
+    name: Android APK build qualification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Compile Android APK and check manifest
+        env:
+          IRIS_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+          bash android/ci-gradle.sh :app:assembleDebug :app:lintDebug
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk
+  android-release:
+    name: Publish verified signed APK
+    needs: [live-browser, android-build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check permanent signing configuration
+        id: signing
+        env:
+          KEYSTORE: ${{ secrets.IRIS_ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.IRIS_ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.IRIS_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.IRIS_ANDROID_KEY_PASSWORD }}
+          CERT: ${{ vars.IRIS_ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE" || -z "$STORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" || -z "$CERT" ]]; then
+            echo "::notice::Signed APK publication disabled until permanent signing credentials are configured"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build and publish signed release atomically
+        if: steps.signing.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IRIS_VERSION_CODE: ${{ github.run_number }}
+          KEYSTORE_B64: ${{ secrets.IRIS_ANDROID_KEYSTORE_BASE64 }}
+          IRIS_STORE_PASSWORD: ${{ secrets.IRIS_ANDROID_STORE_PASSWORD }}
+          IRIS_KEY_ALIAS: ${{ secrets.IRIS_ANDROID_KEY_ALIAS }}
+          IRIS_KEY_PASSWORD: ${{ secrets.IRIS_ANDROID_KEY_PASSWORD }}
+          EXPECTED_CERT: ${{ vars.IRIS_ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          tag="iris-android-$IRIS_VERSION_CODE"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release version already exists; refusing to overwrite"
+            exit 0
+          fi
+          export IRIS_KEYSTORE="$RUNNER_TEMP/iris-release.jks"
+          trap 'rm -f "$IRIS_KEYSTORE"' EXIT
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$IRIS_KEYSTORE"
+          unset KEYSTORE_B64
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+          bash android/ci-gradle.sh :app:assembleRelease
+          mkdir -p "$RUNNER_TEMP/iris-release"
+          cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/iris-release/Iris.apk"
+          cd "$RUNNER_TEMP/iris-release"
+          cert=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs Iris.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          test "$cert" = "$(printf '%s' "$EXPECTED_CERT" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          export tag
+          python -c 'import hashlib,json,os,pathlib; p=pathlib.Path("Iris.apk"); pathlib.Path("iris-update.json").write_text(json.dumps(dict(packageName="com.somniel.iris",versionCode=int(os.environ["IRIS_VERSION_CODE"]),tag=os.environ["tag"],sha256=hashlib.sha256(p.read_bytes()).hexdigest(),size=p.stat().st_size)))'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          gh release create "$tag" Iris.apk iris-update.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Iris Android 1.0.$IRIS_VERSION_CODE" --notes "Qualified build $GITHUB_SHA."
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest
