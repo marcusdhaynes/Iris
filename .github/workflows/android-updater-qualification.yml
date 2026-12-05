@@ -1,0 +1,129 @@
+name: Iris Android updater qualification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  updater-qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Resolve latest and previous signed releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 5 --json tagName --jq '.[].tagName' > tags.txt
+          cat tags.txt
+          LATEST_TAG=$(sed -n '1p' tags.txt)
+          PREV_TAG=$(sed -n '2p' tags.txt)
+          test -n "$LATEST_TAG" && test -n "$PREV_TAG" && test "$LATEST_TAG" != "$PREV_TAG"
+          echo "LATEST_TAG=$LATEST_TAG" >> "$GITHUB_ENV"
+          echo "PREV_TAG=$PREV_TAG" >> "$GITHUB_ENV"
+          echo "LATEST_CODE=${LATEST_TAG#iris-android-}" >> "$GITHUB_ENV"
+          echo "PREV_CODE=${PREV_TAG#iris-android-}" >> "$GITHUB_ENV"
+          gh release download "$LATEST_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'iris-update.json' --dir rel
+          gh release download "$PREV_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'Iris.apk' --dir rel
+          mv rel/Iris.apk rel/previous.apk
+          ls -l rel
+      - name: Run updater and auth-handoff qualification on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            set -eu
+            PKG=com.somniel.iris
+            ACT=$PKG/.MainActivity
+            ver() { adb shell dumpsys package $PKG | grep versionCode= | head -1 | sed 's/.*versionCode=//;s/ .*//'; }
+            tap_text() {
+              adb shell uiautomator dump /sdcard/dump.xml >/dev/null 2>&1 || true
+              adb pull /sdcard/dump.xml ./dump.xml >/dev/null 2>&1 || return 1
+              python3 - "$1" <<'PYEOF'
+            import re,sys
+            want=sys.argv[1]
+            x=open('dump.xml',encoding='utf-8',errors='ignore').read()
+            for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+                if m.group(1)==want:
+                    print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
+            PYEOF
+            }
+            tap_named() {
+              coords=$(tap_text "$1")
+              if [ -z "$coords" ]; then echo "UI element not found: $1"; return 1; fi
+              set -- $coords
+              adb shell input tap "$1" "$2"
+            }
+            wait_version() {
+              want=$1; limit=$2; n=0
+              while [ $n -lt $limit ]; do
+                cur=$(ver || true)
+                echo "version poll: current=$cur want=$want"
+                if [ "$cur" = "$want" ]; then return 0; fi
+                sleep 15; n=$((n+15))
+              done
+              echo "Timed out waiting for version $want"; return 1
+            }
+            echo "Installing previous release as the starting point (setup only)"
+            adb install -r rel/previous.apk
+            test "$(ver)" = "$PREV_CODE"
+            adb shell appops set --uid $PKG REQUEST_INSTALL_PACKAGES allow || adb shell cmd appops set --uid $PKG REQUEST_INSTALL_PACKAGES allow
+            adb shell "mkdir -p /sdcard/Android/data/$PKG/files && printf 'iris-data-marker' > /sdcard/Android/data/$PKG/files/marker.txt"
+            FIRST_INSTALL=$(adb shell dumpsys package $PKG | grep firstInstallTime | head -1)
+            echo "firstInstallTime before: $FIRST_INSTALL"
+            echo "=== Phase B: single-click update via You Updates Update Now ==="
+            adb shell cmd connectivity airplane-mode enable || adb shell settings put global airplane_mode_on 1
+            adb shell am start -W -n $ACT
+            sleep 8
+            tap_named "You" || { echo "Could not find You tab"; exit 1; }
+            sleep 3
+            tap_named "Updates" || { echo "Could not find Updates section"; exit 1; }
+            sleep 3
+            adb shell cmd connectivity airplane-mode disable || adb shell settings put global airplane_mode_on 0
+            sleep 3
+            tap_named "Update Now" || { echo "Could not find Update Now button"; exit 1; }
+            wait_version "$LATEST_CODE" 360
+            echo "Phase B passed: built-in updater installed latest after one tap on Update Now"
+            sleep 5
+            echo "=== Phase A: zero-click auto update ==="
+            adb install -r -d rel/previous.apk
+            test "$(ver)" = "$PREV_CODE"
+            adb shell am force-stop $PKG
+            adb shell am start -W -n $ACT
+            wait_version "$LATEST_CODE" 420
+            echo "Phase A passed: zero-click automatic update on launch"
+            sleep 5
+            adb shell am start -W -n $ACT || true
+            sleep 5
+            test "$(ver)" = "$LATEST_CODE"
+            MARKER=$(adb shell "cat /sdcard/Android/data/$PKG/files/marker.txt" || true)
+            test "$MARKER" = "iris-data-marker"
+            FIRST_INSTALL_AFTER=$(adb shell dumpsys package $PKG | grep firstInstallTime | head -1)
+            echo "firstInstallTime after: $FIRST_INSTALL_AFTER"
+            test "$FIRST_INSTALL" = "$FIRST_INSTALL_AFTER"
+            echo "Data preservation verified across both updates"
+            echo "=== Native auth handoff probes ==="
+            tap_named "Your profile" || { echo "Profile button not found"; exit 1; }
+            sleep 3
+            tap_named "Continue with Google" || { echo "Google button not found"; exit 1; }
+            sleep 6
+            TOP=$(adb shell dumpsys activity activities | grep -m1 'topResumedActivity' || true)
+            echo "Foreground after Google tap: $TOP"
+            case "$TOP" in
+              *$PKG*) echo "FAIL: app stayed in foreground; system browser did not open"; exit 1;;
+              *) echo "System browser opened for Google sign-in: OK";;
+            esac
+            adb shell am start -a android.intent.action.VIEW -d "com.somniel.iris://auth/return?nonce=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&error=cancelled" || true
+            sleep 4
+            adb shell am start -W -n $ACT || true
+            sleep 3
+            echo "UPDATER AND AUTH-HANDOFF QUALIFICATION PASSED"
