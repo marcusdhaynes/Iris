@@ -25,6 +25,8 @@ final class Updater {
  static final ExecutorService executor=Executors.newSingleThreadExecutor();
  static volatile String status="Checking for updates…";
  static volatile Intent confirmation;
+ static volatile java.io.File fallbackApk;
+ static volatile boolean sessionFailed;
  static void report(String s){status=s;MainActivity a=MainActivity.current;if(a!=null)a.publish();}
  static void checkAsync(Context c,boolean manual){Context app=c.getApplicationContext();if(!manual&&!automaticQueued.compareAndSet(false,true))return;executor.execute(()->{try{check(app,manual);}finally{if(!manual)automaticQueued.set(false);}});}
  static void check(Context c,boolean manual){
