@@ -9,11 +9,11 @@ try{
  await page.evaluate(()=>{
  const p={id:'00000000-0000-4000-8000-000000000002',username:'actual_caller',number:'+02000000001',friend:'none',saved:false};
  const data={peers:[p],calls:[{id:'c1',peer:p.id,direction:'incoming',state:'ended',created_at:'2026-12-05T01:00:00Z',ended_at:'2026-12-05T01:00:20Z'}],messages:[]};
- window.addEventListener('iris-connect-rpc',e=>{const d=e.detail;if(d.action==='sync')d.complete(null,structuredClone(data));else{if(d.action==='send')data.messages.push({id:d.opts.p_id,peer:p.id,direction:'outgoing',body:d.opts.p_body,created_at:new Date().toISOString()});if(d.action==='save')Object.assign(p,d.opts.p_data,{saved:true});if(d.action==='friend')p.friend='outgoing';if(d.action==='read')p.read_at=new Date().toISOString();d.complete(null,{ok:true})}});
+ window.addEventListener('iris-connect-rpc',e=>{e.preventDefault();e.stopImmediatePropagation();const d=e.detail;if(d.action==='sync')d.complete(null,structuredClone(data));else{if(d.action==='send')data.messages.push({id:d.opts.p_id,peer:p.id,direction:'outgoing',body:d.opts.p_body,created_at:new Date().toISOString()});if(d.action==='save')Object.assign(p,d.opts.p_data,{saved:true});if(d.action==='friend')p.friend='outgoing';if(d.action==='read')p.read_at=new Date().toISOString();d.complete(null,{ok:true})}},true);
  window.dispatchEvent(new CustomEvent('iris-device-state',{detail:{signedIn:true,userId:'00000000-0000-4000-8000-000000000001',localId:'test',devices:[],messages:[]}}));
  });
  await page.locator('.inbox .rows .row').first().click();
- await page.getByText(/Missed ·/).waitFor();
+ await page.locator('.activity-card').getByText(/Missed ·/).waitFor();
  await page.getByRole('button',{name:'Save contact',exact:true}).click();
  await page.getByRole('textbox',{name:'Nickname',exact:true}).fill('My friend');
  await page.getByRole('textbox',{name:'Notes',exact:true}).fill('Private note');
