@@ -23,18 +23,18 @@ public final class MainActivity extends Activity {
  static final String ORIGIN="https://marcusdhaynes.github.io", URL=ORIGIN+"/Iris/index.html";
  final Handler handler=new Handler(Looper.getMainLooper());
  WebView web; volatile boolean ready=false; volatile boolean foreground=false;
- PermissionRequest mic;
+ PermissionRequest mic; boolean authReady=false;
  final Runnable timer=new Runnable(){public void run(){if(foreground){Updater.checkAsync(MainActivity.this,false);handler.postDelayed(this,30000);}}};
  static boolean trusted(Uri u){return u!=null&&"https".equals(u.getScheme())&&"marcusdhaynes.github.io".equals(u.getHost())&&(u.getPort()==-1||u.getPort()==443)&&u.getPath()!=null&&u.getPath().startsWith("/Iris/");}
  @Override public void onCreate(Bundle b){
-  super.onCreate(b);current=this;
+  super.onCreate(b);current=this;storeAuthReturn(getIntent());
   web=new WebView(this);setContentView(web);
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setMediaPlaybackRequiresUserGesture(false);s.setSupportMultipleWindows(false);
   WebViewAssetLoader loader=new WebViewAssetLoader.Builder().setDomain("marcusdhaynes.github.io").addPathHandler("/Iris/",new WebViewAssetLoader.AssetsPathHandler(this)).build();
   web.setWebViewClient(new WebViewClient(){
    @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){if(trusted(r.getUrl())){WebResourceResponse result=loader.shouldInterceptRequest(r.getUrl());if(result!=null){if(r.getUrl().getPath().endsWith(".mjs"))result.setMimeType("text/javascript");return result;}return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",Collections.emptyMap(),new java.io.ByteArrayInputStream(new byte[0]));}return null;}
    @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){if(trusted(r.getUrl()))return false;if(r.isForMainFrame()&&r.hasGesture()&&("https".equals(r.getUrl().getScheme())||"tel".equals(r.getUrl().getScheme())||"sms".equals(r.getUrl().getScheme())))try{startActivity(new Intent(Intent.ACTION_VIEW,r.getUrl()));}catch(Exception ignored){}return true;}
-   @Override public void onPageStarted(WebView v,String u,android.graphics.Bitmap icon){ready=false;}
+   @Override public void onPageStarted(WebView v,String u,android.graphics.Bitmap icon){ready=false;authReady=false;}
   });
   web.setWebChromeClient(new WebChromeClient(){
    @Override public void onPermissionRequest(PermissionRequest r){runOnUiThread(()->{if(!trusted(Uri.parse(web.getUrl()==null?"":web.getUrl()))||!ORIGIN.equals(r.getOrigin().toString())||!java.util.Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)){r.deny();return;}if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else{mic=r;requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},7);}});}
@@ -51,11 +51,23 @@ public final class MainActivity extends Activity {
      Updater.checkAsync(this,true);
     }else if("idle".equals(cmd))Updater.checkAsync(this,false);else if("status".equals(cmd))publish();
    });
+   WebViewCompat.addWebMessageListener(web,"IrisNativeAuth",Collections.singleton(ORIGIN),(v,message,origin,isMainFrame,reply)->{
+    if(!isMainFrame||!trusted(Uri.parse(v.getUrl()==null?"":v.getUrl())))return;
+    try{
+     JSONObject m=new JSONObject(message.getData());String action=m.optString("action");
+     if("launch".equals(action)){Uri u=Uri.parse(m.optString("url"));if(!trusted(u)||!"/Iris/native-auth-launch.html".equals(u.getPath())||u.getQuery()!=null||u.getFragment()==null||u.getFragment().length()>1000)return;startActivity(new Intent(Intent.ACTION_VIEW,u));}
+     else if("ready".equals(action)){authReady=true;deliverAuthReturn();}
+     else if("ack".equals(action)){String stored=getPreferences(0).getString("authReturn","");if(!stored.isEmpty()&&new JSONObject(stored).optString("nonce").equals(m.optString("nonce")))getPreferences(0).edit().remove("authReturn").apply();}
+    }catch(Exception ignored){}
+   });
   }
   web.loadUrl(URL);UpdateJob.schedule(this);
  }
+ @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);storeAuthReturn(intent);deliverAuthReturn();}
+ void storeAuthReturn(Intent intent){if(intent==null)return;Uri u=intent.getData();if(u==null||!"com.somniel.iris".equals(u.getScheme())||!"auth".equals(u.getHost())||!"/return".equals(u.getPath()))return;String nonce=u.getQueryParameter("nonce"),code=u.getQueryParameter("code"),error=u.getQueryParameter("error");if(nonce==null||!nonce.matches("[A-Za-z0-9_-]{32}")||(error==null&&(code==null||code.isEmpty()||code.length()>2048)))return;try{JSONObject p=new JSONObject();p.put("nonce",nonce);p.put("code",error==null?code:JSONObject.NULL);p.put("error",error!=null);p.put("received",System.currentTimeMillis());getPreferences(0).edit().putString("authReturn",p.toString()).apply();}catch(Exception ignored){}intent.setData(null);}
+ void deliverAuthReturn(){handler.post(()->{if(!authReady||web==null||current!=this)return;try{String stored=getPreferences(0).getString("authReturn","");if(stored.isEmpty())return;JSONObject p=new JSONObject(stored);long elapsed=System.currentTimeMillis()-p.optLong("received");if(elapsed<0||elapsed>300000){getPreferences(0).edit().remove("authReturn").apply();return;}web.evaluateJavascript("window.dispatchEvent(new CustomEvent('iris-native-auth-result',{detail:"+p.toString()+"}))",null);}catch(Exception ignored){}});}
  @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==7&&mic!=null){PermissionRequest request=mic;mic=null;if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else request.deny();}}
- @Override protected void onResume(){super.onResume();foreground=true;handler.removeCallbacks(timer);handler.post(timer);publish();}
+ @Override protected void onResume(){super.onResume();foreground=true;handler.removeCallbacks(timer);handler.post(timer);publish();deliverAuthReturn();}
  @Override protected void onPause(){foreground=false;handler.removeCallbacks(timer);super.onPause();}
  @Override protected void onDestroy(){foreground=false;handler.removeCallbacks(timer);if(current==this)current=null;web.destroy();super.onDestroy();}
  void openInstallPermission(){try{startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));}catch(Exception e){Updater.status="Android requires install permission";publish();}}

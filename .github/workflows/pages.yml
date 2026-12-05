@@ -172,6 +172,7 @@ jobs:
               ;;
             account)
               timeout --kill-after=10s 240s node tests/oauth-popup.mjs
+              timeout --kill-after=10s 180s node tests/mobile-login.mjs
               timeout --kill-after=10s 240s node tests/direct-call.mjs
               ;;
             *) echo "Unknown suite: $SUITE" >&2; exit 1 ;;
