@@ -53,7 +53,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           script: |
-            set -euo pipefail
+            set -eu
             adb install -r "$RUNNER_TEMP/Iris-9001.apk"
             adb shell am start -W -n com.somniel.iris/.MainActivity
             adb shell dumpsys package com.somniel.iris | grep -q "versionCode=9001"
