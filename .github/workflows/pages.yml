@@ -367,7 +367,7 @@ jobs:
           export IRIS_KEYSTORE="$RUNNER_TEMP/iris-release.jks"
           trap 'rm -f "$IRIS_KEYSTORE"' EXIT
           umask 077
-          printf '%s' "$KEYSTORE_B64" | base64 -d > "$IRIS_KEYSTORE"
+          printf '%s' "$KEYSTORE_B64" | python3 -c 'import sys,base64,binascii; v=sys.stdin.read().strip(); sys.stdout.buffer.write(binascii.unhexlify(v) if v and all(c in "0123456789abcdefABCDEF" for c in v) else base64.b64decode(v))' > "$IRIS_KEYSTORE"
           unset KEYSTORE_B64
           source android/ci-sdk.sh
           bash android/ci-gradle.sh :app:assembleRelease
