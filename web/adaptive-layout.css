@@ -152,7 +152,7 @@ dialog:not(.iris-account-overlay){max-width:calc(100vw - 12px);max-height:calc(v
 @media(prefers-reduced-motion:reduce){.app,.layout,.pane{scroll-behavior:auto}}
 
 /* Personal Connect: two panes, account identity, dense actions and empty state. */
-@container (min-width:1120px){.layout-connect:not(.flow-layout){grid-template-columns:clamp(270px,30cqw,390px) minmax(0,1fr)}}
+@container (min-width:1120px){.layout-connect:not(.flow-layout):not(:has(.adaptive-side)){grid-template-columns:clamp(270px,30cqw,390px) minmax(0,1fr)}}
 .layout-connect .connect-empty{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;min-height:130px;padding:16px;color:var(--muted)}
 .connect-empty h2,.connect-empty h3{margin:0;color:var(--text)}
 .connect-empty p{max-width:30ch;margin:0}
@@ -173,3 +173,5 @@ dialog:not(.iris-account-overlay){max-width:calc(100vw - 12px);max-height:calc(v
 .layout-connect .row-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .layout-connect .activity-card{min-width:0;flex-wrap:wrap}
 .layout-connect .activity-text{min-width:0;flex:1}
+
+.connect-head-actions{display:flex;gap:4px;flex:none}.layout-connect .inbox .tabs{overflow-x:auto;max-width:100%}.layout-connect .inbox .head .icon-btn{flex:none}.layout-connect .connect-quick{min-width:0}
