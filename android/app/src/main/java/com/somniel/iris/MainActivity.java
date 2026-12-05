@@ -32,12 +32,12 @@ public final class MainActivity extends Activity {
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setMediaPlaybackRequiresUserGesture(false);s.setSupportMultipleWindows(false);
   WebViewAssetLoader loader=new WebViewAssetLoader.Builder().setDomain("marcusdhaynes.github.io").addPathHandler("/Iris/",new WebViewAssetLoader.AssetsPathHandler(this)).build();
   web.setWebViewClient(new WebViewClient(){
-   @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){if(trusted(r.getUrl())){WebResourceResponse result=loader.shouldInterceptRequest(r.getUrl());if(result!=null)return result;return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",Collections.emptyMap(),new java.io.ByteArrayInputStream(new byte[0]));}return null;}
+   @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){if(trusted(r.getUrl())){WebResourceResponse result=loader.shouldInterceptRequest(r.getUrl());if(result!=null){if(r.getUrl().getPath().endsWith(".mjs"))result.setMimeType("text/javascript");return result;}return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",Collections.emptyMap(),new java.io.ByteArrayInputStream(new byte[0]));}return null;}
    @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){if(trusted(r.getUrl()))return false;if(r.isForMainFrame()&&r.hasGesture()&&("https".equals(r.getUrl().getScheme())||"tel".equals(r.getUrl().getScheme())||"sms".equals(r.getUrl().getScheme())))try{startActivity(new Intent(Intent.ACTION_VIEW,r.getUrl()));}catch(Exception ignored){}return true;}
    @Override public void onPageStarted(WebView v,String u,android.graphics.Bitmap icon){ready=false;}
   });
   web.setWebChromeClient(new WebChromeClient(){
-   @Override public void onPermissionRequest(PermissionRequest r){runOnUiThread(()->{if(!trusted(r.getOrigin().buildUpon().path("/Iris/").build())||!java.util.Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)){r.deny();return;}if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else{mic=r;requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},7);}});}
+   @Override public void onPermissionRequest(PermissionRequest r){runOnUiThread(()->{if(!trusted(Uri.parse(web.getUrl()==null?"":web.getUrl()))||!ORIGIN.equals(r.getOrigin().toString())||!java.util.Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)){r.deny();return;}if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else{mic=r;requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},7);}});}
    @Override public void onPermissionRequestCanceled(PermissionRequest r){if(mic==r)mic=null;}
   });
   if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)){
@@ -49,7 +49,7 @@ public final class MainActivity extends Activity {
      if(!getPackageManager().canRequestPackageInstalls()){openInstallPermission();return;}
      if(Updater.confirmation!=null){launchConfirmation();return;}
      Updater.checkAsync(this,true);
-    }else if("status".equals(cmd))publish();
+    }else if("idle".equals(cmd))Updater.checkAsync(this,false);else if("status".equals(cmd))publish();
    });
   }
   web.loadUrl(URL);UpdateJob.schedule(this);
@@ -60,8 +60,8 @@ public final class MainActivity extends Activity {
  @Override protected void onDestroy(){foreground=false;handler.removeCallbacks(timer);if(current==this)current=null;web.destroy();super.onDestroy();}
  void openInstallPermission(){try{startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));}catch(Exception e){Updater.status="Android requires install permission";publish();}}
  void launchConfirmation(){Intent i=Updater.confirmation;Updater.confirmation=null;if(i!=null)try{startActivity(i);}catch(Exception e){Updater.status="Android confirmation unavailable";publish();}}
- void publish(){handler.post(()->{if(!ready||web==null)return;try{JSONObject data=new JSONObject();data.put("version",BuildConfig.VERSION_NAME);data.put("status",Updater.status);data.put("permission",getPackageManager().canRequestPackageInstalls());data.put("confirmation",Updater.confirmation!=null);web.evaluateJavascript("window.dispatchEvent(new CustomEvent('iris-native-update-status',{detail:"+data.toString()+"}))",null);}catch(Exception ignored){}});}
+ void publish(){handler.post(()->{if(!ready||web==null||current!=this)return;try{JSONObject data=new JSONObject();data.put("version",BuildConfig.VERSION_NAME);data.put("status",Updater.status);data.put("permission",getPackageManager().canRequestPackageInstalls());data.put("confirmation",Updater.confirmation!=null);web.evaluateJavascript("window.dispatchEvent(new CustomEvent('iris-native-update-status',{detail:"+data.toString()+"}))",null);}catch(Exception ignored){}});}
  // Installation is fail-closed: when the UI is alive it must positively confirm a safe boundary.
  boolean reserveInstall(){if(!ready)return false;CountDownLatch latch=new CountDownLatch(1);boolean[] ok={false};handler.post(()->{if(!ready||current!=this){latch.countDown();return;}web.evaluateJavascript("typeof window.__irisReserveUpdate==='function' && window.__irisReserveUpdate()",value->{ok[0]="true".equals(value);latch.countDown();});});try{return latch.await(3,TimeUnit.SECONDS)&&ok[0];}catch(InterruptedException e){Thread.currentThread().interrupt();return false;}}
- void releaseInstall(){handler.post(()->{if(ready&&web!=null)web.evaluateJavascript("window.__irisReleaseUpdate?.()",null);});}
+ void releaseInstall(){handler.post(()->{if(ready&&web!=null&&current==this)web.evaluateJavascript("window.__irisReleaseUpdate?.()",null);});}
 }

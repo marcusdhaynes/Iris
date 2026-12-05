@@ -21,12 +21,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 final class Updater {
  static final String BASE="https://github.com/marcusdhaynes/Iris/releases/";
  static final long MAX=100L*1024*1024;
- static final AtomicBoolean busy=new AtomicBoolean();
+ static final AtomicBoolean busy=new AtomicBoolean(),automaticQueued=new AtomicBoolean();
  static final ExecutorService executor=Executors.newSingleThreadExecutor();
  static volatile String status="Checking for updates…";
  static volatile Intent confirmation;
  static void report(String s){status=s;MainActivity a=MainActivity.current;if(a!=null)a.publish();}
- static void checkAsync(Context c,boolean manual){Context app=c.getApplicationContext();executor.execute(()->check(app,manual));}
+ static void checkAsync(Context c,boolean manual){Context app=c.getApplicationContext();if(!manual&&!automaticQueued.compareAndSet(false,true))return;executor.execute(()->{try{check(app,manual);}finally{if(!manual)automaticQueued.set(false);}});}
  static void check(Context c,boolean manual){
   if(!busy.compareAndSet(false,true))return;
   try{
@@ -37,7 +37,7 @@ final class Updater {
    report("Checking for updates…");
    JSONObject m=new JSONObject(new String(readSmall(BASE+"latest/download/iris-update.json"),java.nio.charset.StandardCharsets.UTF_8));
    int version=m.getInt("versionCode");String tag=m.getString("tag"),hash=m.getString("sha256").toLowerCase(Locale.ROOT);long size=m.getLong("size");
-   if(!c.getPackageName().equals(m.getString("packageName"))||version<=0||!tag.equals("iris-android-"+version)||!hash.matches("[0-9a-f]{64}")||size<=0||size>MAX)throw new IOException("Invalid release manifest");
+   if(!c.getPackageName().equals(m.getString("packageName"))||version<=0||version>2100000000||!tag.equals("iris-android-"+version)||!hash.matches("[0-9a-f]{64}")||size<=0||size>MAX)throw new IOException("Invalid release manifest");
    if(version<=BuildConfig.VERSION_CODE){report("You're up to date");return;}
    if(!c.getPackageManager().canRequestPackageInstalls()){report("One-time Android install permission required");return;}
    File apk=new File(c.getCacheDir(),"iris-update-"+version+".apk");
@@ -45,7 +45,7 @@ final class Updater {
    verify(c,apk,version);
    MainActivity a=MainActivity.current;
    if(a!=null&&!a.reserveInstall()){report("Update ready · waiting for idle");return;}
-   try{install(c,apk,manual);}catch(Exception e){if(a!=null)a.releaseInstall();throw e;}
+   try{install(c,apk,manual,a);}catch(Exception e){if(a!=null)a.releaseInstall();throw e;}
   }catch(Exception e){report(e instanceof FileNotFoundException?"No signed APK release published yet":"Update unavailable · will retry automatically");}
   finally{busy.set(false);}
  }
@@ -61,18 +61,19 @@ final class Updater {
  static byte[] readSmall(String url)throws Exception{HttpURLConnection h=connection(url);try(InputStream in=h.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1){if(out.size()+n>16384)throw new IOException("Manifest too large");out.write(b,0,n);}return out.toByteArray();}finally{h.disconnect();}}
  static String hex(byte[] b){StringBuilder s=new StringBuilder();for(byte x:b)s.append(String.format(Locale.ROOT,"%02x",x&255));return s.toString();}
  static String digest(File f)throws Exception{MessageDigest d=MessageDigest.getInstance("SHA-256");try(InputStream in=new FileInputStream(f)){byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)d.update(b,0,n);}return hex(d.digest());}
- static void download(String url,File target,long size,String hash)throws Exception{File tmp=new File(target.getPath()+".partial");HttpURLConnection h=connection(url);try(InputStream in=h.getInputStream();FileOutputStream out=new FileOutputStream(tmp)){byte[] b=new byte[65536];long total=0;int n;while((n=in.read(b))!=-1){total+=n;if(total>size||total>MAX)throw new IOException("APK exceeds declared size");out.write(b,0,n);}out.getFD().sync();if(total!=size)throw new IOException("Incomplete APK");}finally{h.disconnect();}if(!hash.equals(digest(tmp))||!tmp.renameTo(target)){tmp.delete();throw new IOException("APK integrity failure");}}
+ static void download(String url,File target,long size,String hash)throws Exception{File tmp=new File(target.getPath()+".partial");HttpURLConnection h=connection(url);try(InputStream in=h.getInputStream();FileOutputStream out=new FileOutputStream(tmp)){byte[] b=new byte[65536];long total=0;int n;while((n=in.read(b))!=-1){total+=n;if(total>size||total>MAX)throw new IOException("APK exceeds declared size");out.write(b,0,n);}out.getFD().sync();if(total!=size)throw new IOException("Incomplete APK");}finally{h.disconnect();}if(!hash.equals(digest(tmp))||!tmp.renameTo(target)){tmp.delete();throw new IOException("APK integrity failure");}File[] old=target.getParentFile().listFiles();if(old!=null)for(File f:old)if(!f.equals(target)&&f.getName().matches("iris-update-[0-9]+\\.apk(?:\\.partial)?"))f.delete();}
  static void verify(Context c,File f,int version)throws Exception{
   PackageManager pm=c.getPackageManager();PackageInfo candidate=pm.getPackageArchiveInfo(f.getAbsolutePath(),PackageManager.GET_SIGNING_CERTIFICATES),installed=pm.getPackageInfo(c.getPackageName(),PackageManager.GET_SIGNING_CERTIFICATES);
   if(candidate==null||!c.getPackageName().equals(candidate.packageName)||candidate.getLongVersionCode()!=version||version<=installed.getLongVersionCode()||candidate.signingInfo==null||installed.signingInfo==null||candidate.applicationInfo.targetSdkVersion<35)throw new IOException("Invalid APK identity or version");
   Signature[] a=candidate.signingInfo.getApkContentsSigners(),b=installed.signingInfo.getApkContentsSigners();if(a.length!=1||b.length!=1||!Arrays.equals(a[0].toByteArray(),b[0].toByteArray()))throw new IOException("APK signer mismatch");
  }
- static void install(Context c,File f,boolean manual)throws Exception{
+ static void install(Context c,File f,boolean manual,MainActivity reserved)throws Exception{
   PackageInstaller pi=c.getPackageManager().getPackageInstaller();PackageInstaller.SessionParams p=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
   p.setAppPackageName(c.getPackageName());p.setSize(f.length());p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
   int id=pi.createSession(p);
   try(PackageInstaller.Session session=pi.openSession(id);InputStream in=new FileInputStream(f);OutputStream out=session.openWrite("base.apk",0,f.length())){
    byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)out.write(b,0,n);session.fsync(out);out.close();
+   MainActivity now=MainActivity.current;if(now!=null&&now!=reserved&&!now.reserveInstall()){pi.abandonSession(id);report("Update ready · waiting for idle");return;}
    Intent result=new Intent(c,InstallReceiver.class).putExtra("manual",manual).putExtra("sessionId",id);
    PendingIntent pending=PendingIntent.getBroadcast(c,id,result,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_MUTABLE);
    c.getSharedPreferences("iris_updater",0).edit().putInt("session",id).putLong("sessionTime",System.currentTimeMillis()).commit();

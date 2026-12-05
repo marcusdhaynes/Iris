@@ -248,5 +248,6 @@ if(typeof ResizeObserver==='function')new ResizeObserver(measureShell).observe(m
 window.addEventListener('iris-update-status-changed',()=>{if(state.view==='You'&&state.profile==='Updates')render()});
 window.__irisReserveUpdate=()=>{if(window.__irisUpdating||window.__irisVoiceBusy?.()!==false||window.__irisRecordingWrites>0||connectPending.size||deviceSending.size||[...connectDrafts.values(),...deviceDrafts.values(),state.postDraft,atlasTitle,atlasPoll].some(v=>typeof v==='string'&&v.trim())||draftMedia.length||document.querySelector('dialog[open]'))return false;window.__irisUpdating=true;return true};
 window.__irisReleaseUpdate=()=>{window.__irisUpdating=false};
+window.addEventListener('iris-update-idle',()=>{if(isNative())try{window.IrisNativeUpdate.postMessage('idle')}catch{}});
 if(isNative())nativeReady();else if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
 queueMicrotask(()=>deviceEvent('iris-device-request-state'));
