@@ -1,0 +1,59 @@
+name: Iris Android emulator qualification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  emulator-update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Decode permanent signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.IRIS_ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          export IRIS_KEYSTORE="$RUNNER_TEMP/iris-release.jks"
+          echo "IRIS_KEYSTORE=$IRIS_KEYSTORE" >> "$GITHUB_ENV"
+          printf '%s' "$KEYSTORE_B64" | python3 -c 'import sys,base64,binascii; v=sys.stdin.read().strip(); sys.stdout.buffer.write(binascii.unhexlify(v) if v and all(c in "0123456789abcdefABCDEF" for c in v) else base64.b64decode(v))' > "$IRIS_KEYSTORE"
+      - name: Build version 9001
+        env:
+          IRIS_VERSION_CODE: '9001'
+          IRIS_STORE_PASSWORD: ${{ secrets.IRIS_ANDROID_STORE_PASSWORD }}
+          IRIS_KEY_ALIAS: ${{ secrets.IRIS_ANDROID_KEY_ALIAS }}
+          IRIS_KEY_PASSWORD: ${{ secrets.IRIS_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          source android/ci-sdk.sh
+          bash android/ci-gradle.sh :app:assembleRelease
+          cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Iris-9001.apk"
+      - name: Build version 9002
+        env:
+          IRIS_VERSION_CODE: '9002'
+          IRIS_STORE_PASSWORD: ${{ secrets.IRIS_ANDROID_STORE_PASSWORD }}
+          IRIS_KEY_ALIAS: ${{ secrets.IRIS_ANDROID_KEY_ALIAS }}
+          IRIS_KEY_PASSWORD: ${{ secrets.IRIS_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          source android/ci-sdk.sh
+          bash android/ci-gradle.sh :app:assembleRelease
+          cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Iris-9002.apk"
+      - name: Install v9001 then update in place to v9002 on an emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a97212bea0e8ea215614ecdf2de
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            set -euo pipefail
+            adb install -r "$RUNNER_TEMP/Iris-9001.apk"
+            adb shell am start -W -n com.somniel.iris/.MainActivity
+            adb shell dumpsys package com.somniel.iris | grep -q "versionCode=9001"
+            echo "v9001 installed and launched"
+            adb install -r "$RUNNER_TEMP/Iris-9002.apk"
+            adb shell am start -W -n com.somniel.iris/.MainActivity
+            adb shell dumpsys package com.somniel.iris | grep -q "versionCode=9002"
+            echo "In-place update to v9002 succeeded; app relaunched"
