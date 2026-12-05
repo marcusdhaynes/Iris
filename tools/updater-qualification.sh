@@ -19,10 +19,12 @@ find_text() {
 import re,sys
 want=sys.argv[1]
 x=open('dump.xml',encoding='utf-8',errors='ignore').read()
+best=None
 for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
-    label=m.group(1).replace('&#10;','\n').split('\n')[0].strip()
-    if label==want:
-        print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
+    t=m.group(1).replace('&#10;',' ')
+    if want in t and (best is None or len(t)<best[0]):
+        best=(len(t),(int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2)
+if best: print(best[1],best[2])
 PYEOF
 }
 
