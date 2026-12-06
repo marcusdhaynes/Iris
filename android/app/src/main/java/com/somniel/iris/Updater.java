@@ -111,14 +111,31 @@ final class Updater {
   p.setAppPackageName(c.getPackageName());p.setSize(f.length());p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
   if(Build.VERSION.SDK_INT>=33)p.setPackageSource(PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE);
   int id=pi.createSession(p);
-  try(PackageInstaller.Session session=pi.openSession(id);InputStream in=new FileInputStream(f);OutputStream out=session.openWrite("base.apk",0,f.length())){
-   byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)out.write(b,0,n);session.fsync(out);out.close();
+  boolean submitted=false;
+  String stage="open";
+  try(PackageInstaller.Session session=pi.openSession(id)){
+   stage="stage APK";
+   // FileBridgeOutputStream is not safe to close twice. Close all file
+   // resources exactly once, before sealing the session with commit().
+   try(InputStream in=new FileInputStream(f);OutputStream out=session.openWrite("base.apk",0,f.length())){
+    byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)out.write(b,0,n);session.fsync(out);
+   }
+   stage="check idle";
    MainActivity now=MainActivity.current;if(callBusy()||(now!=null&&now!=reserved&&!now.reserveInstall())){pi.abandonSession(id);if(reserved!=null)reserved.releaseInstall();report("Update ready · waiting for idle");return;}
    Intent result=new Intent(c,InstallReceiver.class).putExtra("manual",manual).putExtra("sessionId",id).putExtra("version",version);
    PendingIntent pending=PendingIntent.getBroadcast(c,id,result,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_MUTABLE);
-   c.getSharedPreferences("iris_updater",0).edit().putInt("session",id).putInt("sessionVersion",version).putLong("sessionTime",System.currentTimeMillis()).commit();
+   stage="persist installer session";
+   if(!prefs(c).edit().putInt("session",id).putInt("sessionVersion",version).putLong("sessionTime",System.currentTimeMillis()).commit())throw new IOException("Could not persist installer session");
    android.util.Log.i(LOG,"Committing signed self-update "+BuildConfig.VERSION_CODE+" -> "+version+"; session="+id+"; manual="+manual);
-   report("Installing verified update…");session.commit(pending.getIntentSender());
-  }catch(Exception e){pi.abandonSession(id);confirmation=null;clearSession(c);throw e;}
+   stage="commit installer session";
+   report("Installing verified update…");
+   session.commit(pending.getIntentSender());
+   submitted=true;
+  }catch(Exception e){
+   android.util.Log.w(LOG,"Installer "+stage+" failed: "+e.getClass().getSimpleName());
+   // Once Android owns the sealed session, only its callback may resolve it.
+   if(submitted)return;
+   abandon(c,id);confirmation=null;clearSession(c);throw e;
+  }
  }
 }
