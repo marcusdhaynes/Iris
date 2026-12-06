@@ -21,10 +21,17 @@ import re,sys
 want=sys.argv[1]
 x=open('dump.xml',encoding='utf-8',errors='ignore').read()
 best=None
-for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
-    t=m.group(1).replace('&#10;',' ')
-    if want in t and (best is None or len(t)<best[0]):
-        best=(len(t),(int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2)
+for m in re.finditer(r'<node\b[^>]*>',x):
+    tag=m.group(0)
+    b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',tag)
+    if not b: continue
+    labels=[]
+    for attr in ('text','content-desc'):
+        a=re.search(attr+r'="([^"]*)"',tag)
+        if a: labels.append(a.group(1).replace('&#10;',' '))
+    for t in labels:
+        if want in t and (best is None or len(t)<best[0]):
+            best=(len(t),(int(b.group(1))+int(b.group(3)))//2,(int(b.group(2))+int(b.group(4)))//2)
 if best: print(best[1],best[2])
 PYEOF
 }
@@ -118,10 +125,12 @@ FIRST_INSTALL=$(adb shell dumpsys package $PKG | grep firstInstallTime | head -1
 echo "firstInstallTime before: $FIRST_INSTALL"
 
 RETAP_OK=1
-echo "=== Phase B: single-click update via You -> Updates -> Update Now ==="
+echo "=== Phase B: single-click update via Your profile -> Settings -> Updates -> Update Now ==="
 adb shell cmd connectivity airplane-mode enable || adb shell settings put global airplane_mode_on 1
 adb shell am start -W -n $ACT
-tap_named "You" || { echo "Could not find You tab"; exit 1; }
+tap_named "Your profile" || { echo "Could not find Your profile button"; exit 1; }
+sleep 3
+tap_named "Settings" || { echo "Could not find Settings tab"; exit 1; }
 sleep 3
 tap_named "Updates" || { echo "Could not find Updates section"; exit 1; }
 sleep 3
