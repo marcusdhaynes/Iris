@@ -6,6 +6,7 @@ export function saveRecording(item){return transaction('readwrite',s=>s.put(item
 export async function listRecordings(owner){if(!owner)return [];return (await transaction('readonly',s=>s.index('owner').getAll(owner))).map(({blob,...meta})=>meta)}
 export function loadRecording(owner,key){return transaction('readonly',s=>s.get(key)).then(r=>r?.owner===owner?r:null)}
 export async function deleteRecording(owner,key){if(!await loadRecording(owner,key))return;return transaction('readwrite',s=>s.delete(key))}
+export async function saveTranscript(owner,key,transcript){const item=await loadRecording(owner,key);if(!item)throw Error('Recording unavailable');item.transcript=String(transcript).slice(0,200000);return saveRecording(item)}
 export function downloadRecording(item){const url=URL.createObjectURL(item.blob),a=document.createElement('a');a.href=url;a.download='Iris-call-'+new Date(item.createdAt).toISOString().replace(/[:.]/g,'-')+'.'+(item.blob.type.includes('mp4')?'m4a':item.blob.type.includes('ogg')?'ogg':'webm');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 export function recordingAction(state){if(!state||['idle','stopped','declined'].includes(state.status))return 'request';if(state.status==='requested')return state.requester===state.side?'cancel':'approve';return 'stop'}
 export class LocalCallRecorder{
