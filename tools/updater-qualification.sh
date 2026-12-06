@@ -131,7 +131,7 @@ RETAP_OK=0
 INSTALL_TAPPED=0
 adb logcat -c || true
 adb shell am start -W -n $ACT
-wait_version "$LATEST_CODE" 420 || { echo "Phase A diagnostics (logcat, filtered):"; adb logcat -d 2>/dev/null | grep -iE "somniel|iris|updater|packageinstaller|androidruntime|fatal exception" | tail -80 || true; echo "Phase A diagnostics (recent package installer sessions):"; adb shell dumpsys package $PKG | grep -m1 versionCode || true; exit 1; }
+wait_version "$LATEST_CODE" 420 || { echo "Phase A diagnostics:"; adb logcat -d > /tmp/logcat.txt 2>/dev/null || true; echo "app process:"; adb shell pidof $PKG || echo "app process NOT running"; echo "--- crash lines:"; grep -m3 -A25 "FATAL EXCEPTION" /tmp/logcat.txt || true; echo "--- app lifecycle lines:"; grep "com.somniel.iris" /tmp/logcat.txt | grep -viE "uiautomator|Renamed" | head -60 || true; echo "--- installer lines:"; grep -iE "packageinstaller|INSTALL_FAILED|abandon" /tmp/logcat.txt | head -40 || true; exit 1; }
 echo "Phase A passed: automatic update on launch (system Install tap needed: $INSTALL_TAPPED)"
 sleep 5
 MARKER=$(adb shell "cat /sdcard/Android/data/$PKG/files/marker.txt" || true)
