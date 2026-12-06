@@ -35,7 +35,7 @@ try{
  assert.equal(await page.locator('.msg.out .bubble').count(),2);
  assert.equal(await page.locator('.msg.out .avatar').count(),1);
  await page.getByRole('button',{name:'Search conversation',exact:true}).click();
- await page.getByRole('searchbox',{name:'Search conversation history'}).fill('Hello from Iris');
+ const searchField=page.getByRole('searchbox',{name:'Search conversation history'});await searchField.fill('Hello from Iris');assert.equal(await searchField.evaluate(n=>document.activeElement===n),true);
  await page.locator('.search-current').getByText('Hello from Iris',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Search time range',exact:true}).click();
  assert.equal(await page.getByLabel('From date and time').getAttribute('step'),'1');
