@@ -16,3 +16,6 @@ export function playbackSpeed(queued,lead,rate){const target=lead/1000;return qu
 export function fadeEdges(samples,rate,previous=null){const length=Math.min(samples.length,Math.max(1,Math.round(rate*.004)));for(let i=0;i<length;i++){const mix=(i+1)/length;samples[i]=(previous??0)*(1-mix)+samples[i]*mix}return samples}
 export function usableFallbackBatch(frames,after,limit=5){if(!Array.isArray(frames))return [];const unique=new Map();for(const f of frames)if(Number.isSafeInteger(f?.seq)&&f.seq>after&&!unique.has(f.seq))unique.set(f.seq,f);return [...unique.values()].sort((a,b)=>a.seq-b.seq).slice(-limit)}
 export function handoffNeeded({state,age,loss=0,jitter=0}){return state==='failed'||state==='disconnected'||age>1800||loss>=15||jitter>=.09}
+
+// Defer nonessential background requests during a weak call, never user sends or realtime events.
+export function backgroundSyncDelay(active,weak,normal){return active&&weak?Math.max(normal,8000):normal}

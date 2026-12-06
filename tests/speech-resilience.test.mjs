@@ -1,7 +1,9 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {SpeechPlayout,playbackSpeed,fadeEdges,usableFallbackBatch,handoffNeeded} from '../web/speech-resilience.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {SpeechPlayout,playbackSpeed,fadeEdges,usableFallbackBatch,handoffNeeded,backgroundSyncDelay} from '../web/speech-resilience.mjs';
 test('adaptive playout expands under jitter and shrinks slowly without an unbounded backlog',()=>{const p=new SpeechPlayout();let now=0;for(let i=1;i<=8;i++){now+=i%2?50:170;p.observe(i,48000,now)}assert.ok(p.lead>25&&p.lead<=180);const peak=p.lead;for(let i=9;i<80;i++){now+=50;p.observe(i,48000,now)}assert.ok(p.lead<peak);assert.ok(p.budget(48000)<=.29)});
 test('codec rate transition resets stale timing estimate',()=>{const p=new SpeechPlayout();p.observe(1,48000,50);p.observe(2,48000,250);assert.equal(p.observe(3,12000,450),55);assert.equal(p.rate,12000)});
 test('duplicate and obsolete packets are excluded from bounded ordered batch',()=>assert.deepEqual(usableFallbackBatch([{seq:5},{seq:2},{seq:4},{seq:5},{seq:3}],2,2),[{seq:4},{seq:5}]));
 test('backlog correction is bounded and does not discard scheduled speech',()=>{assert.equal(playbackSpeed(.01,25,48000),1);assert.equal(playbackSpeed(.25,25,48000),1.035)});
 test('short edge crossfade prevents a hard discontinuity without modifying the whole frame',()=>{const x=new Float32Array(2400).fill(1);fadeEdges(x,48000,0);assert.ok(x[0]<.01);assert.equal(x[500],1)});
 test('healthy handoff does not restart an active call; failed or stale paths recover',()=>{assert.equal(handoffNeeded({state:'connected',age:100}),false);assert.equal(handoffNeeded({state:'connected',age:2000}),true);assert.equal(handoffNeeded({state:'failed',age:10}),true)});
+
+test('weak-call background traffic is paced without slowing normal chat polling',()=>{assert.equal(backgroundSyncDelay(true,true,1800),8000);assert.equal(backgroundSyncDelay(true,true,10000),10000);assert.equal(backgroundSyncDelay(false,true,1800),1800);assert.equal(backgroundSyncDelay(true,false,1800),1800)});
