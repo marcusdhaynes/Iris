@@ -17,6 +17,10 @@ try{
  await page.locator('.inbox .rows .row').first().click();
  await page.locator('.activity-card').getByText(/Missed ·/).first().waitFor();assert.equal(await page.locator('.chat-call-group').count(),1);assert.equal(await page.locator('.chat-call-group .avatar').count(),1);assert.equal(await page.locator('.chat-call-group .chat-call-card').count(),2);
  await page.getByRole('button',{name:'Contact information',exact:true}).click();
+ const auto=page.getByRole('checkbox',{name:'Auto answer',exact:true});
+ assert.equal(await auto.isChecked(),false);await auto.check();
+ assert.equal(await page.evaluate(()=>localStorage.getItem('iris.autoAnswer.v1:00000000-0000-4000-8000-000000000001:00000000-0000-4000-8000-000000000002')),'1');
+ await auto.uncheck();assert.equal(await auto.isChecked(),false);
  await page.getByRole('textbox',{name:'Nickname',exact:true}).fill('My friend');
  await page.getByRole('textbox',{name:'Notes',exact:true}).fill('Private note');
  await page.getByRole('dialog').getByRole('button',{name:'Save contact',exact:true}).click();
