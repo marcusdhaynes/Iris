@@ -106,13 +106,14 @@ PYEOF
   echo "TOP: $top"
 }
 wait_version() {
-  want=$1; limit=$2; n=0
+  want=$1; limit=$2; n=0; k=0
   while [ $n -lt $limit ]; do
     cur=$(ver || true)
     echo "version poll: current=$cur want=$want"
     if [ "$cur" = "$want" ]; then return 0; fi
     if [ "${ALLOW_SYSTEM_TAP:-0}" = 1 ]; then maybe_tap_install || true; fi
-    panel_status || true
+    if [ $((k % 3)) -eq 0 ]; then panel_status || true; fi
+    k=$((k+1))
     sleep 15; n=$((n+15))
   done
   echo "Timed out waiting for version $want"; return 1
