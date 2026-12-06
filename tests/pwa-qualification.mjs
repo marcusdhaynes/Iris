@@ -34,7 +34,7 @@ page.on('pageerror', error => errors.push(error.message));
 const mime = {html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',svg:'image/svg+xml',webmanifest:'application/manifest+json'};
 async function navigation() {
   const nav = page.locator('nav');
-  for (const label of ['Connect','Social','You','Connect']) {
+  for (const label of ['Connect','Social','Connect']) {
     await nav.getByRole('button',{name:label,exact:true}).click();
     const active=nav.locator('[aria-current=page]');
     assert.equal(await active.count(),1,'Exactly one active module');
@@ -126,9 +126,13 @@ try {
     },priorCache);
     assert.equal(oldContent,'synthetic stale content','Prior cache must actually contain the synthetic old response');
     await navigation();
-    await page.locator('nav').getByRole('button',{name:'You',exact:true}).click();
-    await page.locator('.inbox').getByRole('button',{name:/Protection/}).click();
-    await page.getByRole('checkbox',{name:/Social/}).uncheck();
+    await page.getByRole('button',{name:'Your profile',exact:true}).click();
+    const account=page.getByRole('dialog',{name:'Somniel account'});
+    await account.getByRole('button',{name:'Settings',exact:true}).click();
+    await account.getByRole('button',{name:'Protection',exact:true}).click();
+    await account.getByRole('checkbox',{name:/Social/}).uncheck();
+    await page.keyboard.press('Escape');
+    await account.waitFor({state:'hidden'});
     const before=await page.evaluate(async unrelated=>{
       await (await caches.open(unrelated)).put(new URL('sentinel',location.href),new Response('preserve'));
       return {identity:localStorage.getItem('iris-identities-v1'),protection:localStorage.getItem('iris.protection.preferences.v1')};

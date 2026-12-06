@@ -4,12 +4,13 @@ const browser=await chromium.launch({headless:true,channel:'chrome'});
 try{
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  await page.addInitScript(()=>{window.nativeMessages=[];window.IrisNativeUpdate={postMessage:s=>window.nativeMessages.push(s)}});
- await page.route('**/account-overlay.mjs?*',r=>r.fulfill({contentType:'application/javascript',body:''}));
  await page.goto('http://127.0.0.1:8000/web/');
  await page.waitForFunction(()=>window.nativeMessages.includes('ready'));
  await page.evaluate(()=>window.__irisVoiceBusy=()=>false);
- await page.locator('nav').getByRole('button',{name:'You',exact:true}).click();
- await page.getByText('Updates',{exact:true}).click();
+ await page.getByRole('button',{name:'Your profile',exact:true}).click();
+ const account=page.getByRole('dialog',{name:'Somniel account'});
+ await account.getByRole('button',{name:'Settings',exact:true}).click();
+ await account.getByRole('button',{name:'Updates',exact:true}).click();
  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('iris-native-update-status',{detail:{version:'1.0.42',status:'Ready',permission:true,confirmation:false}})));
  await page.getByText('Iris 1.0.42',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Update Now',exact:true}).click();
