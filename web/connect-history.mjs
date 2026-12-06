@@ -15,4 +15,4 @@ export function timeline(data,peer){
 }
 export function peerName(p){return p.nickname?.trim()||('@'+p.username)}
 export function unreadCount(p,events){return events.filter(e=>e.direction==='incoming'&&(e.kind==='message'?(!e.read_at&&!e.protected):e.state!=='ringing'&&Date.parse(e.ended_at||e.created_at)>Date.parse(p.read_at||'1970-01-01'))).length}
-export function preview(e){return !e?'Start a conversation':e.kind==='message'?(e.direction==='outgoing'?'You: ':'')+(e.body||'Protected message'):callStatus(e)+' · '+(e.direction==='incoming'?'Incoming':'Outgoing')+' call'}
+export function preview(e){return !e?'Start a conversation':e.kind==='message'?(e.direction==='outgoing'?'You: ':'')+(e.protected?'Protected message':e.body||'Message'):callStatus(e)+' · '+(e.direction==='incoming'?'Incoming':'Outgoing')+' call'}
