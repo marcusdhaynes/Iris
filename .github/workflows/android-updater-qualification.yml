@@ -2,30 +2,73 @@ name: Iris Android updater qualification
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ['Iris CI and Pages']
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
   updater-qualification:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - name: Check matching signed release
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXPECTED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.target_commitish')
+          if [[ "$EVENT" == workflow_run && "$latest" != "$EXPECTED_SHA" ]]; then
+            echo 'No newly published signed APK for this completed run; skipping updater qualification.'
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          fi
       - name: Enable KVM for the emulator
+        if: steps.release.outputs.ready == 'true'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Resolve latest and previous signed releases
+        if: steps.release.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          gh release list --repo "$GITHUB_REPOSITORY" --limit 5 --json tagName --jq '.[].tagName' > tags.txt
-          cat tags.txt
-          LATEST_TAG=$(sed -n '1p' tags.txt)
-          PREV_TAG=$(sed -n '2p' tags.txt)
+          LATEST_TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          [[ "$LATEST_TAG" =~ ^iris-android-[0-9]+$ ]]
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 30 --json tagName,isDraft,isPrerelease --jq '.[] | select(.isDraft == false and .isPrerelease == false) | .tagName' | grep -E '^iris-android-[0-9]+
+          test -n "$LATEST_TAG" && test -n "$PREV_TAG" && test "$LATEST_TAG" != "$PREV_TAG"
+          echo "LATEST_TAG=$LATEST_TAG" >> "$GITHUB_ENV"
+          echo "PREV_TAG=$PREV_TAG" >> "$GITHUB_ENV"
+          echo "LATEST_CODE=${LATEST_TAG#iris-android-}" >> "$GITHUB_ENV"
+          echo "PREV_CODE=${PREV_TAG#iris-android-}" >> "$GITHUB_ENV"
+          gh release download "$LATEST_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'iris-update.json' --dir rel
+          gh release download "$PREV_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'Iris.apk' --dir rel
+          mv rel/Iris.apk rel/previous.apk
+          ls -l rel
+      - name: Run updater and auth-handoff qualification on the emulator
+        if: steps.release.outputs.ready == 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          script: sh tools/updater-qualification.sh
+ | sort -t- -k3,3nr > tags.txt
+          PREV_TAG=$(awk -F- -v latest="${LATEST_TAG#iris-android-}" '$3+0<latest+0 {print;exit}' tags.txt)
           test -n "$LATEST_TAG" && test -n "$PREV_TAG" && test "$LATEST_TAG" != "$PREV_TAG"
           echo "LATEST_TAG=$LATEST_TAG" >> "$GITHUB_ENV"
           echo "PREV_TAG=$PREV_TAG" >> "$GITHUB_ENV"

@@ -27,7 +27,8 @@ final class Updater {
  static volatile Intent confirmation;
  static volatile boolean manualRequested;
  static volatile long lastAutomatic;
- static boolean callBusy(){MainActivity a=MainActivity.current;return ActiveCallService.running||(a!=null&&a.callRequested);}
+ static void checkIdle(Context c){lastAutomatic=0;checkAsync(c,false);}
+ static boolean callBusy(){MainActivity a=MainActivity.current;return ActiveCallService.running||RingService.ringing||(a!=null&&a.callRequested);}
  static android.content.SharedPreferences prefs(Context c){return c.getSharedPreferences("iris_updater",0);}
  static void clearSession(Context c){prefs(c).edit().remove("session").remove("sessionTime").remove("sessionVersion").apply();}
  static void abandon(Context c,int id){if(id>=0)try{c.getPackageManager().getPackageInstaller().abandonSession(id);}catch(Exception ignored){}}
@@ -39,8 +40,7 @@ final class Updater {
    android.content.SharedPreferences prefs=prefs(c);
    if(callBusy()){report("Updates paused during your call");return;}
    int previous=prefs.getInt("session",-1),sessionVersion=prefs.getInt("sessionVersion",0);
-   if(confirmation!=null){
-    if(!manual){report("Android requires confirmation · Update Now");return;}
+   if(confirmation!=null&&manual){
     MainActivity a=MainActivity.current;
     if(a==null||!a.foreground||!a.reserveInstall()){report("Update ready · waiting for idle");return;}
     if(callBusy()){a.releaseInstall();return;}
@@ -50,8 +50,8 @@ final class Updater {
     PackageInstaller.SessionInfo info=c.getPackageManager().getPackageInstaller().getSessionInfo(previous);
     boolean needsAction=prefs.getInt("approvalVersion",0)==sessionVersion&&sessionVersion>BuildConfig.VERSION_CODE;
     if(info!=null&&!needsAction&&System.currentTimeMillis()-prefs.getLong("sessionTime",0)<600000){report("Installing verified update…");return;}
-    if(info!=null&&needsAction&&!manual){report("Android requires confirmation · Update Now");return;}
-    abandon(c,previous);clearSession(c);
+    if(info==null||!needsAction||manual){confirmation=null;clearSession(c);abandon(c,previous);previous=-1;}
+    // If approval is pending, keep its session intact while checking for a newer release.
    }
    if(!manual&&System.currentTimeMillis()-lastAutomatic<10000)return;
    lastAutomatic=System.currentTimeMillis();
@@ -62,6 +62,7 @@ final class Updater {
    if(version<=BuildConfig.VERSION_CODE){report("You're up to date");return;}
    if(!c.getPackageManager().canRequestPackageInstalls()){report("One-time Android install permission required");return;}
    if(!manual&&prefs.getInt("approvalVersion",0)==version){report("Android requires confirmation · Update Now");return;}
+   if(previous>=0){confirmation=null;clearSession(c);abandon(c,previous);}
    if(!manual&&prefs.getInt("retryVersion",0)==version&&System.currentTimeMillis()<prefs.getLong("retryAfter",0)){report("Update retry scheduled");return;}
    File apk=new File(c.getCacheDir(),"iris-update-"+version+".apk");
    if(!apk.exists()||apk.length()!=size||!hash.equals(digest(apk))){report("Downloading update…");download(BASE+"download/"+tag+"/Iris.apk",apk,size,hash);}

@@ -64,7 +64,7 @@ public final class MainActivity extends Activity {
     else if("check".equals(cmd)){
      if(!getPackageManager().canRequestPackageInstalls()){openInstallPermission();return;}
      Updater.checkAsync(this,true);
-    }else if("idle".equals(cmd))Updater.checkAsync(this,false);else if("status".equals(cmd))publish();
+    }else if("idle".equals(cmd))Updater.checkIdle(this);else if("status".equals(cmd))publish();
    });
    WebViewCompat.addWebMessageListener(web,"IrisNativeMicrophone",Collections.singleton(ORIGIN),(v,message,origin,isMainFrame,reply)->{
     if(!isMainFrame||!trustedOrigin(origin)||!trusted(Uri.parse(v.getUrl()==null?"":v.getUrl())))return;

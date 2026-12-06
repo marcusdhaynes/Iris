@@ -21,6 +21,7 @@ public final class RingService extends Service {
  static final String ENDPOINT="https://tbrqqjrzknhdnwcpkqro.supabase.co/rest/v1/rpc/iris_background_ring";
  static final String KEY="sb_publishable_BlALANbrrBPf_0IHiuL7HQ_55P6XiTS";
  final ScheduledExecutorService worker=Executors.newSingleThreadScheduledExecutor();
+ static volatile boolean ringing=false;
  volatile boolean active; volatile String shown="";
  static String token(Context c){return c.getSharedPreferences(PREF,0).getString(TOKEN,"");}
  static void start(Context c){if(token(c).isEmpty())return;try{c.startForegroundService(new Intent(c,RingService.class));}catch(Exception ignored){}}
@@ -40,7 +41,7 @@ public final class RingService extends Service {
  }
  PendingIntent openIntent(String action,String id,int code){Intent i=new Intent(this,MainActivity.class).setAction(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);if(id!=null)i.putExtra(CALL_ID,id);return PendingIntent.getActivity(this,code,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
  PendingIntent declineIntent(String id){Intent i=new Intent(this,RingService.class).setAction(DECLINE).putExtra(CALL_ID,id);return PendingIntent.getService(this,12,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
- void hide(){shown="";getSystemService(NotificationManager.class).cancel(CALL_NOTIFICATION_ID);}
+ void hide(){ringing=false;shown="";getSystemService(NotificationManager.class).cancel(CALL_NOTIFICATION_ID);}
  void poll(String decline){
   if(!active)return;String secret=token(this);if(secret.isEmpty()){stopSelf();return;}
   MainActivity ui=MainActivity.current;
@@ -66,7 +67,7 @@ public final class RingService extends Service {
    Person person=new Person.Builder().setName(peer.isEmpty()?"Iris caller":peer).setImportant(true).build();
    Notification.Builder nb=new Notification.Builder(this,CALL_CHANNEL).setSmallIcon(R.drawable.iris_icon).setContentTitle("Incoming Iris call").setContentText(peer).setCategory(Notification.CATEGORY_CALL).setVisibility(Notification.VISIBILITY_PRIVATE).setOngoing(true).setTimeoutAfter(Math.min(remaining,75000)).setContentIntent(openIntent(OPEN,id,13)).setStyle(Notification.CallStyle.forIncomingCall(person,declineIntent(id),openIntent(ANSWER,id,14)));
    Notification notice=nb.build();notice.flags|=Notification.FLAG_INSISTENT;
-   getSystemService(NotificationManager.class).notify(CALL_NOTIFICATION_ID,notice);shown=id;
+   getSystemService(NotificationManager.class).notify(CALL_NOTIFICATION_ID,notice);shown=id;ringing=true;
   }catch(Exception ignored){}finally{if(conn!=null)conn.disconnect();}
  }
  @Override public void onDestroy(){active=false;worker.shutdownNow();hide();super.onDestroy();}
