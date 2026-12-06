@@ -29,7 +29,8 @@ public final class ActiveCallService extends Service {
   if(a==null||!a.callRequested||!a.microphoneGranted()){stopSelf();return START_NOT_STICKY;}
   PendingIntent open=PendingIntent.getActivity(this,8310,new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
   PendingIntent end=PendingIntent.getService(this,8311,new Intent(this,ActiveCallService.class).setAction(END),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
-  Notification n=new Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.iris_icon).setContentTitle("Iris call in progress").setContentText("Tap to return to your call").setCategory(Notification.CATEGORY_CALL).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).addAction(new Notification.Action.Builder(null,"End call",end).build()).build();
+  PendingIntent bubbles=PendingIntent.getActivity(this,8312,new Intent(this,MainActivity.class).setAction("com.somniel.iris.SHOW_BUBBLES").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+  Notification n=new Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.iris_icon).setContentTitle("Iris call in progress").setContentText("Tap to return to your call").setCategory(Notification.CATEGORY_CALL).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).addAction(new Notification.Action.Builder(null,"Bubbles",bubbles).build()).addAction(new Notification.Action.Builder(null,"End call",end).build()).build();
   try{startForeground(ID,n,ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE|ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
    if(lock==null){lock=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"Iris:ActiveCall");lock.setReferenceCounted(false);}
    if(!lock.isHeld())lock.acquire(6*60*60*1000L);running=true;watchNetwork();
