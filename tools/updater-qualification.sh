@@ -1,5 +1,6 @@
 #!/bin/sh
 # Iris built-in updater qualification (runs inside android-emulator-runner).
+# Phases: B = single-click via Update Now; A = automatic on launch. The harness answers Android's own Update prompt when it appears.
 # Expects env: PREV_CODE, LATEST_CODE, and rel/previous.apk in the workspace.
 # adb is used ONLY to install the old release as the starting point and to
 # reset between phases; every update itself is performed by the app.
@@ -66,7 +67,6 @@ maybe_tap_install() {
   case "$top" in *packageinstaller*|*PackageInstaller*) ;; *) return 0;; esac
   if dump_ui; then
     coords=$(find_text "Install" || true)
-    if [ -z "$coords" ]; then coords=$(find_text "Update" || true); fi
     if [ -n "$coords" ]; then
       # shellcheck disable=SC2086
       set -- $coords
