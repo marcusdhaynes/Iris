@@ -78,7 +78,7 @@ try{
    await page.getByRole('button',{name:'Close search',exact:true}).click();
  }
  await page.setViewportSize({width:390,height:844});
- await page.getByRole('button',{name:'Insert emoji',exact:true}).click();await page.getByLabel('Search emojis').fill('grinning face');await page.getByRole('button',{name:'grinning face',exact:true}).click();assert.ok((await page.getByRole('textbox',{name:'Message My friend'}).inputValue()).includes('😀'));
+ await page.getByRole('button',{name:'Insert emoji',exact:true}).click();await page.getByLabel('Search emojis').fill('grinning face');await page.getByRole('button',{name:'grinning face',exact:true}).click();assert.ok((await page.getByRole('textbox',{name:'Message My friend'}).inputValue()).includes('😀'));assert.deepEqual(await page.locator('.attachment-sector').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),['Choose recording','Choose video','Choose photo']);
  assert.ok(await page.locator('.detail').isVisible());
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('iris-device-state',{detail:{signedIn:false,localId:'',devices:[],messages:[]}})));
