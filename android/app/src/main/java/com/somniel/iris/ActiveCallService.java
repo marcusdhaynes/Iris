@@ -3,7 +3,9 @@ import android.app.*;
 import android.content.*;
 import android.content.pm.ServiceInfo;
 import android.os.*;
-import android.webkit.WebView;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 
 // Only a user-initiated/answered call can activate microphone foreground privileges.
 public final class ActiveCallService extends Service {
@@ -11,6 +13,8 @@ public final class ActiveCallService extends Service {
  static final int ID=8303;
  static volatile boolean running=false;
  PowerManager.WakeLock lock;
+ ConnectivityManager connectivity; ConnectivityManager.NetworkCallback networkCallback;
+ void watchNetwork(){if(networkCallback!=null)return;connectivity=getSystemService(ConnectivityManager.class);if(connectivity==null)return;networkCallback=new ConnectivityManager.NetworkCallback(){@Override public void onAvailable(Network n){MainActivity a=MainActivity.current;if(a!=null)a.networkChanged();}@Override public void onLost(Network n){MainActivity a=MainActivity.current;if(a!=null)a.networkChanged();}};try{connectivity.registerDefaultNetworkCallback(networkCallback);}catch(RuntimeException e){networkCallback=null;}}
  static void start(MainActivity activity){
   if(activity==null||!activity.foreground||!activity.microphoneGranted())return;
   try{activity.startForegroundService(new Intent(activity,ActiveCallService.class));}catch(RuntimeException ignored){}
@@ -28,10 +32,10 @@ public final class ActiveCallService extends Service {
   Notification n=new Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.iris_icon).setContentTitle("Iris call in progress").setContentText("Tap to return to your call").setCategory(Notification.CATEGORY_CALL).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).addAction(new Notification.Action.Builder(null,"End call",end).build()).build();
   try{startForeground(ID,n,ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE|ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
    if(lock==null){lock=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"Iris:ActiveCall");lock.setReferenceCounted(false);}
-   if(!lock.isHeld())lock.acquire(6*60*60*1000L);running=true;
+   if(!lock.isHeld())lock.acquire(6*60*60*1000L);running=true;watchNetwork();
   }catch(RuntimeException e){stopSelf();}
   return START_NOT_STICKY;
  }
- @Override public void onDestroy(){running=false;if(lock!=null&&lock.isHeld())lock.release();super.onDestroy();}
+ @Override public void onDestroy(){running=false;if(connectivity!=null&&networkCallback!=null)try{connectivity.unregisterNetworkCallback(networkCallback);}catch(RuntimeException ignored){}networkCallback=null;if(lock!=null&&lock.isHeld())lock.release();super.onDestroy();}
  @Override public IBinder onBind(Intent i){return null;}
 }

@@ -2,6 +2,7 @@ package com.somniel.iris;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -47,7 +48,7 @@ public final class MainActivity extends Activity {
   web.setWebChromeClient(new WebChromeClient(){
    @Override public void onPermissionRequest(PermissionRequest r){runOnUiThread(()->{
     if(!trusted(Uri.parse(web.getUrl()==null?"":web.getUrl()))||!trustedOrigin(r.getOrigin())||!java.util.Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)){r.deny();return;}
-    if(microphoneGranted()){if(callRequested)ActiveCallService.start(this);r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});publishMicrophone();return;}
+    if(microphoneGranted()){if(callRequested)ActiveCallService.start(MainActivity.this);r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});publishMicrophone();return;}
     if(micPrompt||mic!=null){r.deny();return;}
     if("blocked".equals(microphoneState())){r.deny();publishMicrophone();return;}
     mic=r;micPrompt=true;
@@ -101,6 +102,7 @@ public final class MainActivity extends Activity {
  @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==MIC_REQUEST){micPrompt=false;finishMicrophone(microphoneGranted());}}
  @Override protected void onResume(){super.onResume();foreground=true;handler.removeCallbacks(timer);handler.post(timer);if(Updater.confirmation!=null)launchConfirmation();publish();deliverAuthReturn();publishMicrophone();deliverCallAction();RingService.start(this);if(callRequested)ActiveCallService.start(this);if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('iris-native-resume-call'))",null);}
  @Override protected void onPause(){foreground=false;handler.removeCallbacks(timer);super.onPause();}
+ void networkChanged(){handler.post(()->{if(callRequested&&web!=null&&current==this)web.evaluateJavascript("window.dispatchEvent(new Event('iris-native-network-changed'))",null);});}
  void endFromNotification(){handler.post(()->{callRequested=false;if(web!=null&&current==this)web.evaluateJavascript("window.dispatchEvent(new Event('iris-native-end-call'))",null);});}
  @Override protected void onDestroy(){callRequested=false;ActiveCallService.stop(this);foreground=false;handler.removeCallbacks(timer);finishMicrophone(false);if(current==this)current=null;web.destroy();super.onDestroy();}
  void openInstallPermission(){try{startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));}catch(Exception e){Updater.status="Android requires install permission";publish();}}

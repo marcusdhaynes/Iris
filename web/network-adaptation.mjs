@@ -32,9 +32,9 @@ export class LiveClock {
 const budgets=new WeakMap();
 export async function adaptSender(pc,reports){let state=budgets.get(pc);if(!state){state={budget:new VoiceBudget(),busy:false,applied:96000,pair:''};budgets.set(pc,state)}if(state.busy)return state.applied;
  let pair,remote;for(const r of reports.values()){if(r.type==='transport'&&r.selectedCandidatePairId)pair=reports.get(r.selectedCandidatePairId);if(r.type==='remote-inbound-rtp'&&(r.kind==='audio'||r.mediaType==='audio'))remote=r}
- if(!pair)return state.applied;if(state.pair!==pair.id){state.pair=pair.id;state.budget.floor=Infinity;state.applied=null}
+ if(!pair)return state.applied;if(state.pair!==pair.id){state.pair=pair.id;state.budget.floor=Infinity;state.budget.good=0;state.applied=null}
  const target=state.budget.update({rtt:pair.currentRoundTripTime,loss:remote?.fractionLost,available:pair.availableOutgoingBitrate});if(target===state.applied)return state.applied;
- state.busy=true;try{for(const sender of pc.getSenders()){if(sender.track?.kind!=='audio')continue;const p=sender.getParameters();if(!p.encodings?.length)continue;for(const e of p.encodings)e.maxBitrate=target;await sender.setParameters(p);state.applied=target}}catch{}finally{state.busy=false}return state.applied;
+ state.busy=true;try{for(const sender of pc.getSenders()){if(sender.track?.kind!=='audio')continue;const p=sender.getParameters();if(!p.encodings?.length)continue;for(const e of p.encodings){e.maxBitrate=target;e.priority='high';if('networkPriority'in e)e.networkPriority='high'}await sender.setParameters(p);state.applied=target}}catch{}finally{state.busy=false}return state.applied;
 }
 
 // Fast PCM fallback is expensive. Use the existing wire-compatible 12 kHz profile when
