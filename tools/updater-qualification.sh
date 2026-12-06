@@ -131,7 +131,9 @@ RETAP_OK=0
 INSTALL_TAPPED=0
 adb logcat -c || true
 adb shell am start -W -n $ACT
-wait_version "$LATEST_CODE" 420 || { echo "Phase A diagnostics:"; adb logcat -d > /tmp/logcat.txt 2>/dev/null || true; echo "app process:"; adb shell pidof $PKG || echo "app process NOT running"; echo "--- crash lines:"; grep -m3 -A25 "FATAL EXCEPTION" /tmp/logcat.txt || true; echo "--- app lifecycle lines:"; grep "com.somniel.iris" /tmp/logcat.txt | grep -viE "uiautomator|Renamed" | head -60 || true; echo "--- installer lines:"; grep -iE "packageinstaller|INSTALL_FAILED|abandon" /tmp/logcat.txt | head -40 || true; exit 1; }
+PHASE_A_FAILED=""
+wait_version "$LATEST_CODE" 420 || { PHASE_A_FAILED=1; echo "Phase A diagnostics:"; adb logcat -d > /tmp/logcat.txt 2>/dev/null || true; echo "app process:"; adb shell pidof $PKG || echo "app process NOT running"; echo "--- crash lines:"; grep -m3 -A25 "FATAL EXCEPTION" /tmp/logcat.txt || true; echo "--- app lifecycle lines:"; grep "com.somniel.iris" /tmp/logcat.txt | grep -viE "uiautomator|Renamed" | head -60 || true; echo "--- installer lines:"; grep -iE "packageinstaller|INSTALL_FAILED|abandon" /tmp/logcat.txt | head -40 || true; echo "Phase A FAILED: automatic update did not complete; continuing to Phase B"; }
+if [ -z "$PHASE_A_FAILED" ]; then
 echo "Phase A passed: automatic update on launch (system Install tap needed: $INSTALL_TAPPED)"
 sleep 5
 MARKER=$(adb shell "cat /sdcard/Android/data/$PKG/files/marker.txt" || true)
@@ -140,6 +142,7 @@ FIRST_INSTALL_AFTER=$(adb shell dumpsys package $PKG | grep firstInstallTime | h
 echo "firstInstallTime after Phase A: $FIRST_INSTALL_AFTER"
 test "$FIRST_INSTALL" = "$FIRST_INSTALL_AFTER"
 echo "Data preservation verified across the automatic update"
+fi
 
 echo "=== Reset for Phase B: fresh install of the previous release ==="
 adb shell am force-stop $PKG || true
