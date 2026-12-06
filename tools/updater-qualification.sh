@@ -66,6 +66,7 @@ maybe_tap_install() {
   case "$top" in *packageinstaller*|*PackageInstaller*) ;; *) return 0;; esac
   if dump_ui; then
     coords=$(find_text "Install" || true)
+    if [ -z "$coords" ]; then coords=$(find_text "Update" || true); fi
     if [ -n "$coords" ]; then
       # shellcheck disable=SC2086
       set -- $coords
