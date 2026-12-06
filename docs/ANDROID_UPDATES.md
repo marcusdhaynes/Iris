@@ -37,3 +37,5 @@ Qualification runs the same signed-release test on Android 14 AOSP and Android 1
 ## Installer stream lifecycle (December 6, 2026)
 
 The Android 14 and 16 runs from 182 to 184 repeatedly reached commit and then hit an immediate app-side IOException. The updater was closing the same Android FileBridge stream twice: first explicitly, then implicitly after commit, and its error handler abandoned the live session. APK staging now closes all file resources exactly once before commit. Post-commit cleanup cannot abandon an accepted session. The first upgrade that demonstrates the fix must start from an APK with this change, then install a later signed release without touching an installer screen.
+
+Build 185 is the first signed source APK with the fix. The post-publication emulator run against 185 began on 184, so it tested the older updater and did not verify the repair. The next signed release provides the target for the 185-to-successor Android 14 and 16 test. Require both jobs to record the new installed version, unchanged first-install identity, preserved data, and no interaction with the Android installer.
