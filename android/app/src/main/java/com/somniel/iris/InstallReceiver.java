@@ -7,7 +7,7 @@ public final class InstallReceiver extends BroadcastReceiver {
   MainActivity a=MainActivity.current;
   if(result==PackageInstaller.STATUS_PENDING_USER_ACTION){
    Updater.confirmation=i.getParcelableExtra(Intent.EXTRA_INTENT);
-   if(a!=null){a.releaseInstall();if(i.getBooleanExtra("manual",false)&&a.foreground)a.launchConfirmation();}
+   if(a!=null){a.releaseInstall();if(a.foreground)a.launchConfirmation();}
    Updater.report("Android requires confirmation to finish this update");return;
   }
   c.getSharedPreferences("iris_updater",0).edit().remove("session").apply();

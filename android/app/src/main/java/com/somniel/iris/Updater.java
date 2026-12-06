@@ -32,7 +32,7 @@ final class Updater {
  static void check(Context c,boolean manual){
   if(!busy.compareAndSet(false,true))return;
   try{
-   if(confirmation!=null){report("Android requires confirmation to finish this update");return;}
+   if(confirmation!=null){report("Android requires confirmation to finish this update");MainActivity a=MainActivity.current;if(a!=null&&a.foreground)a.launchConfirmation();return;}
    android.content.SharedPreferences prefs=c.getSharedPreferences("iris_updater",0);
    int previous=prefs.getInt("session",-1);
    if(previous>=0){PackageInstaller.SessionInfo info=c.getPackageManager().getPackageInstaller().getSessionInfo(previous);if(info!=null&&System.currentTimeMillis()-prefs.getLong("sessionTime",0)<600000){report("Installing verified update…");return;}if(info!=null)try{c.getPackageManager().getPackageInstaller().abandonSession(previous);}catch(Exception ignored){}prefs.edit().remove("session").apply();}
