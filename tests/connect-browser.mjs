@@ -10,12 +10,12 @@ try{
  assert.equal(await page.locator('.inbox .rows .row').count(),0);
  await page.evaluate(()=>{
  const p={id:'00000000-0000-4000-8000-000000000002',username:'actual_caller',number:'+02000000001',friend:'none',saved:true};
- const data={peers:[p],calls:[{id:'c1',peer:p.id,direction:'incoming',state:'ended',created_at:'2026-12-05T01:00:00Z',ended_at:'2026-12-05T01:00:20Z'}],messages:[]};
+ const data={peers:[p],calls:[{id:'c1',peer:p.id,direction:'incoming',state:'ended',created_at:'2026-12-05T01:00:00Z',ended_at:'2026-12-05T01:00:20Z'},{id:'c2',peer:p.id,direction:'incoming',state:'ended',created_at:'2026-12-05T01:01:00Z',ended_at:'2026-12-05T01:01:20Z'}],messages:[]};
  window.addEventListener('iris-connect-rpc',e=>{e.preventDefault();e.stopImmediatePropagation();const d=e.detail;if(d.action==='sync')d.complete(null,structuredClone(data));else{if(d.action==='send')data.messages.push({id:d.opts.p_id,peer:p.id,direction:'outgoing',body:d.opts.p_body,created_at:new Date().toISOString()});if(d.action==='save')Object.assign(p,d.opts.p_data,{saved:true});if(d.action==='friend')p.friend='outgoing';if(d.action==='read')p.read_at=new Date().toISOString();d.complete(null,{ok:true})}},true);
  window.dispatchEvent(new CustomEvent('iris-device-state',{detail:{signedIn:true,userId:'00000000-0000-4000-8000-000000000001',localId:'test',devices:[],messages:[]}}));
  });
  await page.locator('.inbox .rows .row').first().click();
- await page.locator('.activity-card').getByText(/Missed ·/).waitFor();
+ await page.locator('.activity-card').getByText(/Missed ·/).first().waitFor();assert.equal(await page.locator('.chat-call-group').count(),1);assert.equal(await page.locator('.chat-call-group .avatar').count(),1);assert.equal(await page.locator('.chat-call-group .chat-call-card').count(),2);
  await page.getByRole('button',{name:'Contact information',exact:true}).click();
  await page.getByRole('textbox',{name:'Nickname',exact:true}).fill('My friend');
  await page.getByRole('textbox',{name:'Notes',exact:true}).fill('Private note');
@@ -27,7 +27,7 @@ try{
  await page.getByRole('button',{name:'Send message',exact:true}).click();
  await page.locator('.msg.out').getByText('Hello from Iris',{exact:true}).waitFor();
  await page.locator('.chat-filter-row').getByRole('button',{name:'Texts',exact:true}).click();
- assert.equal(await page.locator('.msg').count(),0);
+ assert.equal(await page.locator('.msg .bubble').count(),0);
  await page.locator('.chat-filter-row').getByRole('button',{name:'Texts',exact:true}).click();
  await page.getByRole('textbox',{name:'Message My friend',exact:true}).fill('Second message');
  await page.getByRole('button',{name:'Send message',exact:true}).click();
@@ -68,6 +68,17 @@ try{
  await page.locator('.iris-mute-bubble').waitFor();
  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('iris-bubble-state',{detail:{active:false,muted:false}})));
  await page.setViewportSize({width:390,height:844});
+ for(const width of [320,390,1280]){
+   await page.setViewportSize({width,height:844});const stream=page.locator('.chat-stream'),row=page.locator('.chat-controls');
+   const before=await stream.boundingBox(),rowBefore=await row.boundingBox();await page.getByRole('button',{name:'Search conversation',exact:true}).click();await page.waitForTimeout(260);
+   const after=await stream.boundingBox(),rowAfter=await row.boundingBox();assert.equal(after.y,before.y);assert.equal(rowAfter.height,rowBefore.height);
+   const sizes=await page.locator('.chat-filter-row button,.chat-compose-row>.primary,.chat-compose-row>.icon-btn,.chat-attachment-square').evaluateAll(ns=>ns.map(n=>[n.offsetWidth,n.offsetHeight]));assert.ok(sizes.every(([w,h])=>w===h));
+   assert.equal(await page.locator('.chat-compose-row .account-message-input').evaluate(n=>n.offsetHeight),await page.locator('.chat-search').evaluate(n=>n.offsetHeight));
+   assert.equal(await page.locator('.chat-call-card').first().evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
+   await page.getByRole('button',{name:'Close search',exact:true}).click();
+ }
+ await page.setViewportSize({width:390,height:844});
+ await page.getByRole('button',{name:'Insert emoji',exact:true}).click();await page.getByLabel('Search emojis').fill('grinning face');await page.getByRole('button',{name:'grinning face',exact:true}).click();assert.ok((await page.getByRole('textbox',{name:'Message My friend'}).inputValue()).includes('😀'));
  assert.ok(await page.locator('.detail').isVisible());
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('iris-device-state',{detail:{signedIn:false,localId:'',devices:[],messages:[]}})));
