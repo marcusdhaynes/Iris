@@ -23,7 +23,14 @@ public final class MainActivity extends Activity {
  static final String ORIGIN="https://marcusdhaynes.github.io", URL=ORIGIN+"/Iris/index.html";
  final Handler handler=new Handler(Looper.getMainLooper());
  WebView web; volatile boolean ready=false; volatile boolean foreground=false;
- PermissionRequest mic; boolean authReady=false;
+ PermissionRequest mic; boolean authReady=false, micPrompt=false;
+ static final int MIC_REQUEST=7;
+ static boolean trustedOrigin(Uri u){return u!=null&&"https".equals(u.getScheme())&&"marcusdhaynes.github.io".equals(u.getHost())&&(u.getPort()==-1||u.getPort()==443)&&u.getUserInfo()==null&&(u.getPath()==null||u.getPath().isEmpty()||"/".equals(u.getPath()));}
+ boolean microphoneGranted(){return checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED;}
+ String microphoneState(){if(microphoneGranted())return "granted";return getPreferences(0).getBoolean("micAsked",false)&&!shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)?"blocked":"prompt";}
+ void publishMicrophone(){handler.post(()->{if(web!=null&&current==this&&trusted(Uri.parse(web.getUrl()==null?"":web.getUrl())))web.evaluateJavascript("window.dispatchEvent(new CustomEvent('iris-microphone-state',{detail:{state:"+JSONObject.quote(microphoneState())+"}}))",null);});}
+ void finishMicrophone(boolean allowed){PermissionRequest r=mic;mic=null;if(r!=null){try{if(allowed&&trustedOrigin(r.getOrigin())&&trusted(Uri.parse(web.getUrl()==null?"":web.getUrl())))r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else r.deny();}catch(Exception ignored){}}publishMicrophone();}
+ void openMicrophoneSettings(){try{startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));}catch(Exception ignored){publishMicrophone();}}
  final Runnable timer=new Runnable(){public void run(){if(foreground){Updater.checkAsync(MainActivity.this,false);handler.postDelayed(this,30000);}}};
  static boolean trusted(Uri u){return u!=null&&"https".equals(u.getScheme())&&"marcusdhaynes.github.io".equals(u.getHost())&&(u.getPort()==-1||u.getPort()==443)&&u.getPath()!=null&&u.getPath().startsWith("/Iris/");}
  @Override public void onCreate(Bundle b){
@@ -34,11 +41,18 @@ public final class MainActivity extends Activity {
   web.setWebViewClient(new WebViewClient(){
    @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){if(trusted(r.getUrl())){WebResourceResponse result=loader.shouldInterceptRequest(r.getUrl());if(result!=null){if(r.getUrl().getPath().endsWith(".mjs"))result.setMimeType("text/javascript");return result;}return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",Collections.emptyMap(),new java.io.ByteArrayInputStream(new byte[0]));}return null;}
    @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){if(trusted(r.getUrl()))return false;if(r.isForMainFrame()&&r.hasGesture()&&("https".equals(r.getUrl().getScheme())||"tel".equals(r.getUrl().getScheme())||"sms".equals(r.getUrl().getScheme())))try{startActivity(new Intent(Intent.ACTION_VIEW,r.getUrl()));}catch(Exception ignored){}return true;}
-   @Override public void onPageStarted(WebView v,String u,android.graphics.Bitmap icon){ready=false;authReady=false;}
+   @Override public void onPageStarted(WebView v,String u,android.graphics.Bitmap icon){ready=false;authReady=false;if(mic!=null)finishMicrophone(false);}
   });
   web.setWebChromeClient(new WebChromeClient(){
-   @Override public void onPermissionRequest(PermissionRequest r){runOnUiThread(()->{if(!trusted(Uri.parse(web.getUrl()==null?"":web.getUrl()))||!ORIGIN.equals(r.getOrigin().toString())||!java.util.Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)){r.deny();return;}if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else{mic=r;requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},7);}});}
-   @Override public void onPermissionRequestCanceled(PermissionRequest r){if(mic==r)mic=null;}
+   @Override public void onPermissionRequest(PermissionRequest r){runOnUiThread(()->{
+    if(!trusted(Uri.parse(web.getUrl()==null?"":web.getUrl()))||!trustedOrigin(r.getOrigin())||!java.util.Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)){r.deny();return;}
+    if(microphoneGranted()){r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});publishMicrophone();return;}
+    if(micPrompt||mic!=null){r.deny();return;}
+    if("blocked".equals(microphoneState())){r.deny();publishMicrophone();return;}
+    mic=r;micPrompt=true;
+    try{getPreferences(0).edit().putBoolean("micAsked",true).apply();requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MIC_REQUEST);}catch(Exception ex){micPrompt=false;finishMicrophone(false);}
+   });}
+   @Override public void onPermissionRequestCanceled(PermissionRequest r){runOnUiThread(()->{if(mic==r)mic=null;});}
   });
   if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)){
    WebViewCompat.addWebMessageListener(web,"IrisNativeUpdate",Collections.singleton(ORIGIN),(v,message,origin,isMainFrame,reply)->{
@@ -51,6 +65,10 @@ public final class MainActivity extends Activity {
      if(Updater.sessionFailed&&Updater.fallbackApk!=null&&Updater.fallbackApk.exists()){openSystemInstaller();return;}
      Updater.checkAsync(this,true);
     }else if("idle".equals(cmd))Updater.checkAsync(this,false);else if("status".equals(cmd))publish();
+   });
+   WebViewCompat.addWebMessageListener(web,"IrisNativeMicrophone",Collections.singleton(ORIGIN),(v,message,origin,isMainFrame,reply)->{
+    if(!isMainFrame||!trustedOrigin(origin)||!trusted(Uri.parse(v.getUrl()==null?"":v.getUrl())))return;
+    String cmd=message.getData();if("status".equals(cmd))publishMicrophone();else if("settings".equals(cmd))openMicrophoneSettings();
    });
    WebViewCompat.addWebMessageListener(web,"IrisNativeAuth",Collections.singleton(ORIGIN),(v,message,origin,isMainFrame,reply)->{
     if(!isMainFrame||!trusted(Uri.parse(v.getUrl()==null?"":v.getUrl())))return;
@@ -67,10 +85,10 @@ public final class MainActivity extends Activity {
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);storeAuthReturn(intent);deliverAuthReturn();}
  void storeAuthReturn(Intent intent){if(intent==null)return;Uri u=intent.getData();if(u==null||!"com.somniel.iris".equals(u.getScheme())||!"auth".equals(u.getHost())||!"/return".equals(u.getPath()))return;String nonce=u.getQueryParameter("nonce"),code=u.getQueryParameter("code"),error=u.getQueryParameter("error");if(nonce==null||!nonce.matches("[A-Za-z0-9_-]{32}")||(error==null&&(code==null||code.isEmpty()||code.length()>2048)))return;try{JSONObject p=new JSONObject();p.put("nonce",nonce);p.put("code",error==null?code:JSONObject.NULL);p.put("error",error!=null);p.put("received",System.currentTimeMillis());getPreferences(0).edit().putString("authReturn",p.toString()).apply();}catch(Exception ignored){}intent.setData(null);}
  void deliverAuthReturn(){handler.post(()->{if(!authReady||web==null||current!=this)return;try{String stored=getPreferences(0).getString("authReturn","");if(stored.isEmpty())return;JSONObject p=new JSONObject(stored);long elapsed=System.currentTimeMillis()-p.optLong("received");if(elapsed<0||elapsed>300000){getPreferences(0).edit().remove("authReturn").apply();return;}web.evaluateJavascript("window.dispatchEvent(new CustomEvent('iris-native-auth-result',{detail:"+p.toString()+"}))",null);}catch(Exception ignored){}});}
- @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==7&&mic!=null){PermissionRequest request=mic;mic=null;if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else request.deny();}}
- @Override protected void onResume(){super.onResume();foreground=true;handler.removeCallbacks(timer);handler.post(timer);if(Updater.confirmation!=null)launchConfirmation();publish();deliverAuthReturn();}
+ @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==MIC_REQUEST){micPrompt=false;finishMicrophone(microphoneGranted());}}
+ @Override protected void onResume(){super.onResume();foreground=true;handler.removeCallbacks(timer);handler.post(timer);if(Updater.confirmation!=null)launchConfirmation();publish();deliverAuthReturn();publishMicrophone();}
  @Override protected void onPause(){foreground=false;handler.removeCallbacks(timer);super.onPause();}
- @Override protected void onDestroy(){foreground=false;handler.removeCallbacks(timer);if(current==this)current=null;web.destroy();super.onDestroy();}
+ @Override protected void onDestroy(){foreground=false;handler.removeCallbacks(timer);finishMicrophone(false);if(current==this)current=null;web.destroy();super.onDestroy();}
  void openInstallPermission(){try{startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));}catch(Exception e){Updater.status="Android requires install permission";publish();}}
  void openSystemInstaller(){try{java.io.File f=Updater.fallbackApk;Updater.sessionFailed=false;Uri u=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".files",f);Intent i=new Intent(Intent.ACTION_VIEW);i.setDataAndType(u,"application/vnd.android.package-archive");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);Updater.status="Opening Android's installer to finish the update";publish();startActivity(i);}catch(Exception e){Updater.sessionFailed=true;Updater.status="Android installer unavailable - will retry";publish();}}
  void launchConfirmation(){Intent i=Updater.confirmation;Updater.confirmation=null;if(i!=null)try{startActivity(i);}catch(Exception e){Updater.status="Android confirmation unavailable";publish();}}
