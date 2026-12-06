@@ -30,7 +30,7 @@ for m in re.finditer(r'<node\b[^>]*>',x):
         a=re.search(attr+r'="([^"]*)"',tag)
         if a: labels.append(a.group(1).replace('&#10;',' '))
     for t in labels:
-        if want in t and (best is None or len(t)<best[0]):
+        if want.lower() in t.lower() and (best is None or len(t)<best[0]):
             best=(len(t),(int(b.group(1))+int(b.group(3)))//2,(int(b.group(2))+int(b.group(4)))//2)
 if best: print(best[1],best[2])
 PYEOF
@@ -74,6 +74,8 @@ maybe_tap_install() {
   case "$top" in *packageinstaller*|*PackageInstaller*) ;; *) return 0;; esac
   if dump_ui; then
     coords=$(find_text "Install" || true)
+    if [ -z "$coords" ]; then coords=$(find_text "Update" || true); fi
+    if [ -z "$coords" ] && [ "${INSTALL_DEBUG:-0}" = "0" ]; then INSTALL_DEBUG=1; echo "Installer is on top but no Install/Update button matched; visible texts:"; show_texts || true; fi
     if [ -n "$coords" ]; then
       # shellcheck disable=SC2086
       set -- $coords
