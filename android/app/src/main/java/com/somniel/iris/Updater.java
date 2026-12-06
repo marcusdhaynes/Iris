@@ -25,29 +25,51 @@ final class Updater {
  static final ExecutorService executor=Executors.newSingleThreadExecutor();
  static volatile String status="Checking for updates…";
  static volatile Intent confirmation;
- static volatile java.io.File fallbackApk;
- static volatile boolean sessionFailed;
+ static volatile boolean manualRequested;
+ static volatile long lastAutomatic;
+ static boolean callBusy(){MainActivity a=MainActivity.current;return ActiveCallService.running||(a!=null&&a.callRequested);}
+ static android.content.SharedPreferences prefs(Context c){return c.getSharedPreferences("iris_updater",0);}
+ static void clearSession(Context c){prefs(c).edit().remove("session").remove("sessionTime").remove("sessionVersion").apply();}
+ static void abandon(Context c,int id){if(id>=0)try{c.getPackageManager().getPackageInstaller().abandonSession(id);}catch(Exception ignored){}}
  static void report(String s){status=s;MainActivity a=MainActivity.current;if(a!=null)a.publish();}
- static void checkAsync(Context c,boolean manual){Context app=c.getApplicationContext();if(!manual&&!automaticQueued.compareAndSet(false,true))return;executor.execute(()->{try{check(app,manual);}finally{if(!manual)automaticQueued.set(false);}});}
+ static void checkAsync(Context c,boolean manual){Context app=c.getApplicationContext();if(manual)manualRequested=true;if(!automaticQueued.compareAndSet(false,true))return;executor.execute(()->{try{boolean requested=manualRequested;manualRequested=false;check(app,requested);}finally{automaticQueued.set(false);if(manualRequested)checkAsync(app,true);}});}
  static void check(Context c,boolean manual){
   if(!busy.compareAndSet(false,true))return;
   try{
-   if(confirmation!=null){report("Android requires confirmation to finish this update");MainActivity a=MainActivity.current;if(a!=null&&a.foreground)a.launchConfirmation();return;}
-   android.content.SharedPreferences prefs=c.getSharedPreferences("iris_updater",0);
-   int previous=prefs.getInt("session",-1);
-   if(previous>=0){PackageInstaller.SessionInfo info=c.getPackageManager().getPackageInstaller().getSessionInfo(previous);if(info!=null&&System.currentTimeMillis()-prefs.getLong("sessionTime",0)<600000){report("Installing verified update…");return;}if(info!=null)try{c.getPackageManager().getPackageInstaller().abandonSession(previous);}catch(Exception ignored){}prefs.edit().remove("session").apply();}
+   android.content.SharedPreferences prefs=prefs(c);
+   if(callBusy()){report("Updates paused during your call");return;}
+   int previous=prefs.getInt("session",-1),sessionVersion=prefs.getInt("sessionVersion",0);
+   if(confirmation!=null){
+    if(!manual){report("Android requires confirmation · Update Now");return;}
+    MainActivity a=MainActivity.current;
+    if(a==null||!a.foreground||!a.reserveInstall()){report("Update ready · waiting for idle");return;}
+    if(callBusy()){a.releaseInstall();return;}
+    a.launchConfirmation();return;
+   }
+   if(previous>=0){
+    PackageInstaller.SessionInfo info=c.getPackageManager().getPackageInstaller().getSessionInfo(previous);
+    boolean needsAction=prefs.getInt("approvalVersion",0)==sessionVersion&&sessionVersion>BuildConfig.VERSION_CODE;
+    if(info!=null&&!needsAction&&System.currentTimeMillis()-prefs.getLong("sessionTime",0)<600000){report("Installing verified update…");return;}
+    if(info!=null&&needsAction&&!manual){report("Android requires confirmation · Update Now");return;}
+    abandon(c,previous);clearSession(c);
+   }
+   if(!manual&&System.currentTimeMillis()-lastAutomatic<10000)return;
+   lastAutomatic=System.currentTimeMillis();
    report("Checking for updates…");
    JSONObject m=new JSONObject(new String(readSmall(BASE+"latest/download/iris-update.json"),java.nio.charset.StandardCharsets.UTF_8));
    int version=m.getInt("versionCode");String tag=m.getString("tag"),hash=m.getString("sha256").toLowerCase(Locale.ROOT);long size=m.getLong("size");
    if(!c.getPackageName().equals(m.getString("packageName"))||version<=0||version>2100000000||!tag.equals("iris-android-"+version)||!hash.matches("[0-9a-f]{64}")||size<=0||size>MAX)throw new IOException("Invalid release manifest");
    if(version<=BuildConfig.VERSION_CODE){report("You're up to date");return;}
    if(!c.getPackageManager().canRequestPackageInstalls()){report("One-time Android install permission required");return;}
+   if(!manual&&prefs.getInt("approvalVersion",0)==version){report("Android requires confirmation · Update Now");return;}
+   if(!manual&&prefs.getInt("retryVersion",0)==version&&System.currentTimeMillis()<prefs.getLong("retryAfter",0)){report("Update retry scheduled");return;}
    File apk=new File(c.getCacheDir(),"iris-update-"+version+".apk");
    if(!apk.exists()||apk.length()!=size||!hash.equals(digest(apk))){report("Downloading update…");download(BASE+"download/"+tag+"/Iris.apk",apk,size,hash);}
    verify(c,apk,version);
+   if(callBusy()){report("Update ready · waiting for call to end");return;}
    MainActivity a=MainActivity.current;
    if(a!=null&&!a.reserveInstall()){report("Update ready · waiting for idle");return;}
-   try{install(c,apk,manual,a);}catch(Exception e){if(a!=null)a.releaseInstall();throw e;}
+   try{install(c,apk,version,manual,a);}catch(Exception e){if(a!=null)a.releaseInstall();throw e;}
   }catch(Exception e){report(e instanceof FileNotFoundException?"No signed APK release published yet":"Update unavailable · will retry automatically");}
   finally{busy.set(false);}
  }
@@ -69,16 +91,16 @@ final class Updater {
   if(candidate==null||!c.getPackageName().equals(candidate.packageName)||candidate.getLongVersionCode()!=version||version<=installed.getLongVersionCode()||candidate.signingInfo==null||installed.signingInfo==null||candidate.applicationInfo.targetSdkVersion<35)throw new IOException("Invalid APK identity or version");
   Signature[] a=candidate.signingInfo.getApkContentsSigners(),b=installed.signingInfo.getApkContentsSigners();if(a.length!=1||b.length!=1||!Arrays.equals(a[0].toByteArray(),b[0].toByteArray()))throw new IOException("APK signer mismatch");
  }
- static void install(Context c,File f,boolean manual,MainActivity reserved)throws Exception{
+ static void install(Context c,File f,int version,boolean manual,MainActivity reserved)throws Exception{
   PackageInstaller pi=c.getPackageManager().getPackageInstaller();PackageInstaller.SessionParams p=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
   p.setAppPackageName(c.getPackageName());p.setSize(f.length());p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
   int id=pi.createSession(p);
   try(PackageInstaller.Session session=pi.openSession(id);InputStream in=new FileInputStream(f);OutputStream out=session.openWrite("base.apk",0,f.length())){
    byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)out.write(b,0,n);session.fsync(out);out.close();
-   MainActivity now=MainActivity.current;if(now!=null&&now!=reserved&&!now.reserveInstall()){pi.abandonSession(id);report("Update ready · waiting for idle");return;}
-   Intent result=new Intent(c,InstallReceiver.class).putExtra("manual",manual).putExtra("sessionId",id);
+   MainActivity now=MainActivity.current;if(callBusy()||(now!=null&&now!=reserved&&!now.reserveInstall())){pi.abandonSession(id);if(reserved!=null)reserved.releaseInstall();report("Update ready · waiting for idle");return;}
+   Intent result=new Intent(c,InstallReceiver.class).putExtra("manual",manual).putExtra("sessionId",id).putExtra("version",version);
    PendingIntent pending=PendingIntent.getBroadcast(c,id,result,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_MUTABLE);
-   c.getSharedPreferences("iris_updater",0).edit().putInt("session",id).putLong("sessionTime",System.currentTimeMillis()).commit();
+   c.getSharedPreferences("iris_updater",0).edit().putInt("session",id).putInt("sessionVersion",version).putLong("sessionTime",System.currentTimeMillis()).commit();
    report("Installing verified update…");session.commit(pending.getIntentSender());
   }catch(Exception e){pi.abandonSession(id);c.getSharedPreferences("iris_updater",0).edit().remove("session").apply();throw e;}
  }

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Iris built-in updater qualification (runs inside android-emulator-runner).
-# Phases: B = single-click via Update Now; A = automatic on launch. The harness answers Android's own Update prompt when it appears.
+# Phase A is strictly zero-touch: no install/approval taps. Phase B explicitly tests the manual fallback.
 # Expects env: PREV_CODE, LATEST_CODE, and rel/previous.apk in the workspace.
 # adb is used ONLY to install the old release as the starting point and to
 # reset between phases; every update itself is performed by the app.
@@ -111,7 +111,7 @@ wait_version() {
     cur=$(ver || true)
     echo "version poll: current=$cur want=$want"
     if [ "$cur" = "$want" ]; then return 0; fi
-    maybe_tap_install || true
+    if [ "${ALLOW_SYSTEM_TAP:-0}" = 1 ]; then maybe_tap_install || true; fi
     panel_status || true
     sleep 15; n=$((n+15))
   done
@@ -128,13 +128,15 @@ echo "firstInstallTime before: $FIRST_INSTALL"
 
 echo "=== Phase A: zero-click auto update (fresh install, no prior update session) ==="
 RETAP_OK=0
+ALLOW_SYSTEM_TAP=0
 INSTALL_TAPPED=0
 adb logcat -c || true
 adb shell am start -W -n $ACT
 PHASE_A_FAILED=""
 wait_version "$LATEST_CODE" 420 || { PHASE_A_FAILED=1; echo "Phase A diagnostics:"; adb logcat -d > /tmp/logcat.txt 2>/dev/null || true; echo "app process:"; adb shell pidof $PKG || echo "app process NOT running"; echo "--- crash lines:"; grep -m3 -A25 "FATAL EXCEPTION" /tmp/logcat.txt || true; echo "--- app lifecycle lines:"; grep "com.somniel.iris" /tmp/logcat.txt | grep -viE "uiautomator|Renamed" | head -60 || true; echo "--- installer lines:"; grep -iE "packageinstaller|INSTALL_FAILED|abandon" /tmp/logcat.txt | head -40 || true; echo "Phase A FAILED: automatic update did not complete; continuing to Phase B"; }
 if [ -z "$PHASE_A_FAILED" ]; then
-echo "Phase A passed: automatic update on launch (system Install tap needed: $INSTALL_TAPPED)"
+test "$INSTALL_TAPPED" = 0
+echo "Phase A passed: ZERO-TOUCH automatic update on launch; no system taps"
 sleep 5
 MARKER=$(adb shell "cat /sdcard/Android/data/$PKG/files/marker.txt" || true)
 test "$MARKER" = "iris-data-marker"
@@ -154,7 +156,9 @@ adb shell "mkdir -p /sdcard/Android/data/$PKG/files && printf 'iris-data-marker'
 FIRST_INSTALL=$(adb shell dumpsys package $PKG | grep firstInstallTime | head -1)
 echo "firstInstallTime before Phase B: $FIRST_INSTALL"
 
-RETAP_OK=1
+RETAP_OK=0
+ALLOW_SYSTEM_TAP=1
+INSTALL_TAPPED=0
 echo "=== Phase B: single-click update via Your profile -> Settings -> Updates -> Update Now ==="
 adb shell cmd connectivity airplane-mode enable || adb shell settings put global airplane_mode_on 1
 adb shell am start -W -n $ACT
@@ -195,4 +199,5 @@ adb shell am start -a android.intent.action.VIEW -d "com.somniel.iris://auth/ret
 sleep 4
 adb shell am start -W -n $ACT || true
 sleep 3
+if [ -n "$PHASE_A_FAILED" ]; then echo "FAIL: zero-touch install was not verified; manual path result is separate"; exit 1; fi
 echo "UPDATER AND AUTH-HANDOFF QUALIFICATION PASSED"
