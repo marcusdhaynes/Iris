@@ -117,7 +117,8 @@ def download(repo, run_id, directory):
     artifact_id = os.environ.get('PAGES_ARTIFACT_ID', '')
     if not re.fullmatch(r'[1-9][0-9]*', artifact_id):
         raise Rejected('Upload action did not supply a valid artifact ID')
-    artifact = qualify_metadata(lambda: fetch(repo, run_id, artifact_id), run_id, artifact_id=artifact_id)
+    name = os.environ.get('PAGES_ARTIFACT_NAME', 'github-pages')
+    artifact = qualify_metadata(lambda: fetch(repo, run_id, artifact_id, name=name), run_id, artifact_id=artifact_id, name=name)
     return unpack_verified(fetch_zip(repo, artifact, token), artifact, directory)
 
 

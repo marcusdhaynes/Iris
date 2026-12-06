@@ -232,6 +232,8 @@ jobs:
   deploy:
     needs: test
     runs-on: ubuntu-24.04
+    env:
+      PAGES_ARTIFACT_NAME: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
     # Allow the pinned action's own bounded poll/cancel and the other bounded checks to finish.
     timeout-minutes: 30
     permissions:
@@ -250,6 +252,7 @@ jobs:
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         id: pages-upload
         with:
+          name: ${{ env.PAGES_ARTIFACT_NAME }}
           path: web
       - name: Verify Pages artifact is visible to deployment API
         timeout-minutes: 3
@@ -273,6 +276,7 @@ jobs:
         timeout-minutes: 12
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:
+          artifact_name: ${{ env.PAGES_ARTIFACT_NAME }}
           timeout: 600000
 
       - name: Verify every published file against the qualified revision
