@@ -1,5 +1,12 @@
 """Bounded Pages download; never retry a deterministic archive failure."""
 import hashlib
+import io
+import socket
+import ssl
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
 import os
 from pathlib import Path
 import random
@@ -10,23 +17,104 @@ import time
 import unittest
 from unittest.mock import Mock, patch
 
-from check_artifact import Rejected, Transient, TRANSIENT
+from check_artifact import Rejected, Transient, fetch, qualify as qualify_metadata
 from verify_pages import tracked_files, verify
 
 
-def download(repo, run_id, directory):
+MAX_ARCHIVE = 100 * 1024 * 1024
+MAX_TAR = 200 * 1024 * 1024
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def signed_url(value):
     try:
-        result = subprocess.run(['gh', 'run', 'download', run_id, '--repo', repo, '--name', 'github-pages', '--dir', str(directory)], capture_output=True, text=True, timeout=35, check=False)
-    except subprocess.TimeoutExpired:
-        raise Transient('Artifact download timed out') from None
-    if result.returncode:
-        if TRANSIENT.search(result.stderr):
-            raise Transient('Transient artifact download failure')
-        raise Rejected('Artifact download failed permanently or was unclassified')
-    archive = directory / 'artifact.tar'
-    if not archive.is_file() or archive.is_symlink():
-        raise Rejected('Downloaded artifact.tar is missing or not a regular file')
+        u = urllib.parse.urlsplit(value)
+        valid = u.scheme == 'https' and bool(u.hostname) and u.port in (None, 443) and u.username is None and u.password is None
+    except (ValueError, TypeError):
+        valid = False
+    if not valid:
+        raise Rejected('Invalid artifact storage redirect')
+    return value
+
+
+def fetch_zip(repo, artifact, token):
+    # Download by the verified immutable artifact ID, not by workflow status or name.
+    # Never forward the GitHub token to the signed storage URL.
+    opener = urllib.request.build_opener(NoRedirect())
+    url = f"https://api.github.com/repos/{repo}/actions/artifacts/{artifact['id']}/zip"
+    storage = False
+    headers = {'User-Agent': 'Iris-CI-artifact-verifier', 'Accept': 'application/vnd.github+json',
+               'X-GitHub-Api-Version': '2022-11-28', 'Authorization': 'Bearer ' + token}
+    for _ in range(5):
+        try:
+            request = urllib.request.Request(url, headers=headers)
+            with opener.open(request, timeout=20) as response:
+                if response.status != 200:
+                    raise Rejected(f'Unexpected artifact response HTTP {response.status}')
+                expected_size = artifact['size_in_bytes']
+                if expected_size > MAX_ARCHIVE:
+                    raise Rejected('Artifact exceeds download budget')
+                data = response.read(expected_size + 1)
+                if len(data) != expected_size:
+                    raise Rejected('Downloaded artifact ZIP size mismatch')
+                return data
+        except urllib.error.HTTPError as exc:
+            code = exc.code
+            if code in (301, 302, 303, 307, 308):
+                url = signed_url(exc.headers.get('Location', ''))
+                storage = True
+                headers = {'User-Agent': 'Iris-CI-artifact-verifier', 'Accept': 'application/octet-stream'}
+                exc.close()
+                continue
+            exc.close()
+            if code in (408, 429, 500, 502, 503, 504) or code == 404 or (storage and code == 403):
+                raise Transient(f'Artifact {"storage" if storage else "API"} HTTP {code}') from None
+            raise Rejected(f'Artifact {"storage" if storage else "API"} HTTP {code}') from None
+        except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError, ssl.SSLError):
+            raise Transient('Artifact network or TLS request failed') from None
+    raise Rejected('Artifact redirect limit exceeded')
+
+
+def unpack_verified(data, artifact, directory):
+    if len(data) != artifact['size_in_bytes'] or len(data) > MAX_ARCHIVE:
+        raise Rejected('Downloaded artifact ZIP size mismatch')
+    if 'sha256:' + hashlib.sha256(data).hexdigest() != artifact['digest']:
+        raise Rejected('Downloaded artifact ZIP digest mismatch')
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as bundle:
+            members = bundle.infolist()
+            if len(members) != 1 or members[0].filename != 'artifact.tar' or members[0].is_dir():
+                raise Rejected('Unexpected Pages ZIP entries')
+            member = members[0]
+            if member.file_size <= 0 or member.file_size > MAX_TAR or ((member.external_attr >> 16) & 0o170000) not in (0, 0o100000):
+                raise Rejected('Invalid Pages tar entry')
+            archive = directory / 'artifact.tar'
+            with bundle.open(member) as source, archive.open('xb') as target:
+                total = 0
+                while chunk := source.read(65536):
+                    total += len(chunk)
+                    if total > member.file_size or total > MAX_TAR:
+                        raise Rejected('Pages tar exceeds declared size')
+                    target.write(chunk)
+            if total != member.file_size:
+                raise Rejected('Pages tar size mismatch')
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError) as exc:
+        if isinstance(exc, Rejected):
+            raise
+        raise Rejected('Invalid downloaded Pages ZIP') from None
     return archive
+
+
+def download(repo, run_id, directory):
+    token = os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN')
+    if not token:
+        raise Rejected('Missing artifact API authorization')
+    artifact = qualify_metadata(lambda: fetch(repo, run_id), run_id)
+    return unpack_verified(fetch_zip(repo, artifact, token), artifact, directory)
 
 
 def qualify(repo, run_id, expected, *, retrieve=download, validate=verify, sleep=time.sleep, jitter=random.random):
@@ -105,33 +193,67 @@ class DownloadTests(unittest.TestCase):
         self.sleep.assert_not_called()
         self.assertFalse(self.paths[0].exists())
 
-    def test_cli_success(self):
-        with tempfile.TemporaryDirectory() as temp:
-            path = Path(temp)
-            (path / 'artifact.tar').write_bytes(b'fixture')
-            with patch('subprocess.run', return_value=subprocess.CompletedProcess([], 0, '', '')) as run:
-                self.assertEqual(download('owner/repo', '42', path), path / 'artifact.tar')
-                self.assertEqual(run.call_args.kwargs['timeout'], 35)
+    def zip_fixture(self, name='artifact.tar', data=b'fixture'):
+        output = io.BytesIO()
+        with zipfile.ZipFile(output, 'w') as bundle:
+            bundle.writestr(name, data)
+        raw = output.getvalue()
+        return raw, {'id': 123, 'size_in_bytes': len(raw), 'digest': 'sha256:' + hashlib.sha256(raw).hexdigest()}
 
-    def test_cli_missing_archive(self):
-        with tempfile.TemporaryDirectory() as temp, patch('subprocess.run', return_value=subprocess.CompletedProcess([], 0, '', '')):
+    def test_download_by_verified_id(self):
+        raw, artifact = self.zip_fixture()
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, {'GH_TOKEN': 'test-token'}), patch(__name__ + '.qualify_metadata', return_value=artifact), patch(__name__ + '.fetch_zip', return_value=raw) as get:
+            archive = download('owner/repo', '42', Path(temp))
+            self.assertEqual(archive.read_bytes(), b'fixture')
+            get.assert_called_once_with('owner/repo', artifact, 'test-token')
+
+    def test_zip_digest_mismatch(self):
+        raw, artifact = self.zip_fixture()
+        artifact['digest'] = 'sha256:' + '0' * 64
+        with tempfile.TemporaryDirectory() as temp, self.assertRaisesRegex(Rejected, 'digest mismatch'):
+            unpack_verified(raw, artifact, Path(temp))
+
+    def test_zip_size_mismatch(self):
+        raw, artifact = self.zip_fixture()
+        artifact['size_in_bytes'] += 1
+        with tempfile.TemporaryDirectory() as temp, self.assertRaisesRegex(Rejected, 'size mismatch'):
+            unpack_verified(raw, artifact, Path(temp))
+
+    def test_unexpected_zip_entry(self):
+        raw, artifact = self.zip_fixture('../artifact.tar')
+        with tempfile.TemporaryDirectory() as temp, self.assertRaisesRegex(Rejected, 'Unexpected'):
+            unpack_verified(raw, artifact, Path(temp))
+
+    def test_redirect_validation(self):
+        self.assertEqual(signed_url('https://example.com/archive?sig=1'), 'https://example.com/archive?sig=1')
+        for url in ['http://example.com/archive', 'https://user:secret@example.com/', 'https://example.com:81/', '']:
             with self.assertRaises(Rejected):
-                download('owner/repo', '42', Path(temp))
+                signed_url(url)
 
-    def test_cli_transient(self):
-        with patch('subprocess.run', return_value=subprocess.CompletedProcess([], 1, '', 'HTTP 503')):
-            with self.assertRaises(Transient):
-                download('owner/repo', '42', Path('.'))
+    def test_redirect_does_not_forward_auth(self):
+        raw, artifact = self.zip_fixture()
+        redirect = urllib.error.HTTPError('https://api.github.com/test', 302, 'Found', {'Location': 'https://storage.example.com/file?sig=secret'}, None)
+        response = Mock()
+        response.status = 200
+        response.read.return_value = raw
+        response.__enter__ = Mock(return_value=response)
+        response.__exit__ = Mock(return_value=False)
+        opener = Mock()
+        opener.open.side_effect = [redirect, response]
+        with patch('urllib.request.build_opener', return_value=opener):
+            self.assertEqual(fetch_zip('owner/repo', artifact, 'token'), raw)
+        first, second = [call.args[0] for call in opener.open.call_args_list]
+        self.assertEqual(first.get_header('Authorization'), 'Bearer token')
+        self.assertIsNone(second.get_header('Authorization'))
+        self.assertTrue(first.full_url.endswith('/actions/artifacts/123/zip'))
 
-    def test_cli_permanent(self):
-        with patch('subprocess.run', return_value=subprocess.CompletedProcess([], 1, '', 'HTTP 403: Resource not accessible')):
-            with self.assertRaises(Rejected):
-                download('owner/repo', '42', Path('.'))
-
-    def test_cli_timeout(self):
-        with patch('subprocess.run', side_effect=subprocess.TimeoutExpired('gh', 35)):
-            with self.assertRaises(Transient):
-                download('owner/repo', '42', Path('.'))
+    def test_api_error_classification(self):
+        _, artifact = self.zip_fixture()
+        for code, error in [(403, Rejected), (404, Transient), (503, Transient), (410, Rejected)]:
+            opener = Mock()
+            opener.open.side_effect = urllib.error.HTTPError('https://api.github.com/test', code, 'error', {}, None)
+            with patch('urllib.request.build_opener', return_value=opener), self.assertRaises(error):
+                fetch_zip('owner/repo', artifact, 'token')
 
 
 if __name__ == '__main__':
