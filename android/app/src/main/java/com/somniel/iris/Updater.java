@@ -107,7 +107,6 @@ final class Updater {
   abandonMySessions(c);confirmation=null;clearSession(c);
   PackageInstaller.SessionParams p=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
   p.setAppPackageName(c.getPackageName());p.setSize(f.length());p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
-  if(Build.VERSION.SDK_INT>=34)try{p.setRequestUpdateOwnership(true);}catch(Exception ignored){}
   int id=pi.createSession(p);
   try(PackageInstaller.Session session=pi.openSession(id);InputStream in=new FileInputStream(f);OutputStream out=session.openWrite("base.apk",0,f.length())){
    byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)out.write(b,0,n);session.fsync(out);out.close();
