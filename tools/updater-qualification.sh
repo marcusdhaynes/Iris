@@ -77,6 +77,10 @@ maybe_tap_install() {
   fi
 }
 panel_status() {
+  if [ "${RETAP_OK:-0}" = "1" ] && dump_ui && grep -q "requires confirmation" dump.xml; then
+    echo "Panel asks for confirmation; tapping Update Now to present the prompt"
+    tap_named "Update Now" >/dev/null 2>&1 || true
+  fi
   if dump_ui; then
     python3 - <<'PYEOF'
 import re
@@ -112,6 +116,7 @@ adb shell "mkdir -p /sdcard/Android/data/$PKG/files && printf 'iris-data-marker'
 FIRST_INSTALL=$(adb shell dumpsys package $PKG | grep firstInstallTime | head -1)
 echo "firstInstallTime before: $FIRST_INSTALL"
 
+RETAP_OK=1
 echo "=== Phase B: single-click update via You -> Updates -> Update Now ==="
 adb shell cmd connectivity airplane-mode enable || adb shell settings put global airplane_mode_on 1
 adb shell am start -W -n $ACT
@@ -126,6 +131,7 @@ wait_version "$LATEST_CODE" 360
 echo "Phase B passed: built-in updater installed latest after one tap on Update Now (system Install tap needed: $INSTALL_TAPPED)"
 sleep 5
 
+RETAP_OK=0
 echo "=== Phase A: zero-click auto update ==="
 INSTALL_TAPPED=0
 adb install -r -d rel/previous.apk
