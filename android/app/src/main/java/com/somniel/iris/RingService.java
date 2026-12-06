@@ -33,7 +33,7 @@ public final class RingService extends Service {
  @Override public int onStartCommand(Intent i,int flags,int startId){
   if(token(this).isEmpty()){stopSelf();return START_NOT_STICKY;}
   Notification n=new Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.iris_icon).setContentTitle("Iris is available").setContentText("Receiving calls in the background").setContentIntent(openIntent(OPEN,null,11)).setOngoing(true).setShowWhen(false).build();
-  if(Build.VERSION.SDK_INT>=34)startForeground(ONGOING_ID,n,ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);else startForeground(ONGOING_ID,n);
+  try{if(Build.VERSION.SDK_INT>=34)startForeground(ONGOING_ID,n,ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);else startForeground(ONGOING_ID,n);}catch(RuntimeException e){stopSelf();return START_NOT_STICKY;}
   if(i!=null&&DECLINE.equals(i.getAction())){String id=i.getStringExtra(CALL_ID);if(validId(id)){hide();worker.execute(()->poll(id));}}
   if(!active){active=true;worker.scheduleWithFixedDelay(()->poll(null),0,5,TimeUnit.SECONDS);}
   return START_STICKY;
