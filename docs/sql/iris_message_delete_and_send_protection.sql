@@ -5,7 +5,7 @@ CREATE OR REPLACE FUNCTION iris.connect(p_action text, p_peer uuid DEFAULT NULL:
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-declare u uuid:=auth.uid(); result jsonb; target uuid:=p_peer; delay_seconds integer; mime text; payload bytea; m iris.connect_messages%rowtype; v_body text;
+declare u uuid:=auth.uid(); result jsonb; target uuid:=p_peer; delay_seconds integer; mime text; payload bytea; msg_row iris.connect_messages%rowtype; v_body text;
 begin
  if u is null or not exists(select 1 from public.iris_accounts where user_id=u) then raise exception 'Sign in to Iris' using errcode='42501'; end if;
  if p_action='lookup' then
@@ -42,23 +42,23 @@ begin
   insert into iris.connect_messages(id,sender,recipient,body,release_at,mime_type,media) values(p_id,u,target,v_body,now()+make_interval(secs=>delay_seconds),mime,payload) on conflict(id) do nothing;
   if not exists(select 1 from iris.connect_messages where id=p_id and sender=u and recipient=target and (deleted or (body=v_body and mime_type is not distinct from mime and media is not distinct from payload))) then raise exception 'Message ID conflict'; end if;
  elsif p_action in ('delete','reveal','edit_pending','media') then
-  select * into m from iris.connect_messages where id=p_id and ((sender=u and recipient=target) or (recipient=u and sender=target)) for update;
+  select * into msg_row from iris.connect_messages where id=p_id and ((sender=u and recipient=target) or (recipient=u and sender=target)) for update;
   if not found then raise exception 'Message unavailable' using errcode='42501';end if;
   if p_action='delete' then
    if p_data->'only_me'='true'::jsonb then
-    update iris.connect_messages set sender_hidden=sender_hidden or sender=u,recipient_hidden=recipient_hidden or recipient=u where id=m.id;
+    update iris.connect_messages set sender_hidden=sender_hidden or sender=u,recipient_hidden=recipient_hidden or recipient=u where id=msg_row.id;
    else
-    update iris.connect_messages set deleted=true,body='[deleted]',media=null,mime_type=null where id=m.id;
+    update iris.connect_messages set deleted=true,body='[deleted]',media=null,mime_type=null where id=msg_row.id;
    end if;
   elsif p_action='media' then
-   if m.deleted or (m.sender=u and m.sender_hidden) or (m.recipient=u and (m.recipient_hidden or m.release_at>now())) or m.media is null then raise exception 'Media unavailable' using errcode='42501';end if;
-   return jsonb_build_object('mime_type',m.mime_type,'media',encode(m.media,'base64'));
+   if msg_row.deleted or (msg_row.sender=u and msg_row.sender_hidden) or (msg_row.recipient=u and (msg_row.recipient_hidden or msg_row.release_at>now())) or msg_row.media is null then raise exception 'Media unavailable' using errcode='42501';end if;
+   return jsonb_build_object('mime_type',msg_row.mime_type,'media',encode(msg_row.media,'base64'));
   else
-   if m.deleted or m.sender<>u or m.sender_hidden or m.release_at<=now() then raise exception 'Message is no longer pending' using errcode='42501';end if;
-   if p_action='reveal' then update iris.connect_messages set release_at=now() where id=m.id;
+   if msg_row.deleted or msg_row.sender<>u or msg_row.sender_hidden or msg_row.release_at<=now() then raise exception 'Message is no longer pending' using errcode='42501';end if;
+   if p_action='reveal' then update iris.connect_messages set release_at=now() where id=msg_row.id;
    else
-    if m.mime_type is not null or p_body is null or length(trim(p_body)) not between 1 and 4000 then raise exception 'Invalid pending edit';end if;
-    update iris.connect_messages set body=trim(p_body) where id=m.id;
+    if msg_row.mime_type is not null or p_body is null or length(trim(p_body)) not between 1 and 4000 then raise exception 'Invalid pending edit';end if;
+    update iris.connect_messages set body=trim(p_body) where id=msg_row.id;
    end if;
   end if;
  elsif p_action='save' then
