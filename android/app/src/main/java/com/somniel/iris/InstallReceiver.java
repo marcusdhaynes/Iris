@@ -27,7 +27,9 @@ public final class InstallReceiver extends BroadcastReceiver {
    // A cancelled or blocked installation is not permission to bypass the OS.
    if(result==PackageInstaller.STATUS_FAILURE_ABORTED||result==PackageInstaller.STATUS_FAILURE_BLOCKED) prefs.edit().putInt("approvalVersion",version).apply();
    else prefs.edit().putInt("retryVersion",version).putLong("retryAfter",System.currentTimeMillis()+120000).apply();
-   Updater.report(result==PackageInstaller.STATUS_FAILURE_ABORTED?"Update cancelled · Update Now":result==PackageInstaller.STATUS_FAILURE_BLOCKED?"Android blocked the update · review system security": "Update was not installed · retry scheduled");
+   String message=i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+   String detail=" (code "+result+(message!=null&&!message.isEmpty()?": "+message:"")+")";
+   Updater.report(result==PackageInstaller.STATUS_FAILURE_ABORTED?"Update cancelled · Update Now":result==PackageInstaller.STATUS_FAILURE_BLOCKED?"Android blocked the update · review system security":"Update was not installed"+detail+" · retry scheduled");
   }
  }
 }

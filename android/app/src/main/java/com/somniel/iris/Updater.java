@@ -32,6 +32,9 @@ final class Updater {
  static android.content.SharedPreferences prefs(Context c){return c.getSharedPreferences("iris_updater",0);}
  static void clearSession(Context c){prefs(c).edit().remove("session").remove("sessionTime").remove("sessionVersion").apply();}
  static void abandon(Context c,int id){if(id>=0)try{c.getPackageManager().getPackageInstaller().abandonSession(id);}catch(Exception ignored){}}
+ static boolean sessionAlive(Context c,int id){if(id<0)return false;try{return c.getPackageManager().getPackageInstaller().getSessionInfo(id)!=null;}catch(Exception ignored){return false;}}
+ static void abandonMySessions(Context c){try{PackageInstaller pi=c.getPackageManager().getPackageInstaller();for(PackageInstaller.SessionInfo info:pi.getMySessions())try{pi.abandonSession(info.getSessionId());}catch(Exception ignored){}}catch(Exception ignored){}}
+ static void checkJob(Context c,Runnable done){Context app=c.getApplicationContext();executor.execute(()->{if(!automaticQueued.compareAndSet(false,true)){done.run();return;}try{boolean requested=manualRequested;manualRequested=false;check(app,requested);}finally{automaticQueued.set(false);done.run();if(manualRequested)checkAsync(app,true);}});}
  static void report(String s){status=s;MainActivity a=MainActivity.current;if(a!=null)a.publish();}
  static void checkAsync(Context c,boolean manual){Context app=c.getApplicationContext();if(manual)manualRequested=true;if(!automaticQueued.compareAndSet(false,true))return;executor.execute(()->{try{boolean requested=manualRequested;manualRequested=false;check(app,requested);}finally{automaticQueued.set(false);if(manualRequested)checkAsync(app,true);}});}
  static void check(Context c,boolean manual){
@@ -40,6 +43,10 @@ final class Updater {
    android.content.SharedPreferences prefs=prefs(c);
    if(callBusy()){report("Updates paused during your call");return;}
    int previous=prefs.getInt("session",-1),sessionVersion=prefs.getInt("sessionVersion",0);
+   // A stored confirmation is only valid while its installer session is alive.
+   // If the session died (for example it failed verification), the confirmation
+   // must never be presented: Android's installer crashes on a dead session.
+   if(confirmation!=null&&!sessionAlive(c,previous)){confirmation=null;clearSession(c);prefs.edit().remove("approvalVersion").apply();previous=-1;sessionVersion=0;}
    if(confirmation!=null&&manual){
     MainActivity a=MainActivity.current;
     if(a==null||!a.foreground||!a.reserveInstall()){report("Update ready · waiting for idle");return;}
@@ -93,7 +100,12 @@ final class Updater {
   Signature[] a=candidate.signingInfo.getApkContentsSigners(),b=installed.signingInfo.getApkContentsSigners();if(a.length!=1||b.length!=1||!Arrays.equals(a[0].toByteArray(),b[0].toByteArray()))throw new IOException("APK signer mismatch");
  }
  static void install(Context c,File f,int version,boolean manual,MainActivity reserved)throws Exception{
-  PackageInstaller pi=c.getPackageManager().getPackageInstaller();PackageInstaller.SessionParams p=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+  PackageInstaller pi=c.getPackageManager().getPackageInstaller();
+  // Only one installer session may exist at a time: abandon every stale
+  // session this app still owns before creating the new one, so an old
+  // session can never race or be verified against the new install.
+  abandonMySessions(c);confirmation=null;clearSession(c);
+  PackageInstaller.SessionParams p=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
   p.setAppPackageName(c.getPackageName());p.setSize(f.length());p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
   int id=pi.createSession(p);
   try(PackageInstaller.Session session=pi.openSession(id);InputStream in=new FileInputStream(f);OutputStream out=session.openWrite("base.apk",0,f.length())){
@@ -103,6 +115,6 @@ final class Updater {
    PendingIntent pending=PendingIntent.getBroadcast(c,id,result,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_MUTABLE);
    c.getSharedPreferences("iris_updater",0).edit().putInt("session",id).putInt("sessionVersion",version).putLong("sessionTime",System.currentTimeMillis()).commit();
    report("Installing verified update…");session.commit(pending.getIntentSender());
-  }catch(Exception e){pi.abandonSession(id);c.getSharedPreferences("iris_updater",0).edit().remove("session").apply();throw e;}
+  }catch(Exception e){pi.abandonSession(id);confirmation=null;clearSession(c);throw e;}
  }
 }
