@@ -25,3 +25,10 @@ The session-safety behavior above shipped in release 171 and is re-verified by t
 ## Qualification note (December 6, 2026)
 
 Updater qualification run #35 (build 175 updating to 176) confirmed the crash chain is closed: no fatal exception, and the app stayed alive and kept checking. The zero-touch phase did not upgrade the APK. Framework logs showed failed verification sessions; the manual phase showed an Android confirmation requirement. The absence of Iris as installer of record is not sufficient to explain this: Android also recognizes an app updating itself. See [PackageInstaller eligibility](https://developer.android.com/reference/android/content/pm/PackageInstaller.SessionParams#setRequireUserAction(int)). Do not disable a verifier or relabel a manual install as zero-touch. A pass requires an actual version increase, preserved app data, and no installer input. A store- or browser-installed physical device with its normal verifier enabled is a separate qualification target.
+
+
+## Comparing real unattended installers
+
+[F-Droid Basic](https://f-droid.org/packages/org.fdroid.basic/) demonstrates unattended updates without root. [Obtainium's stock installer](https://github.com/ImranR98/Obtainium/blob/main/lib/installers/stock_installer.dart) uses Android's regular PackageInstaller session for eligible packages it manages. Iris requests the same supported no-user-action mode for a verified self-update, identifies the APK as a download, and leaves install ownership and verifier decisions to Android. The first installation and any Android-required approval are separate from a successful unattended update.
+
+Qualification runs the same signed-release test on Android 14 AOSP and Android 16 Google APIs images, without disabling verification, changing install-source ownership, or simulating installer consent in the unattended phase. A version newer than the workflow's pinned test target cannot count as a pass for that target. Android's verification status and message are collected for failures. Neither emulator is proof for a physical phone's Play Protect, firmware or enterprise policy.

@@ -111,12 +111,18 @@ wait_version() {
     cur=$(ver || true)
     echo "version poll: current=$cur want=$want"
     if [ "$cur" = "$want" ]; then return 0; fi
+    if [ -n "$cur" ] && [ "$cur" -gt "$want" ]; then
+      echo "Newer build $cur arrived mid-test; refusing to credit the expected release $want."
+      return 1
+    fi
     if [ "${ALLOW_SYSTEM_TAP:-0}" = 1 ]; then maybe_tap_install || true; fi
     if [ $((k % 3)) -eq 0 ]; then panel_status || true; fi
     k=$((k+1))
     sleep 15; n=$((n+15))
   done
-  echo "Timed out waiting for version $want"; return 1
+  echo "Timed out waiting for version $want"
+  adb logcat -d -s IrisUpdater:I '*:S' || true
+  return 1
 }
 
 echo "Installing previous release (code $PREV_CODE) as the starting point (setup only)"
@@ -130,6 +136,7 @@ adb shell pm list packages -i "$PKG"
 adb shell dumpsys package "$PKG" | grep -E 'targetSdk=|installerPackageName=|updateOwnerPackageName=|android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION: granted=' || true
 adb shell cmd appops get --uid "$PKG" REQUEST_INSTALL_PACKAGES || true
 
+echo "Platform SDK: $(adb shell getprop ro.build.version.sdk)"
 echo "=== Phase A: zero-click auto update (fresh install, no prior update session) ==="
 RETAP_OK=0
 ALLOW_SYSTEM_TAP=0

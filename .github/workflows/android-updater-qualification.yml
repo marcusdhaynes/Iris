@@ -15,6 +15,14 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 34
+            image: default
+          - api: 36
+            image: google_apis
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -59,12 +67,14 @@ jobs:
           gh release download "$LATEST_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'iris-update.json' --dir rel
           gh release download "$PREV_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'Iris.apk' --dir rel
           mv rel/Iris.apk rel/previous.apk
+          jq -e --arg tag "$LATEST_TAG" --argjson code "${LATEST_TAG#iris-android-}"             '.packageName == "com.somniel.iris" and .tag == $tag and .versionCode == $code' rel/iris-update.json
           ls -l rel
       - name: Run updater and auth-handoff qualification on the emulator
         if: steps.release.outputs.ready == 'true'
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.image }}
           arch: x86_64
           profile: pixel_6
           script: sh tools/updater-qualification.sh

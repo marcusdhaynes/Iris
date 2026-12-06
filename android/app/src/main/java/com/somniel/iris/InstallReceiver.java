@@ -8,6 +8,12 @@ public final class InstallReceiver extends BroadcastReceiver {
   android.content.SharedPreferences prefs=Updater.prefs(c);
   if(id<0||id!=prefs.getInt("session",-1))return;
   android.util.Log.i(Updater.LOG,"Install result: version="+version+" session="+id+" status="+result);
+  String message=i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+  if(result!=PackageInstaller.STATUS_SUCCESS&&result!=PackageInstaller.STATUS_PENDING_USER_ACTION&&message!=null){
+   // Log the failure Android actually returned, not data from the release or the user's account.
+   String clean=message.replace('\n',' ').replace('\r',' ');
+   android.util.Log.w(Updater.LOG,"Platform install failure: "+clean.substring(0,Math.min(clean.length(),300)));
+  }
   MainActivity a=MainActivity.current;
   if(result==PackageInstaller.STATUS_PENDING_USER_ACTION){
    Updater.confirmation=i.getParcelableExtra(Intent.EXTRA_INTENT);
@@ -31,7 +37,6 @@ public final class InstallReceiver extends BroadcastReceiver {
    else if(result==PackageInstaller.STATUS_FAILURE_ABORTED)state.putInt("approvalVersion",version);
    else state.putInt("retryVersion",version).putLong("retryAfter",System.currentTimeMillis()+120000);
    state.apply();
-   String message=i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
    String detail=" (code "+result+(message!=null&&!message.isEmpty()?": "+message:"")+")";
    Updater.report(result==PackageInstaller.STATUS_FAILURE_ABORTED?"Update cancelled · Update Now":result==PackageInstaller.STATUS_FAILURE_BLOCKED?"Android blocked the update · review system security":"Update was not installed"+detail+" · retry scheduled");
   }
