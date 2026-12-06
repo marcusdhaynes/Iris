@@ -321,7 +321,7 @@ jobs:
           bash android/ci-gradle.sh :app:assembleDebug :app:lintDebug
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk
           permissions=$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions android/app/build/outputs/apk/debug/app-debug.apk)
-          for permission in RECORD_AUDIO MODIFY_AUDIO_SETTINGS; do
+          for permission in RECORD_AUDIO MODIFY_AUDIO_SETTINGS POST_NOTIFICATIONS FOREGROUND_SERVICE FOREGROUND_SERVICE_SPECIAL_USE; do
             grep -F "android.permission.$permission'" <<< "$permissions"
           done
   android-release:
