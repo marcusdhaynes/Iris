@@ -76,6 +76,21 @@ maybe_tap_install() {
     fi
   fi
 }
+panel_status() {
+  if dump_ui; then
+    python3 - <<'PYEOF'
+import re
+x=open('dump.xml',encoding='utf-8',errors='ignore').read()
+hits=[]
+for m in re.finditer(r'text="([^"]+)"',x):
+    t=m.group(1)
+    if re.search(r'pdate|nstall|ermission|idle|hecking|ownload|etry|onfirm',t) and t not in hits: hits.append(t)
+print("PANEL:", " | ".join(hits[:8]))
+PYEOF
+  fi
+  top=$(adb shell dumpsys activity activities | grep -m1 'topResumedActivity' || true)
+  echo "TOP: $top"
+}
 wait_version() {
   want=$1; limit=$2; n=0
   while [ $n -lt $limit ]; do
@@ -83,6 +98,7 @@ wait_version() {
     echo "version poll: current=$cur want=$want"
     if [ "$cur" = "$want" ]; then return 0; fi
     maybe_tap_install || true
+    panel_status || true
     sleep 15; n=$((n+15))
   done
   echo "Timed out waiting for version $want"; return 1
