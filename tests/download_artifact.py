@@ -10,6 +10,7 @@ import zipfile
 import os
 from pathlib import Path
 import random
+import re
 import subprocess
 import sys
 import tempfile
@@ -113,7 +114,10 @@ def download(repo, run_id, directory):
     token = os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN')
     if not token:
         raise Rejected('Missing artifact API authorization')
-    artifact = qualify_metadata(lambda: fetch(repo, run_id), run_id)
+    artifact_id = os.environ.get('PAGES_ARTIFACT_ID', '')
+    if not re.fullmatch(r'[1-9][0-9]*', artifact_id):
+        raise Rejected('Upload action did not supply a valid artifact ID')
+    artifact = qualify_metadata(lambda: fetch(repo, run_id, artifact_id), run_id, artifact_id=artifact_id)
     return unpack_verified(fetch_zip(repo, artifact, token), artifact, directory)
 
 
@@ -202,7 +206,7 @@ class DownloadTests(unittest.TestCase):
 
     def test_download_by_verified_id(self):
         raw, artifact = self.zip_fixture()
-        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, {'GH_TOKEN': 'test-token'}), patch(__name__ + '.qualify_metadata', return_value=artifact), patch(__name__ + '.fetch_zip', return_value=raw) as get:
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, {'GH_TOKEN': 'test-token', 'PAGES_ARTIFACT_ID': '123'}), patch(__name__ + '.qualify_metadata', return_value=artifact), patch(__name__ + '.fetch_zip', return_value=raw) as get:
             archive = download('owner/repo', '42', Path(temp))
             self.assertEqual(archive.read_bytes(), b'fixture')
             get.assert_called_once_with('owner/repo', artifact, 'test-token')

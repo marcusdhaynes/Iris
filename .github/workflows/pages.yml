@@ -248,17 +248,20 @@ jobs:
           persist-credentials: false
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        id: pages-upload
         with:
           path: web
       - name: Verify Pages artifact is visible to deployment API
         timeout-minutes: 3
         env:
           GH_TOKEN: ${{ github.token }}
+          PAGES_ARTIFACT_ID: ${{ steps.pages-upload.outputs.artifact_id }}
         run: python tests/check_artifact.py
       - name: Independently download and verify uploaded Pages archive
         timeout-minutes: 3
         env:
           GH_TOKEN: ${{ github.token }}
+          PAGES_ARTIFACT_ID: ${{ steps.pages-upload.outputs.artifact_id }}
         run: python tests/download_artifact.py
       - name: Reject stale or non-main publication
         timeout-minutes: 2
