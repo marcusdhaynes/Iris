@@ -126,6 +126,9 @@ adb shell appops set --uid $PKG REQUEST_INSTALL_PACKAGES allow || adb shell cmd 
 adb shell "mkdir -p /sdcard/Android/data/$PKG/files && printf 'iris-data-marker' > /sdcard/Android/data/$PKG/files/marker.txt"
 FIRST_INSTALL=$(adb shell dumpsys package $PKG | grep firstInstallTime | head -1)
 echo "firstInstallTime before: $FIRST_INSTALL"
+adb shell pm list packages -i "$PKG"
+adb shell dumpsys package "$PKG" | grep -E 'targetSdk=|installerPackageName=|updateOwnerPackageName=|android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION: granted=' || true
+adb shell cmd appops get --uid "$PKG" REQUEST_INSTALL_PACKAGES || true
 
 echo "=== Phase A: zero-click auto update (fresh install, no prior update session) ==="
 RETAP_OK=0
@@ -134,7 +137,7 @@ INSTALL_TAPPED=0
 adb logcat -c || true
 adb shell am start -W -n $ACT
 PHASE_A_FAILED=""
-wait_version "$LATEST_CODE" 420 || { PHASE_A_FAILED=1; echo "Phase A diagnostics:"; adb logcat -d > /tmp/logcat.txt 2>/dev/null || true; echo "app process:"; adb shell pidof $PKG || echo "app process NOT running"; echo "--- crash lines:"; grep -m3 -A25 "FATAL EXCEPTION" /tmp/logcat.txt || true; echo "--- app lifecycle lines:"; grep "com.somniel.iris" /tmp/logcat.txt | grep -viE "uiautomator|Renamed" | head -60 || true; echo "--- installer lines:"; grep -iE "packageinstaller|INSTALL_FAILED|abandon" /tmp/logcat.txt | head -40 || true; echo "Phase A FAILED: automatic update did not complete; continuing to Phase B"; }
+wait_version "$LATEST_CODE" 420 || { PHASE_A_FAILED=1; echo "Phase A diagnostics:"; adb logcat -d > /tmp/logcat.txt 2>/dev/null || true; echo "app process:"; adb shell pidof $PKG || echo "app process NOT running"; echo "--- crash lines:"; grep -m3 -A25 "FATAL EXCEPTION" /tmp/logcat.txt || true; echo "--- app lifecycle lines:"; grep "com.somniel.iris" /tmp/logcat.txt | grep -viE "uiautomator|Renamed" | head -60 || true; echo "--- installer lines:"; grep -iE "IrisUpdater|PackageInstaller|PackageVerification|VerifyingSession|VerificationUtils|INSTALL_FAILED|verifier|abandon" /tmp/logcat.txt | tail -160 || true; echo "Phase A FAILED: automatic update did not complete; continuing to Phase B"; }
 if [ -z "$PHASE_A_FAILED" ]; then
 test "$INSTALL_TAPPED" = 0
 echo "Phase A passed: ZERO-TOUCH automatic update on launch; no system taps"
@@ -145,6 +148,7 @@ FIRST_INSTALL_AFTER=$(adb shell dumpsys package $PKG | grep firstInstallTime | h
 echo "firstInstallTime after Phase A: $FIRST_INSTALL_AFTER"
 test "$FIRST_INSTALL" = "$FIRST_INSTALL_AFTER"
 echo "Data preservation verified across the automatic update"
+adb logcat -d -s IrisUpdater:I '*:S' || true
 fi
 
 echo "=== Reset for Phase B: fresh install of the previous release ==="

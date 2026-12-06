@@ -7,6 +7,7 @@ public final class InstallReceiver extends BroadcastReceiver {
   int id=i.getIntExtra("sessionId",-1),version=i.getIntExtra("version",0);
   android.content.SharedPreferences prefs=Updater.prefs(c);
   if(id<0||id!=prefs.getInt("session",-1))return;
+  android.util.Log.i(Updater.LOG,"Install result: version="+version+" session="+id+" status="+result);
   MainActivity a=MainActivity.current;
   if(result==PackageInstaller.STATUS_PENDING_USER_ACTION){
    Updater.confirmation=i.getParcelableExtra(Intent.EXTRA_INTENT);
@@ -20,13 +21,16 @@ public final class InstallReceiver extends BroadcastReceiver {
   Updater.clearSession(c);Updater.confirmation=null;
   if(a!=null)a.releaseInstall();
   if(result==PackageInstaller.STATUS_SUCCESS){
-   prefs.edit().remove("approvalVersion").remove("retryAfter").remove("retryVersion").apply();
+   prefs.edit().remove("approvalVersion").remove("blockedVersion").remove("retryAfter").remove("retryVersion").apply();
    Updater.report("Update installed");
    java.io.File[] files=c.getCacheDir().listFiles();if(files!=null)for(java.io.File f:files)if(f.getName().startsWith("iris-update-"))f.delete();
   }else{
    // A cancelled or blocked installation is not permission to bypass the OS.
-   if(result==PackageInstaller.STATUS_FAILURE_ABORTED||result==PackageInstaller.STATUS_FAILURE_BLOCKED) prefs.edit().putInt("approvalVersion",version).apply();
-   else prefs.edit().putInt("retryVersion",version).putLong("retryAfter",System.currentTimeMillis()+120000).apply();
+   android.content.SharedPreferences.Editor state=prefs.edit().remove("approvalVersion");
+   if(result==PackageInstaller.STATUS_FAILURE_BLOCKED)state.putInt("blockedVersion",version);
+   else if(result==PackageInstaller.STATUS_FAILURE_ABORTED)state.putInt("approvalVersion",version);
+   else state.putInt("retryVersion",version).putLong("retryAfter",System.currentTimeMillis()+120000);
+   state.apply();
    String message=i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
    String detail=" (code "+result+(message!=null&&!message.isEmpty()?": "+message:"")+")";
    Updater.report(result==PackageInstaller.STATUS_FAILURE_ABORTED?"Update cancelled · Update Now":result==PackageInstaller.STATUS_FAILURE_BLOCKED?"Android blocked the update · review system security":"Update was not installed"+detail+" · retry scheduled");

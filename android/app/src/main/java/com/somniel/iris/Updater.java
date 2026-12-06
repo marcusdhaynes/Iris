@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 final class Updater {
  static final String BASE="https://github.com/marcusdhaynes/Iris/releases/";
+ static final String LOG="IrisUpdater";
  static final long MAX=100L*1024*1024;
  static final AtomicBoolean busy=new AtomicBoolean(),automaticQueued=new AtomicBoolean();
  static final ExecutorService executor=Executors.newSingleThreadExecutor();
@@ -68,6 +69,7 @@ final class Updater {
    if(!c.getPackageName().equals(m.getString("packageName"))||version<=0||version>2100000000||!tag.equals("iris-android-"+version)||!hash.matches("[0-9a-f]{64}")||size<=0||size>MAX)throw new IOException("Invalid release manifest");
    if(version<=BuildConfig.VERSION_CODE){report("You're up to date");return;}
    if(!c.getPackageManager().canRequestPackageInstalls()){report("One-time Android install permission required");return;}
+   if(!manual&&prefs.getInt("blockedVersion",0)==version){report("Android blocked the update · review system security");return;}
    if(!manual&&prefs.getInt("approvalVersion",0)==version){report("Android requires confirmation · Update Now");return;}
    if(previous>=0){confirmation=null;clearSession(c);abandon(c,previous);}
    if(!manual&&prefs.getInt("retryVersion",0)==version&&System.currentTimeMillis()<prefs.getLong("retryAfter",0)){report("Update retry scheduled");return;}
@@ -78,7 +80,7 @@ final class Updater {
    MainActivity a=MainActivity.current;
    if(a!=null&&!a.reserveInstall()){report("Update ready · waiting for idle");return;}
    try{install(c,apk,version,manual,a);}catch(Exception e){if(a!=null)a.releaseInstall();throw e;}
-  }catch(Exception e){report(e instanceof FileNotFoundException?"No signed APK release published yet":"Update unavailable · will retry automatically");}
+  }catch(Exception e){android.util.Log.w(LOG,"Update preparation failed: "+e.getClass().getSimpleName());report(e instanceof FileNotFoundException?"No signed APK release published yet":"Update unavailable · will retry automatically");}
   finally{busy.set(false);}
  }
  static HttpURLConnection connection(String text)throws Exception{
@@ -107,6 +109,7 @@ final class Updater {
   abandonMySessions(c);confirmation=null;clearSession(c);
   PackageInstaller.SessionParams p=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
   p.setAppPackageName(c.getPackageName());p.setSize(f.length());p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+  if(Build.VERSION.SDK_INT>=33)p.setPackageSource(PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE);
   int id=pi.createSession(p);
   try(PackageInstaller.Session session=pi.openSession(id);InputStream in=new FileInputStream(f);OutputStream out=session.openWrite("base.apk",0,f.length())){
    byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)out.write(b,0,n);session.fsync(out);out.close();
@@ -114,6 +117,7 @@ final class Updater {
    Intent result=new Intent(c,InstallReceiver.class).putExtra("manual",manual).putExtra("sessionId",id).putExtra("version",version);
    PendingIntent pending=PendingIntent.getBroadcast(c,id,result,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_MUTABLE);
    c.getSharedPreferences("iris_updater",0).edit().putInt("session",id).putInt("sessionVersion",version).putLong("sessionTime",System.currentTimeMillis()).commit();
+   android.util.Log.i(LOG,"Committing signed self-update "+BuildConfig.VERSION_CODE+" -> "+version+"; session="+id+"; manual="+manual);
    report("Installing verified update…");session.commit(pending.getIntentSender());
   }catch(Exception e){pi.abandonSession(id);confirmation=null;clearSession(c);throw e;}
  }
