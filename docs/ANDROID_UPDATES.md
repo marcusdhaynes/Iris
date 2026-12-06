@@ -20,3 +20,4 @@ Automatic post-release qualification runs after the successful CI workflow only 
 ## Session safety (December 2026)
 
 Update checks share one serialized path: the launch, resume, periodic, and scheduled-job checks all funnel through a single in-flight guard, so two checks can never create or abandon installer sessions at the same time. Before a new installer session is created, every stale session the app still owns is abandoned. A stored install confirmation is only ever presented while its installer session is still alive; if the session died (for example it failed verification), the confirmation and the stored session state are discarded and the next check starts clean instead of presenting a dead session to Android's installer.
+The session-safety behavior above shipped in release 171 and is re-verified by the post-release updater qualification on each subsequent release.
