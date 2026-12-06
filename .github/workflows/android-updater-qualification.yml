@@ -49,25 +49,7 @@ jobs:
           set -euo pipefail
           LATEST_TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
           [[ "$LATEST_TAG" =~ ^iris-android-[0-9]+$ ]]
-          gh release list --repo "$GITHUB_REPOSITORY" --limit 30 --json tagName,isDraft,isPrerelease --jq '.[] | select(.isDraft == false and .isPrerelease == false) | .tagName' | grep -E '^iris-android-[0-9]+
-          test -n "$LATEST_TAG" && test -n "$PREV_TAG" && test "$LATEST_TAG" != "$PREV_TAG"
-          echo "LATEST_TAG=$LATEST_TAG" >> "$GITHUB_ENV"
-          echo "PREV_TAG=$PREV_TAG" >> "$GITHUB_ENV"
-          echo "LATEST_CODE=${LATEST_TAG#iris-android-}" >> "$GITHUB_ENV"
-          echo "PREV_CODE=${PREV_TAG#iris-android-}" >> "$GITHUB_ENV"
-          gh release download "$LATEST_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'iris-update.json' --dir rel
-          gh release download "$PREV_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'Iris.apk' --dir rel
-          mv rel/Iris.apk rel/previous.apk
-          ls -l rel
-      - name: Run updater and auth-handoff qualification on the emulator
-        if: steps.release.outputs.ready == 'true'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          profile: pixel_6
-          script: sh tools/updater-qualification.sh
- | sort -t- -k3,3nr > tags.txt
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 30 --json tagName,isDraft,isPrerelease --jq '.[] | select(.isDraft == false and .isPrerelease == false) | .tagName' | grep -E '^iris-android-[0-9]+$' | sort -t- -k3,3nr > tags.txt
           PREV_TAG=$(awk -F- -v latest="${LATEST_TAG#iris-android-}" '$3+0<latest+0 {print;exit}' tags.txt)
           test -n "$LATEST_TAG" && test -n "$PREV_TAG" && test "$LATEST_TAG" != "$PREV_TAG"
           echo "LATEST_TAG=$LATEST_TAG" >> "$GITHUB_ENV"
@@ -79,6 +61,7 @@ jobs:
           mv rel/Iris.apk rel/previous.apk
           ls -l rel
       - name: Run updater and auth-handoff qualification on the emulator
+        if: steps.release.outputs.ready == 'true'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
