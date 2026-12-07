@@ -328,7 +328,7 @@ jobs:
           bash android/ci-gradle.sh :app:assembleDebug :app:lintDebug
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk
           permissions=$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions android/app/build/outputs/apk/debug/app-debug.apk)
-          for permission in RECORD_AUDIO MODIFY_AUDIO_SETTINGS POST_NOTIFICATIONS FOREGROUND_SERVICE FOREGROUND_SERVICE_SPECIAL_USE FOREGROUND_SERVICE_MICROPHONE FOREGROUND_SERVICE_MEDIA_PLAYBACK WAKE_LOCK; do
+          for permission in CAMERA RECORD_AUDIO MODIFY_AUDIO_SETTINGS POST_NOTIFICATIONS FOREGROUND_SERVICE FOREGROUND_SERVICE_SPECIAL_USE FOREGROUND_SERVICE_MICROPHONE FOREGROUND_SERVICE_MEDIA_PLAYBACK WAKE_LOCK; do
             grep -F "android.permission.$permission'" <<< "$permissions"
           done
   android-release:
@@ -370,7 +370,16 @@ jobs:
           EXPECTED_CERT: ${{ vars.IRIS_ANDROID_CERT_SHA256 }}
         run: |
           set -euo pipefail
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          head_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ ! "$head_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Could not verify current main commit"
+            exit 1
+          fi
+          if [[ "$head_sha" != "$GITHUB_SHA" ]]; then
+            echo "::notice::Superseded by $head_sha; stale APK will not be published"
+            echo "APK publication skipped: a newer main commit superseded this run." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           tag="iris-android-$IRIS_VERSION_CODE"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release version already exists; refusing to overwrite"
@@ -390,6 +399,15 @@ jobs:
           test "$cert" = "$(printf '%s' "$EXPECTED_CERT" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           export tag
           python -c 'import hashlib,json,os,pathlib; p=pathlib.Path("Iris.apk"); pathlib.Path("iris-update.json").write_text(json.dumps(dict(packageName="com.somniel.iris",versionCode=int(os.environ["IRIS_VERSION_CODE"]),tag=os.environ["tag"],sha256=hashlib.sha256(p.read_bytes()).hexdigest(),size=p.stat().st_size)))'
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          head_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ ! "$head_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Could not verify current main commit"
+            exit 1
+          fi
+          if [[ "$head_sha" != "$GITHUB_SHA" ]]; then
+            echo "::notice::Superseded by $head_sha; stale APK will not be published"
+            echo "APK publication skipped: a newer main commit superseded this run." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           gh release create "$tag" Iris.apk iris-update.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Iris Android 1.0.$IRIS_VERSION_CODE" --notes "Qualified build $GITHUB_SHA."
           gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest
