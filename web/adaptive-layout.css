@@ -234,3 +234,20 @@ dialog:not(.iris-account-overlay){max-width:calc(100vw - 12px);max-height:calc(v
 .iris-send-empty{opacity:.65}.iris-schedule-open .iris-send-empty{opacity:1}.iris-custom-chat .message-meta{color:var(--bubble-text,inherit)}.iris-preview-chat .chat-compose-row{padding:0 4px}.iris-preview-chat .chat-stream{padding:4px}
 
 .chat-detail .chat-compose-row .account-message-input{min-height:0!important;flex-shrink:1}.chat-detail .chat-compose-row .account-message-input:placeholder-shown{height:var(--chat-control-size)!important}
+
+/* Appearance editor: dedicated full-width preview rows and flush, equal-height color fields. */
+.iris-preview-chat .chat-stream{display:flex!important;flex-direction:column;align-items:stretch}
+.iris-preview-chat .iris-preview-row{display:flex;flex:0 0 auto;width:100%;min-width:0;box-sizing:border-box;margin:0;padding:0}
+.iris-preview-chat .iris-preview-incoming{justify-content:flex-start}
+.iris-preview-chat .iris-preview-outgoing{justify-content:flex-end}
+.iris-preview-chat .iris-preview-row>.bubble{flex:0 1 auto;width:fit-content;min-width:0;max-width:80%;margin:0;overflow-wrap:anywhere}
+.iris-appearance-editor,.iris-theme-form,.iris-bubble-fields{display:grid;gap:0;row-gap:0}
+.iris-theme-section{margin:0;padding:0 4px;border-radius:4px}
+.iris-theme-section summary{margin:0;padding:2px 0;line-height:20px}
+.iris-appearance-row{--iris-color-field-size:24px;min-height:var(--iris-color-field-size);margin:0;padding:0;row-gap:0;box-sizing:border-box}
+.iris-appearance-row .iris-color-control{gap:0;margin:0;padding:0;align-items:center;height:var(--iris-color-field-size)}
+.iris-appearance-row .iris-color-swatch,.iris-appearance-row .iris-hex{box-sizing:border-box;height:var(--iris-color-field-size);min-height:var(--iris-color-field-size);max-height:var(--iris-color-field-size);margin:0}
+.iris-appearance-row .iris-color-swatch{width:var(--iris-color-field-size);min-width:var(--iris-color-field-size);max-width:var(--iris-color-field-size);flex:0 0 var(--iris-color-field-size);aspect-ratio:1;border-radius:0;padding:0}
+.iris-appearance-row .iris-hex{width:72px;border-radius:0;line-height:normal;padding:0 4px}
+.iris-appearance-row .iris-color-pop{top:var(--iris-color-field-size)}
+.iris-appearance-row .iris-compact{margin:0;min-height:24px}
