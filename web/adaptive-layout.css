@@ -251,3 +251,16 @@ dialog:not(.iris-account-overlay){max-width:calc(100vw - 12px);max-height:calc(v
 .iris-appearance-row .iris-hex{width:72px;border-radius:0;line-height:normal;padding:0 4px}
 .iris-appearance-row .iris-color-pop{top:var(--iris-color-field-size)}
 .iris-appearance-row .iris-compact{margin:0;min-height:24px}
+
+/* Compact scheduling and appearance surfaces. */
+.iris-schedule-panel{width:max-content;max-width:100%;right:0;padding:4px;gap:2px}
+.iris-time-fields{grid-template-columns:repeat(6, minmax(0, 40px)) 42px;gap:2px}
+.iris-time-fields .iris-schedule-number,.iris-time-fields .iris-compact{width:100%;min-width:0;box-sizing:border-box;height:23px;min-height:23px;padding:2px 3px;font-size:11px;font-variant-numeric:tabular-nums}
+.iris-time-fields .iris-schedule-number{appearance:textfield;-moz-appearance:textfield}
+.iris-time-fields .iris-schedule-number::-webkit-inner-spin-button,.iris-time-fields .iris-schedule-number::-webkit-outer-spin-button{appearance:none;margin:0}
+.iris-time-segment small{font-size:9px;white-space:nowrap;line-height:12px}
+.iris-schedule-tabs button,.iris-schedule-panel .primary,.iris-schedule-panel .ghost{height:25px;min-height:25px;max-height:25px;padding:2px 6px;border-radius:4px;box-sizing:border-box;font-size:11px}
+.iris-schedule-tabs button:last-child{flex:0 0 auto}.iris-schedule-tabs:has(>.primary:only-child){justify-content:flex-start}.iris-schedule-panel>small:empty,.iris-schedule-jobs:empty{display:none}
+.iris-schedule-repeat .iris-schedule-number{width:40px;min-height:23px}.iris-schedule-repeat select{width:auto;min-width:74px;height:23px}
+@media(max-width:340px){.iris-time-fields{grid-template-columns:repeat(6,minmax(0,1fr)) 36px}.iris-time-segment small{font-size:8px}.iris-schedule-panel{width:100%;max-width:100%}}
+.iris-appearance-editor{font-size:11px;gap:2px}.iris-theme-preview{padding:2px;border-radius:4px}.iris-theme-form{border:1px solid var(--edge);border-radius:4px;padding:2px;gap:0;background:#282a36}.iris-theme-section{border:0;border-top:1px solid var(--edge);padding:0 2px;border-radius:0}.iris-theme-section summary{font-size:11px;line-height:20px;padding:0;color:var(--purple)}.iris-appearance-row{--iris-color-field-size:22px;min-height:22px;gap:3px}.iris-appearance-row[hidden]{display:none!important}.iris-appearance-row .iris-compact{min-height:22px;height:22px;padding:1px 4px;border-radius:3px;font-size:11px}.iris-appearance-row .iris-hex{width:65px}.iris-theme-section .ghost.compact{min-height:22px;font-size:10px;padding:1px 4px}.iris-theme-preview .iris-date-divider{margin:2px 5px}.iris-theme-preview .chat-stream{gap:2px;padding:2px}.iris-theme-preview .iris-preview-row>.bubble{padding:3px 5px}
