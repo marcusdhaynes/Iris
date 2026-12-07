@@ -14,13 +14,13 @@ create or replace function iris.run_scheduled_messages() returns integer languag
 declare job iris.scheduled_messages%rowtype; next_time timestamptz; sent_count integer:=0; tick timestamptz:=clock_timestamp();
 begin
  for job in select * from iris.scheduled_messages where active and next_at<=tick order by next_at limit 100 for update skip locked loop
-  if job.next_at<=job.end_at and (select count(*) from iris.connect_messages where sender=job.owner and created_at>tick-interval '1 minute')<60 then
+  if (job.mode='once' or tick<job.end_at+interval '1 second') and job.next_at<=job.end_at and (select count(*) from iris.connect_messages where sender=job.owner and created_at>tick-interval '1 minute')<60 then
    insert into iris.connect_messages(id,sender,recipient,body,created_at,release_at) values(gen_random_uuid(),job.owner,job.peer,job.body,tick,tick+make_interval(secs=>job.delay_seconds));
    sent_count:=sent_count+1;
   else
-   if job.next_at<=job.end_at then continue;end if;
+   if job.next_at<=job.end_at and (job.mode='once' or tick<job.end_at+interval '1 second') then continue;end if;
   end if;
-  if job.mode='once' then update iris.scheduled_messages set active=false where id=job.id;
+  if job.mode='once' or tick>=job.end_at then update iris.scheduled_messages set active=false where id=job.id;
   else
    next_time:=iris.advance_schedule(job.next_at,job.every_n,job.unit,job.zone);
    if next_time<=tick then next_time:=iris.advance_schedule(tick,job.every_n,job.unit,job.zone);end if;
