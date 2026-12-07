@@ -42,7 +42,7 @@ export function createChatCapture({kind,button,input,row,valid,busy,send,chooseF
  function mark(on){button.classList.toggle('iris-capture-active',on);button.setAttribute('aria-pressed',String(on));if(recordButton){recordButton.textContent=on?'Stop':kind==='picture'?'Capture':'Record';recordButton.setAttribute('aria-pressed',String(on))}}
  function say(text){if(status)status.textContent=text;else notify(text)}
  function clearMedia(){waveStop?.();waveStop=null;stopTracks(stream);stream=null;if(preview){preview.srcObject=null}mark(false)}
- function finish(cancelled=false){if(closed)return;closed=true;request++;clearInterval(monitor);document.removeEventListener('visibilitychange',visibility);closePress?.();if(recording&&cancelled)recording.cancel();recording=null;clearMedia();if(url)URL.revokeObjectURL(url);panel?.remove();button.classList.remove('iris-capture-active');button.removeAttribute('aria-pressed');busy(false);onDone?.()}
+ function finish(cancelled=false){if(closed)return;closed=true;request++;clearInterval(monitor);document.removeEventListener('visibilitychange',visibility);closePress?.();if(recording&&cancelled)recording.cancel();recording=null;clearMedia();if(url)URL.revokeObjectURL(url);panel?.remove();button.classList.remove('iris-capture-active');button.removeAttribute('aria-pressed');button.title=button.getAttribute('aria-label')||'';busy(false);onDone?.()}
  function visibility(){if(document.hidden)finish(true)}
  function observe(){busy(true);document.addEventListener('visibilitychange',visibility);monitor=setInterval(()=>{if(!alive())finish(true)},150)}
  async function getStream(){
@@ -65,8 +65,7 @@ export function createChatCapture({kind,button,input,row,valid,busy,send,chooseF
   if(!recording||finishing)return;finishing=true;const r=recording;recording=null;mark(false);try{const f=await r.stop();captured(f)}catch(e){if(!closed){say(e.message||'Recording failed');if(kind==='voice')finish(true)}}finally{finishing=false}
  }
  async function startRecording(){
-  if(starting||recording||finishing||file||!alive())return;starting=true;const token=request;
-  try{const st=await getStream();if(!alive()||!starting)return;recording=recordStream(st,kind,{onLimit:()=>void stopRecording(),onError:e=>{if(!closed){say(e.message);finish(true)}}});mark(true);if(kind==='voice')waveStop=waveform(st,input,row);say(kind==='voice'?'Recording voice message':'Recording…')}
+  if(starting||recording||finishing||file||!alive())return;starting=true;try{const st=await getStream();if(!alive()||!starting)return;recording=recordStream(st,kind,{onLimit:()=>void stopRecording(),onError:e=>{if(!closed){say(e.message);finish(true)}}});mark(true);if(kind==='voice')waveStop=waveform(st,input,row);if(kind!=='voice')say('Recording…')}
   catch(e){if(!closed){say(e.message||'Allow camera and microphone access');if(kind==='voice')finish(true)}}finally{starting=false}
  }
  async function photo(){if(starting||file||!alive())return;try{captured(await takePhoto(preview))}catch(e){say(e.message)}}
