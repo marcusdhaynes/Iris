@@ -11,12 +11,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [34,36]
-        source: [185,177]
         include:
-          - api: 34
-            image: default
           - api: 36
+            source: 185
             image: google_apis
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09

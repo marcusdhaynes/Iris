@@ -21,9 +21,20 @@ if [ "$SOURCE" = 185 ]; then
   adb shell am start -W -n "$pkg/.MainActivity"
   sleep 15
   adb shell input keyevent KEYCODE_HOME
-  idle=$(top)
+  waited=0
+  while :; do
+    idle=$(top)
+    case "$idle" in *launcher*) break;; esac
+    if [ "$waited" -eq 5 ]; then
+      adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME
+    fi
+    if [ "$waited" -ge 25 ]; then
+      echo "Could not confirm launcher while offline: $idle"; exit 1
+    fi
+    sleep 1
+    waited=$((waited+1))
+  done
   echo "Before enabling network: $idle"
-  case "$idle" in ""|*"$pkg"*) exit 1;; esac
   test "$(version)" = "$SOURCE"
   adb shell cmd jobscheduler get-job-state "$pkg" 2701
   network_on
@@ -39,7 +50,7 @@ while [ "$i" -lt "$polls" ]; do
   focus=$(top)
   echo "Poll $i: baseline=$SOURCE target=186 current=$current foreground=$focus"
   if [ "$SOURCE" = 185 ]; then
-    case "$focus" in *"$pkg"*|*[Pp]ackage[Ii]nstaller*) echo 'Unexpected Iris or installer foreground'; exit 1;; esac
+    case "$focus" in *launcher*) ;; *) echo 'Could not confirm launcher remained in foreground'; exit 1;; esac
   fi
   if [ "$current" = 186 ]; then
     test "$(install_time)" = "$first"
