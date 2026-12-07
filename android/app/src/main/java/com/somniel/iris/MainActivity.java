@@ -33,7 +33,8 @@ public final class MainActivity extends Activity {
  boolean microphoneGranted(){return checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED;}
  String microphoneState(){if(microphoneGranted()){android.media.AudioManager am=getSystemService(android.media.AudioManager.class);if(am!=null&&am.isMicrophoneMute())return "muted";return "granted";}return getPreferences(0).getBoolean("micAsked",false)&&!shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)?"blocked":"prompt";}
  void publishMicrophone(){handler.post(()->{if(web!=null&&current==this&&trusted(Uri.parse(web.getUrl()==null?"":web.getUrl())))web.evaluateJavascript("window.dispatchEvent(new CustomEvent('iris-microphone-state',{detail:{state:"+JSONObject.quote(microphoneState())+"}}))",null);});}
- void finishMicrophone(boolean allowed){PermissionRequest r=mic;mic=null;if(r!=null){try{if(allowed&&trustedOrigin(r.getOrigin())&&trusted(Uri.parse(web.getUrl()==null?"":web.getUrl()))){if(callRequested)ActiveCallService.start(this);r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});}else r.deny();}catch(Exception ignored){}}publishMicrophone();}
+ boolean captureAllowed(PermissionRequest r){for(String resource:r.getResources()){if(PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)){if(!microphoneGranted())return false;}else if(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)){if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)return false;}else return false;}return r.getResources().length>0;}
+ void finishMicrophone(boolean allowed){PermissionRequest r=mic;mic=null;if(r!=null){try{if(allowed&&captureAllowed(r)&&trustedOrigin(r.getOrigin())&&trusted(Uri.parse(web.getUrl()==null?"":web.getUrl()))){if(callRequested&&java.util.Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE))ActiveCallService.start(this);r.grant(r.getResources());}else r.deny();}catch(Exception ignored){}}publishMicrophone();}
  void openMicrophoneSettings(){try{startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));}catch(Exception ignored){publishMicrophone();}}
  final Runnable timer=new Runnable(){public void run(){if(foreground){Updater.checkAsync(MainActivity.this,false);handler.postDelayed(this,30000);}}};
  static boolean trusted(Uri u){return u!=null&&"https".equals(u.getScheme())&&"marcusdhaynes.github.io".equals(u.getHost())&&(u.getPort()==-1||u.getPort()==443)&&u.getPath()!=null&&u.getPath().startsWith("/Iris/");}
@@ -57,12 +58,17 @@ public final class MainActivity extends Activity {
     filePicker=callback;try{startActivityForResult(picker,FILE_REQUEST);}catch(RuntimeException e){cancelFilePicker();}return true;
    }
    @Override public void onPermissionRequest(PermissionRequest r){runOnUiThread(()->{
-    if(!trusted(Uri.parse(web.getUrl()==null?"":web.getUrl()))||!trustedOrigin(r.getOrigin())||!java.util.Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)){r.deny();return;}
-    if(microphoneGranted()){if(callRequested)ActiveCallService.start(MainActivity.this);r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});publishMicrophone();return;}
-    if(micPrompt||mic!=null){r.deny();return;}
-    if("blocked".equals(microphoneState())){r.deny();publishMicrophone();return;}
+    if(!foreground||!trusted(Uri.parse(web.getUrl()==null?"":web.getUrl()))||!trustedOrigin(r.getOrigin())||micPrompt||mic!=null){r.deny();return;}
+    java.util.ArrayList<String> needed=new java.util.ArrayList<>();
+    for(String resource:r.getResources()){
+     if(PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)){if(!microphoneGranted()){if("blocked".equals(microphoneState())){r.deny();publishMicrophone();return;}needed.add(Manifest.permission.RECORD_AUDIO);}}
+     else if(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)){if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)needed.add(Manifest.permission.CAMERA);}
+     else {r.deny();return;}
+    }
+    if(r.getResources().length==0){r.deny();return;}
+    if(needed.isEmpty()){mic=r;finishMicrophone(true);return;}
     mic=r;micPrompt=true;
-    try{getPreferences(0).edit().putBoolean("micAsked",true).apply();requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MIC_REQUEST);}catch(Exception ex){micPrompt=false;finishMicrophone(false);}
+    try{if(needed.contains(Manifest.permission.RECORD_AUDIO))getPreferences(0).edit().putBoolean("micAsked",true).apply();requestPermissions(needed.toArray(new String[0]),MIC_REQUEST);}catch(Exception ex){micPrompt=false;finishMicrophone(false);}
    });}
    @Override public void onPermissionRequestCanceled(PermissionRequest r){runOnUiThread(()->{if(mic==r)mic=null;});}
   });
@@ -108,7 +114,7 @@ public final class MainActivity extends Activity {
  void storeAuthReturn(Intent intent){if(intent==null)return;Uri u=intent.getData();if(u==null||!"com.somniel.iris".equals(u.getScheme())||!"auth".equals(u.getHost())||!"/return".equals(u.getPath()))return;String nonce=u.getQueryParameter("nonce"),code=u.getQueryParameter("code"),error=u.getQueryParameter("error");if(nonce==null||!nonce.matches("[A-Za-z0-9_-]{32}")||(error==null&&(code==null||code.isEmpty()||code.length()>2048)))return;try{JSONObject p=new JSONObject();p.put("nonce",nonce);p.put("code",error==null?code:JSONObject.NULL);p.put("error",error!=null);p.put("received",System.currentTimeMillis());getPreferences(0).edit().putString("authReturn",p.toString()).apply();}catch(Exception ignored){}intent.setData(null);}
  void deliverAuthReturn(){handler.post(()->{if(!authReady||web==null||current!=this)return;try{String stored=getPreferences(0).getString("authReturn","");if(stored.isEmpty())return;JSONObject p=new JSONObject(stored);long elapsed=System.currentTimeMillis()-p.optLong("received");if(elapsed<0||elapsed>300000){getPreferences(0).edit().remove("authReturn").apply();return;}web.evaluateJavascript("window.dispatchEvent(new CustomEvent('iris-native-auth-result',{detail:"+p.toString()+"}))",null);}catch(Exception ignored){}});}
  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request!=FILE_REQUEST)return;ValueCallback<Uri[]> callback=filePicker;filePicker=null;if(callback==null)return;java.util.ArrayList<Uri> chosen=new java.util.ArrayList<>();if(result==RESULT_OK&&data!=null){Uri[] selected=WebChromeClient.FileChooserParams.parseResult(result,data);if(selected!=null)for(Uri u:selected){if(chosen.size()>=8)break;if(u==null||!"content".equals(u.getScheme())||u.getAuthority()==null||u.getAuthority().startsWith(getPackageName()))continue;try{String mime=getContentResolver().getType(u);if(mime!=null&&(mime.startsWith("image/")||mime.startsWith("video/")||mime.startsWith("audio/")))chosen.add(u);}catch(RuntimeException ignored){}}}callback.onReceiveValue(chosen.isEmpty()?null:chosen.toArray(new Uri[0]));}
- @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==MIC_REQUEST){micPrompt=false;finishMicrophone(microphoneGranted());}}
+ @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==MIC_REQUEST){micPrompt=false;finishMicrophone(true);}}
  @Override protected void onResume(){super.onResume();foreground=true;handler.removeCallbacks(timer);handler.post(timer);publish();deliverAuthReturn();publishMicrophone();deliverCallAction();RingService.start(this);if(callRequested)ActiveCallService.start(this);if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('iris-native-resume-call'))",null);}
  @Override protected void onPause(){foreground=false;handler.removeCallbacks(timer);super.onPause();}
  void deliverBubbles(){handler.post(()->{if(bubblesRequested&&ready&&web!=null&&current==this){bubblesRequested=false;web.evaluateJavascript("window.dispatchEvent(new Event('iris-native-show-bubbles'))",null);}});}

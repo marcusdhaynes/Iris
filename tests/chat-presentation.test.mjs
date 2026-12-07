@@ -6,3 +6,5 @@ test('search returns ordered matches without hiding other conversation rows, wit
 test('attachment classification and bubble position remain bounded',()=>{assert.equal(eventType({mime:'image/png'}),'picture');assert.equal(eventType({mime:'video/mp4'}),'video');assert.equal(eventType({kind:'recording'}),'recording');assert.deepEqual(clampBubble(999,-4,320,600),{x:262,y:4})});
 
 test('successive calls group just like consecutive messages, with separate call and message groups',()=>{const events=[e('a',0,'incoming','call'),e('b',1,'incoming','call'),e('c',2,'outgoing','call'),e('d',3,'outgoing','message')];assert.deepEqual(chatGroups(events,chatSettings()).map(g=>g.events.length),[2,1,1])});
+
+test('period spacing is opt-in',()=>{assert.equal(chatSettings().periodSpace,false);assert.equal(chatSettings({periodSpace:true}).periodSpace,true)});
