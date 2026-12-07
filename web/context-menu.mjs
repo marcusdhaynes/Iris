@@ -6,7 +6,7 @@ const eligible=s=>s&&!s.disabled&&s.size<=1&&s.options.length>0;
 function closeMenu(restore=false){
  const state=active;if(!state)return;active=null;
  state.anchor.removeAttribute('aria-expanded');state.anchor.removeAttribute('aria-controls');
- if(state.menu.matches(':popover-open'))state.menu.hidePopover();
+ if(typeof state.menu.hidePopover==='function'&&state.menu.matches(':popover-open'))state.menu.hidePopover();
  state.menu.remove();if(restore&&state.anchor.isConnected)state.anchor.focus({preventScroll:true});
 }
 function place(){
@@ -51,8 +51,8 @@ function openMenu(anchor){
  active={anchor,menu,items,focusIndex:Math.max(0,selected),typed:'',typedAt:0};
  anchor.setAttribute('aria-expanded','true');anchor.setAttribute('aria-controls',menu.id);
  const host=anchor.closest('dialog[open]')||document.body;
- if(typeof menu.showPopover==='function'){menu.setAttribute('popover','manual');host.append(menu);menu.showPopover()}else host.append(menu);
- place();focusAt(active.focusIndex);
+ host.append(menu);if(typeof menu.showPopover==='function'){menu.setAttribute('popover','manual');try{menu.showPopover()}catch{menu.removeAttribute('popover')}}
+ place();if(active)focusAt(active.focusIndex);
 }
 let pointerAnchor=null,pointerAt=0;
 document.addEventListener('pointerdown',e=>{
@@ -72,7 +72,7 @@ document.addEventListener('keydown',e=>{
   if(k==='Enter'||k===' '){e.preventDefault();e.stopPropagation();state.items[state.focusIndex]?.click();return}
   if(k.length===1&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();state.typed=(performance.now()-state.typedAt>600?'':state.typed)+k.toLocaleLowerCase();state.typedAt=performance.now();const i=state.items.findIndex(b=>b.textContent.trim().toLocaleLowerCase().startsWith(state.typed));if(i>=0)focusAt(i);return}
  }
- const select=targetSelect(e);if(eligible(select)&&['Enter',' ','ArrowDown','ArrowUp','Home','End','F4'].includes(e.key)){e.preventDefault();e.stopPropagation();openMenu(select)}
+ const select=targetSelect(e);if(eligible(select)&&(['Enter',' ','ArrowDown','ArrowUp','Home','End','F4'].includes(e.key)||(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey))){e.preventDefault();e.stopPropagation();openMenu(select)}
 },true);
 document.addEventListener('scroll',e=>{if(active&&!active.menu.contains(e.target))place()},true);
 document.addEventListener('close',e=>{if(active&&e.target.contains(active.anchor))closeMenu()},true);
