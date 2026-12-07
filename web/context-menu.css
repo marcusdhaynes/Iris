@@ -1,0 +1,12 @@
+/* One compact menu theme for Iris, without native WebView selector dialogs. */
+.iris-context-select{--menu-bg:#282a36;--menu-border:#44475a;--menu-accent:#bd93f9;--menu-selected:#40364f;position:fixed;inset:auto;z-index:2147483647;display:flex;flex-direction:column;width:max-content;min-width:106px;max-width:min(320px,calc(100vw - 10px));max-height:280px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--menu-border) var(--menu-bg);box-sizing:border-box;padding:2px;margin:0;border:1px solid var(--menu-border);border-radius:7px;background:var(--menu-bg);color:#f8f8f2;box-shadow:0 5px 18px #0009;font:12px/1.2 system-ui,sans-serif;isolation:isolate}
+.iris-context-select .iris-context-option{display:flex;align-items:center;justify-content:space-between;gap:9px;width:100%;min-height:30px;flex:0 0 auto;margin:0;padding:5px 7px;border:0;border-radius:4px;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer;box-shadow:none}
+.iris-context-select .iris-context-option>span:first-child{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.iris-context-select .iris-context-option[aria-selected=true]{background:var(--menu-selected);color:var(--menu-accent)}
+.iris-context-select .iris-context-option:not(:disabled):hover,.iris-context-select .iris-context-option:focus-visible{background:var(--menu-selected);outline:1px solid var(--menu-accent);outline-offset:-1px}
+.iris-context-select .iris-context-option:disabled{opacity:.4;cursor:default}
+.iris-context-select .iris-context-check{display:grid;place-items:center;width:13px;height:13px;flex:0 0 13px;border:1px solid var(--menu-border);border-radius:50%;box-sizing:border-box}
+.iris-context-select .iris-context-option[aria-selected=true] .iris-context-check{border-color:var(--menu-accent)}
+.iris-context-select .iris-context-option[aria-selected=true] .iris-context-check:after{content:'';width:7px;height:7px;border-radius:50%;background:var(--menu-accent)}
+.iris-context-select .iris-context-group{padding:4px 7px 2px;color:#a9a9bb;font-size:10px;font-weight:600}
+.iris-context-select::backdrop{background:transparent;pointer-events:none}
