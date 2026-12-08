@@ -186,7 +186,9 @@ jobs:
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: iris-design-qualification
-          path: tests/design-qualification/*.png
+          path: |
+            tests/design-qualification/*.png
+            tests/design-refinement/*.png
           if-no-files-found: warn
   test:
     name: test

@@ -1,8 +1,11 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-import {mkdir} from 'node:fs/promises';
+import {mkdir,readFile} from 'node:fs/promises';
 const directory='tests/design-qualification';
 await mkdir(directory,{recursive:true});
+const stages=(await readFile('web/luxe-refinement.css','utf8')).split(/(?=\/\* Pass \d+)/).filter(s=>s.trim());
+assert.equal(stages.length,10);
+await mkdir('tests/design-refinement',{recursive:true});
 const browser=await chromium.launch({headless:true,channel:'chrome'});
 const sizes=[[360,780],[390,844],[414,896],[768,1024],[1440,900]];
 let passes=0;
@@ -26,6 +29,19 @@ for(const [width,height] of sizes){
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),name+' horizontal overflow');
   await page.screenshot({path:directory+'/'+String(++passes).padStart(2,'0')+'-'+name+'-'+width+'x'+height+'.png',animations:'disabled'});
   console.log('PASS design '+passes+'/20 '+name+' '+width+'×'+height);
+  if(width===390&&height===844){
+   // Snapshot each cumulative CSS stage on the same fixture and same viewport.
+   // The actual loaded stylesheet is restored before qualification continues.
+   const stylesheet=page.locator('link[href*="luxe-refinement.css"]');
+   await stylesheet.evaluate(n=>n.disabled=true);
+   try{
+    for(let n=0;n<=stages.length;n++){
+     const style=await page.addStyleTag({content:stages.slice(0,n).join('\n')});
+     try{await page.screenshot({path:'tests/design-refinement/'+String(n).padStart(2,'0')+'-'+name+'.png',animations:'disabled'})}
+     finally{await style.evaluate(n=>n.remove())}
+    }
+   }finally{await stylesheet.evaluate(n=>n.disabled=false)}
+  }
  };
  // Exercise actual social renderer, navigation, cards and design tokens.
  await page.getByRole('button',{name:'Home',exact:true}).click();

@@ -1,0 +1,116 @@
+/* Pass 01 — calibrated dark surfaces, typography, contrast. */
+html[data-iris-ui=luxe][data-iris-tone=dark]{--deep:#100f19;--panel-solid:#191725;--panel-raised:#211e30;--ink:#f7f4ff;--muted:#aca4bd;--line:#b19cdb25;--edge:#8e77b347;--luxe-glass:linear-gradient(155deg,#252136,#15131f 85%);--luxe-incoming:linear-gradient(145deg,#29263a,#201d2e)}
+html[data-iris-ui=luxe][data-iris-tone=dark][data-iris-accent=violet]{--luxe-accent:#a776f3;--luxe-glow:#d1a5ff;--luxe-outgoing:linear-gradient(145deg,#493379,#30244d)}
+html[data-iris-ui=luxe] body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-weight:400;letter-spacing:-.012em}
+html[data-iris-ui=luxe] :is(h1,h2,h3,strong,b){font-weight:600}
+/* Pass 02 — chrome and navigation geometry. */
+html[data-iris-ui=luxe] .mast{min-height:50px;padding:6px 12px;background:var(--deep);box-shadow:none;border-color:var(--line)}
+html[data-iris-ui=luxe] .brand b{font-size:24px;font-weight:500;letter-spacing:-.045em}
+html[data-iris-ui=luxe] .brand img{width:29px;height:29px}
+html[data-iris-ui=luxe] .iris-ui-toggle{height:30px;min-height:30px;border-radius:20px}
+html[data-iris-ui=luxe] #nav{gap:4px;padding:5px 10px 8px;border-radius:20px 20px 0 0;background:var(--luxe-glass)}
+html[data-iris-ui=luxe] #nav button{min-height:45px;font-weight:500;font-size:10px}
+@media(max-width:659px){html[data-iris-ui=luxe] .layout{padding:0;gap:0}html[data-iris-ui=luxe] .layout>.pane{border-radius:0;border:0;box-shadow:none}html[data-iris-ui=luxe] .mast{padding:4px 9px}}
+/* Pass 03 — conversation framing, aligned groups and metadata. */
+html[data-iris-ui=luxe] .chat-detail .detail-head{min-height:55px;padding:7px 12px;background:var(--deep)!important}
+html[data-iris-ui=luxe] .chat-detail .detail-head .identity h2{font-size:15px;font-weight:600}
+html[data-iris-ui=luxe] .chat-detail .detail-head .identity small{font-size:10px}
+html[data-iris-ui=luxe] .chat-detail .detail-head .icon-btn{border-radius:50%;background:var(--luxe-glass);border-color:var(--line)}
+html[data-iris-ui=luxe] .chat-stream{padding:12px 11px;gap:8px}
+html[data-iris-ui=luxe] .chat-stream .iris-date-divider{padding:3px 10px;font-size:10px;border-radius:20px;margin:0 auto 5px}
+html[data-iris-ui=luxe] .chat-detail .chat-msg-group .bubble{font-size:13px;line-height:1.32;padding:9px 12px 6px;border-radius:15px!important}
+html[data-iris-ui=luxe] .chat-detail .chat-msg-group .avatar,html[data-iris-ui=luxe] .chat-detail .iris-avatar-spacer{width:30px;height:30px;flex:0 0 30px;align-self:end}
+html[data-iris-ui=luxe] .chat-detail .chat-bubble-stack{max-width:min(86%,420px)}
+html[data-iris-ui=luxe] .chat-detail .message-meta{justify-content:flex-end;gap:4px;font-size:10px;line-height:1.1;margin-top:4px}
+html[data-iris-ui=luxe] .chat-stream .iris-touch-previous{margin-top:-7px}
+/* Pass 04 — call-history sheen and voice-message controls. */
+html[data-iris-ui=luxe][data-iris-tone=dark] .chat-detail .chat-call-card{background:radial-gradient(ellipse at 5% 90%,#3d849a70,transparent 42%),radial-gradient(ellipse at 94% 0,#a65ddc73,transparent 55%),var(--luxe-incoming)!important;box-shadow:inset 0 1px 2px #c3a0ff45,0 4px 14px #0004}
+html[data-iris-ui=luxe][data-iris-tone=dark] .chat-detail .out .chat-call-card{background:radial-gradient(ellipse at 5% 90%,#3d849a70,transparent 42%),radial-gradient(ellipse at 94% 0,#a65ddc73,transparent 55%),var(--luxe-outgoing)!important}
+html[data-iris-ui=luxe] .chat-detail .chat-call-card{min-height:58px;padding:9px 10px;width:min(310px,calc(100vw - 70px))}
+html[data-iris-ui=luxe] .chat-detail .chat-call-card .activity-icon{width:40px;height:40px;flex:0 0 40px}
+html[data-iris-ui=luxe] .chat-detail .iris-attachment-recording{min-height:55px;padding:8px 10px 5px;position:relative}
+html[data-iris-ui=luxe] .chat-detail .iris-audio-player{grid-template-columns:38px max-content minmax(0,1fr);grid-template-rows:34px;gap:6px}
+html[data-iris-ui=luxe] .chat-detail .iris-audio-play{height:36px;width:36px;border-radius:50%}
+html[data-iris-ui=luxe] .chat-detail .iris-audio-time{font-size:10px;font-variant-numeric:tabular-nums}
+html[data-iris-ui=luxe] .chat-detail .iris-audio-seek{height:4px;min-width:0;border-radius:9px}
+html[data-iris-ui=luxe] .chat-detail .iris-inline-options{right:5px;top:3px}
+/* Pass 05 — media containers, selection, and composer. */
+html[data-iris-ui=luxe] .chat-detail :is(.iris-attachment-picture,.iris-attachment-video){width:min(310px,calc(100vw - 70px));padding:7px;border-radius:16px!important}
+html[data-iris-ui=luxe] .chat-detail .iris-inline-player:is(img,video){width:100%;height:auto;max-height:330px;object-fit:cover;border-radius:11px}
+html[data-iris-ui=luxe] .chat-detail .iris-media-actions{gap:7px;margin-top:7px}
+html[data-iris-ui=luxe] .chat-detail .iris-media-action{min-height:34px;font-size:12px;border-radius:11px;display:flex;align-items:center;justify-content:center;gap:6px}
+html[data-iris-ui=luxe] .chat-detail .iris-media-action svg{width:14px;height:14px}
+html[data-iris-ui=luxe] .chat-detail .iris-selected{outline:1.5px solid var(--luxe-glow)!important;box-shadow:0 0 16px rgba(var(--luxe-rgb),.35)!important}
+html[data-iris-ui=luxe] .chat-detail .iris-selected:after{width:22px;height:22px;top:50%;transform:translateY(-50%);left:-26px;border:1px solid var(--luxe-glow);box-shadow:0 0 8px var(--luxe-accent)}
+html[data-iris-ui=luxe] .chat-detail .out .iris-selected:after{left:auto;right:-26px}
+html[data-iris-ui=luxe] .chat-composer{padding:8px 10px;background:var(--deep)!important}
+html[data-iris-ui=luxe] .chat-composer .account-message-input{min-height:36px;font-size:12px;padding-inline:12px}
+html[data-iris-ui=luxe] .chat-compose-row>.primary{box-shadow:0 0 9px rgba(var(--luxe-rgb),.22)}
+/* Pass 06 — immersive call geometry. */
+html[data-iris-ui=luxe] .iris-voice.luxe-connected[open]{position:fixed;inset:0;margin:auto;width:min(440px,100vw);height:min(800px,100dvh);max-width:100vw;max-height:100dvh;padding:clamp(18px,4vh,36px) 22px 20px;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;overflow:auto;background:radial-gradient(ellipse at 50% 18%,rgba(var(--luxe-rgb),.15),transparent 35%),var(--deep)}
+html[data-iris-ui=luxe] .iris-voice.luxe-connected .luxe-call-avatar{width:clamp(100px,36vmin,160px);height:clamp(100px,36vmin,160px);margin:clamp(20px,7vh,65px) auto 9px;flex:none;box-shadow:0 0 22px rgba(var(--luxe-rgb),.55),0 0 65px rgba(var(--luxe-rgb),.18);position:relative}
+html[data-iris-ui=luxe] .iris-voice.luxe-connected .luxe-call-avatar:before{content:'';position:absolute;inset:-18% -22%;border:1px solid #b97dff45;border-radius:50%;transform:rotate(-32deg);box-shadow:inset 0 0 23px #8b54f52b;pointer-events:none}
+html[data-iris-ui=luxe] .iris-voice.luxe-connected h2{font-size:25px;margin:0}
+html[data-iris-ui=luxe] .iris-voice.luxe-connected .voice-quality{order:3;margin:0;font-size:12px}
+html[data-iris-ui=luxe] .iris-voice.luxe-connected .voice-clock{order:4;margin:3px 0;font-size:20px}
+html[data-iris-ui=luxe] .iris-voice.luxe-connected>p:not(.voice-quality){order:2;font-size:12px;margin:0}
+html[data-iris-ui=luxe] .iris-voice.luxe-connected .luxe-call-wave{order:5;width:100%;height:80px;flex:none;margin:14px auto 8px}
+html[data-iris-ui=luxe] .iris-voice.luxe-connected .luxe-call-wave i{height:calc(70px * var(--wave-height) * var(--voice-level));background:linear-gradient(0deg,#9946d4,#bc8af6,#5acbe2);max-width:4px}
+html[data-iris-ui=luxe] .iris-voice.luxe-connected :is(.iris-recording-panel,.voice-tools,audio){order:6;max-width:100%;width:100%}
+html[data-iris-ui=luxe] .iris-voice.luxe-connected .iris-call-actions{order:7;margin-top:auto;width:100%;flex:none}
+@media(max-width:500px){html[data-iris-ui=luxe] .iris-voice.luxe-connected[open]{width:100vw;height:100dvh;border:0;border-radius:0}}
+/* Pass 07 — circular real call controls, not mock buttons. */
+html[data-iris-ui=luxe] .iris-voice.luxe-connected .iris-call-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px;align-items:center}
+html[data-iris-ui=luxe] .iris-voice.luxe-connected .iris-call-actions>button:not(.end-call){width:70px;height:70px;min-height:70px;border-radius:50%;background:var(--luxe-glass);box-shadow:inset 0 1px 3px #ffffff12;border:1px solid var(--edge)}
+html[data-iris-ui=luxe] .luxe-call-control{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font-size:10px}
+html[data-iris-ui=luxe] .luxe-call-control svg{width:25px;height:25px}
+html[data-iris-ui=luxe] .iris-voice.luxe-connected .iris-call-actions>.end-call{width:70px;height:64px;min-height:64px;border-radius:50%;grid-row:auto;grid-column:1/-1;background:radial-gradient(circle at 30% 12%,#ff87aa,#d53369 60%,#991c49);box-shadow:0 0 20px #de397858}
+html[data-iris-ui=luxe] .iris-voice.luxe-connected .voice-more{border-radius:14px;padding:4px;background:var(--luxe-glass)}
+html[data-iris-ui=luxe] .iris-voice.luxe-connected .call-minimize{border:0;background:var(--luxe-glass);border-radius:50%;color:var(--ink)}
+html[data-iris-ui=luxe] .iris-voice.luxe-connected .voice-tools:not(.luxe-tools-open){display:none}
+html[data-iris-ui=luxe] .iris-voice.luxe-connected .iris-recording-panel:not(.luxe-record-open):not(:has(.recording-notice)){display:none}
+/* Pass 08 — social hierarchy, discovery, stories, highlight cards. */
+.luxe-filter-body{display:contents}.luxe-filter-toggle{display:none!important}
+html[data-iris-ui=luxe] .flow-controls{background:var(--deep)!important;padding:8px 10px;gap:5px}
+html[data-iris-ui=luxe] .flow-brand h1{font-size:20px;font-weight:550}
+html[data-iris-ui=luxe] .flow-lenses{gap:5px;padding:2px 0}
+html[data-iris-ui=luxe] .flow-lens{font-size:11px;min-height:31px;padding:5px 10px}
+html[data-iris-ui=luxe] .luxe-filter-toggle{display:flex!important;align-items:center;gap:5px;align-self:flex-start;min-height:25px;padding:3px 8px;font-size:10px;border-radius:15px;border:1px solid var(--line);color:var(--muted);background:var(--panel-solid)}
+html[data-iris-ui=luxe] .luxe-filter-toggle svg{width:12px;height:12px}
+html[data-iris-ui=luxe] .luxe-filter-body:not(.expanded){display:none}
+html[data-iris-ui=luxe] .flow-stream{padding:10px 12px}
+html[data-iris-ui=luxe] .luxe-discover-hero{min-height:130px;border-radius:16px;padding:14px;background:radial-gradient(circle at 76% 18%,#f8b4df95,transparent 14%),linear-gradient(165deg,#4e3a78,#282653 45%,#18182e 76%);box-shadow:inset 0 1px 2px #d9b8ff35}
+html[data-iris-ui=luxe] .luxe-hero-copy strong{font-size:18px;font-weight:600}
+html[data-iris-ui=luxe] .flow-story-section .head h3{font-size:12px;font-weight:600}
+html[data-iris-ui=luxe] .flow-story-row{gap:9px}
+html[data-iris-ui=luxe] .flow-story-ring{width:55px;height:55px;padding:2px}
+html[data-iris-ui=luxe] .flow-story-ring .avatar{width:51px;height:51px;border-width:2px}
+html[data-iris-ui=luxe] .luxe-highlight-grid{gap:9px}
+html[data-iris-ui=luxe] .luxe-highlight-card{border-radius:13px;gap:5px;padding-bottom:10px}
+html[data-iris-ui=luxe] .luxe-highlight-art{height:88px;background:radial-gradient(ellipse at 46% 78%,#ffbad5 0,transparent 30%),radial-gradient(ellipse at 32% 35%,#6a8dd7 0,transparent 40%),radial-gradient(ellipse at 76% 32%,#a25cdf 0,transparent 40%),linear-gradient(150deg,#23274b,#33204e)}
+html[data-iris-ui=luxe] .luxe-highlight-card[data-variant="1"] .luxe-highlight-art{background:radial-gradient(ellipse at 85% -8%,#e9a0ec,transparent 45%),linear-gradient(155deg,#1b2858,#653d97 44%,#2f1f53 52%,#9364e4 55%,#1e1732 80%)}
+/* Pass 09 — full settings page, reduced menu depth. */
+html[data-iris-ui=luxe] .iris-account-overlay[data-panel=settings][open]{position:fixed;inset:0;margin:auto;width:min(420px,100vw)!important;height:min(830px,100dvh);max-height:100dvh;max-width:100vw;padding:12px 14px!important;border-radius:24px;background:var(--deep);overflow:auto}
+html[data-iris-ui=luxe] .iris-account-overlay[data-panel=settings] .iris-account-tabs{margin:4px 0 10px;flex:none}
+html[data-iris-ui=luxe] .iris-account-overlay[data-panel=settings] .iris-settings-panel{gap:12px}
+html[data-iris-ui=luxe] .luxe-settings-profile{padding:10px 12px;border-radius:15px;min-height:60px;background:var(--luxe-glass)}
+html[data-iris-ui=luxe] .luxe-settings-profile .avatar{width:44px;height:44px;font-size:16px}
+html[data-iris-ui=luxe] .iris-settings-menu{border-radius:14px}
+html[data-iris-ui=luxe] .iris-settings-link{min-height:35px;font-size:12px;padding:7px 12px;font-weight:500}
+html[data-iris-ui=luxe] .iris-settings-content{padding-top:0;gap:9px}
+html[data-iris-ui=luxe] .luxe-theme-swatch{height:58px;border-radius:10px}
+html[data-iris-ui=luxe] .luxe-tone-selector{padding:3px;background:var(--luxe-glass)}
+html[data-iris-ui=luxe] .luxe-tone{min-height:32px;font-size:12px}
+html[data-iris-ui=luxe] .luxe-setting-row,html[data-iris-ui=luxe] .luxe-switch-row{min-height:42px;padding:9px 12px}
+@media(max-width:500px){html[data-iris-ui=luxe] .iris-account-overlay[data-panel=settings][open]{height:100dvh;width:100vw!important;border-radius:0;border:0}}
+/* Pass 10 — adaptive details and accessibility. */
+html[data-iris-ui=luxe] .iris-settings-menu .luxe-settings-extra{padding:0 10px 6px}
+html[data-iris-ui=luxe] .luxe-settings-extra summary{cursor:pointer;padding:8px 2px;color:var(--muted);font-size:12px;list-style:none}
+html[data-iris-ui=luxe] .luxe-settings-extra summary::after{content:'+';float:right}
+html[data-iris-ui=luxe] .luxe-settings-extra[open] summary::after{content:'−'}
+html[data-iris-ui=luxe] .luxe-settings-menu .luxe-settings-extra .iris-settings-link{width:100%}
+html[data-iris-ui=luxe] .luxe-settings-menu .iris-settings-link:last-child{border-bottom:0}
+html[data-iris-ui=luxe] :is(button,input,textarea,summary):focus-visible{outline:2px solid var(--luxe-glow);outline-offset:2px}
+html[data-iris-ui=luxe][data-iris-glass=false] :is(.pane,.flow-card,.iris-account-card,dialog,.mast,#nav){background:var(--panel-solid);backdrop-filter:none;box-shadow:none}
+@media(min-width:1000px),(min-width:700px) and (max-height:500px){html[data-iris-ui=luxe] #nav{padding:8px 5px;border-radius:0 18px 18px 0}}
+@media(max-height:520px){html[data-iris-ui=luxe] .iris-voice.luxe-connected[open]{padding:8px 14px;gap:3px}html[data-iris-ui=luxe] .iris-voice.luxe-connected .luxe-call-avatar{width:72px;height:72px;margin:4px auto}html[data-iris-ui=luxe] .iris-voice.luxe-connected .luxe-call-wave{height:25px;margin:3px auto}html[data-iris-ui=luxe] .iris-voice.luxe-connected .iris-call-actions{gap:5px}html[data-iris-ui=luxe] .iris-voice.luxe-connected .iris-call-actions>.end-call{height:44px;min-height:44px;width:54px}}
