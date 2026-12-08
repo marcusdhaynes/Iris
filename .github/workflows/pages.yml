@@ -33,6 +33,9 @@ jobs:
       - name: Test optional stress change classifier
         timeout-minutes: 1
         run: python tests/classify_changes.py --self-test
+      - name: Qualify bounded Gradle dependency outage recovery
+        timeout-minutes: 1
+        run: bash tests/gradle-recovery.test.sh
       - name: Qualify suite-specific HTTP fixture routing
         timeout-minutes: 1
         run: bash tests/ci-local-server.test.sh
@@ -327,6 +330,12 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+      - name: Cache pinned Android dependency artifacts
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+          key: ${{ runner.os }}-${{ runner.arch }}-iris-gradle-8.13-${{ hashFiles('android/settings.gradle', 'android/build.gradle', 'android/app/build.gradle', 'android/gradle.properties') }}
       - name: Compile Android APK and check manifest
         env:
           IRIS_VERSION_CODE: ${{ github.run_number }}
@@ -350,6 +359,12 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+      - name: Cache pinned Android dependency artifacts
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+          key: ${{ runner.os }}-${{ runner.arch }}-iris-gradle-8.13-${{ hashFiles('android/settings.gradle', 'android/build.gradle', 'android/app/build.gradle', 'android/gradle.properties') }}
       - name: Check permanent signing configuration
         id: signing
         env:
