@@ -1,3 +1,6 @@
 /* No visible scrollbars; native scrolling stays enabled. */
 html,body,*,*::before,*::after{scrollbar-width:none!important;-ms-overflow-style:none!important}
 html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important;background:transparent!important}
+
+/* Remove reserved scrollbar gutters as well as the scrollbar tracks. */
+html,body,*{scrollbar-gutter:auto!important}
