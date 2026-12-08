@@ -234,11 +234,11 @@ function installChatSelection(stream,toolbar,p,events){
  const toggle=node=>{const id=node?.dataset.chatEvent;if(!byId.has(id))return;if(chatSelected.has(id))chatSelected.delete(id);else chatSelected.add(id);paint()};
  const target=e=>e.target.closest?.('[data-chat-event]');let hold=0,origin=null;
  const cancel=()=>{clearTimeout(hold);hold=0;origin=null};
- stream.addEventListener('pointerdown',e=>{cancel();const node=target(e);if(!node||e.button!==0)return;origin={x:e.clientX,y:e.clientY,node};hold=setTimeout(()=>{if(!origin||!node.isConnected)return;selectionSuppressUntil=Date.now()+650;toggle(node);cancel()},500)},true);
+ stream.addEventListener('pointerdown',e=>{cancel();selectionSuppressUntil=0;const node=target(e);if(!node||e.button!==0)return;origin={x:e.clientX,y:e.clientY,node};hold=setTimeout(()=>{if(!origin||!node.isConnected)return;selectionSuppressUntil=Date.now()+650;toggle(node);cancel()},500)},true);
  stream.addEventListener('pointermove',e=>{if(origin&&Math.hypot(e.clientX-origin.x,e.clientY-origin.y)>9)cancel()},true);
  for(const name of ['pointerup','pointercancel','scroll','pointerleave'])stream.addEventListener(name,cancel,true);
- stream.addEventListener('click',e=>{const node=target(e);if(!node)return;if(Date.now()<selectionSuppressUntil){e.preventDefault();e.stopImmediatePropagation();return}if(chatSelected.size){e.preventDefault();e.stopImmediatePropagation();toggle(node)}},true);
- stream.addEventListener('contextmenu',e=>{const node=target(e);if(!node)return;e.preventDefault();e.stopImmediatePropagation();cancel();if(Date.now()>=selectionSuppressUntil)toggle(node)},true);
+ stream.addEventListener('click',e=>{const node=target(e);if(!node)return;if(Date.now()<selectionSuppressUntil){selectionSuppressUntil=0;e.preventDefault();e.stopImmediatePropagation();return}if(chatSelected.size){e.preventDefault();e.stopImmediatePropagation();toggle(node)}},true);
+ stream.addEventListener('contextmenu',e=>{const node=target(e);if(!node)return;e.preventDefault();e.stopImmediatePropagation();cancel();if(Date.now()>=selectionSuppressUntil){toggle(node);selectionSuppressUntil=Date.now()+650}},true);
  stream.addEventListener('keydown',e=>{if(e.key==='Escape'&&chatSelected.size){e.preventDefault();chatSelected.clear();paint()}else if((e.key===' '||e.key==='Enter')&&chatSelected.size&&target(e)){e.preventDefault();e.stopImmediatePropagation();toggle(target(e))}},true);
  paint();
 }
