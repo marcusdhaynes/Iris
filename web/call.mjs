@@ -1,5 +1,5 @@
 import {captureMicrophone,microphoneError,captureFailure} from './microphone.mjs?v=58';
-import {preferOpus,tuneVoicePeer} from './audio-quality.mjs?v=61';
+import {preferOpus,tuneVoicePeer} from './audio-quality.mjs?v=91';
 import {transportState} from './voice-network.mjs?v=40';
 export const MAX_CODE=100000;
 export function encodeCode(packet){return JSON.stringify(packet)}
