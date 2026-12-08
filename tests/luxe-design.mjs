@@ -8,11 +8,11 @@ const sizes=[[360,780],[390,844],[414,896],[768,1024],[1440,900]];
 let passes=0;
 try{
 for(const [width,height] of sizes){
- const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});
+ const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',serviceWorkers:'block'});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('https://tbrqqjrzknhdnwcpkqro.supabase.co/**',r=>r.fulfill({contentType:'application/json',body:'{"external":{}}'}));
  await page.goto('http://127.0.0.1:8000/web/');
- const toggle=page.getByRole('switch',{name:'Alternate Iris design'});await toggle.waitFor();
+ const toggle=page.getByRole('switch',{name:'Alternate Iris design'});await toggle.waitFor();await page.locator('#nav button').nth(1).waitFor();
  assert.equal(await toggle.getAttribute('aria-checked'),'false');
  assert.equal(await page.locator('#nav button').count(),2);
  await toggle.click();assert.equal(await toggle.getAttribute('aria-checked'),'true');
@@ -32,7 +32,11 @@ for(const [width,height] of sizes){
  await page.locator('.luxe-discover-hero').waitFor();assert.equal(await page.locator('.luxe-highlight-card').count(),2);
  assert.ok(await page.locator('.luxe-discover-hero').evaluate(n=>getComputedStyle(n).borderRadius==='16px'));
  await check('social',page.locator('.flow-main'));
- // Exercise actual conversation UI using isolated fixture data, not a static mockup.
+ // Isolate conversation transport exactly as the existing Connect browser suite does.
+ // The signed-out account overlay must not handle the fixture's RPC or publish a competing account state.
+ const overlayPattern='**/account-overlay.mjs?*';
+ await page.route(overlayPattern,r=>r.fulfill({contentType:'application/javascript',body:''}));
+ await page.reload();await page.locator('.connect-quick').waitFor();
  await page.getByRole('button',{name:'Chats',exact:true}).click();
  await page.evaluate(()=>{
   const peer={id:'00000000-0000-4000-8000-000000000002',username:'elara',nickname:'Elara',number:'+02000000001',friend:'accepted',saved:true};
@@ -46,6 +50,9 @@ for(const [width,height] of sizes){
  assert.equal(await page.locator('.chat-stream').evaluate(n=>getComputedStyle(n).scrollbarWidth),'none');
  assert.ok(await page.locator('.chat-msg-group .bubble').first().evaluate(n=>getComputedStyle(n).backgroundImage!=='none'));
  await check('chat',page.locator('.chat-detail'));
+ // Restore the actual account module before exercising its call and settings DOM.
+ await page.unroute(overlayPattern);await page.reload();await page.locator('.iris-voice').waitFor({state:'attached'});
+ assert.equal(await toggle.getAttribute('aria-checked'),'true');
  // Inspect the real active-call dialog's design layer with a controlled presentation state.
  await page.evaluate(()=>{const d=document.querySelector('.iris-voice');d.classList.add('luxe-connected');d.querySelector('h2').textContent='Elara';d.querySelector('.luxe-call-face').textContent='E';d.querySelector('.voice-clock').textContent='14:27';d.querySelector('.voice-quality').textContent='Connection quality';d.showModal()});
  assert.equal(await page.locator('.luxe-call-wave i').count(),64);await page.locator('.luxe-call-avatar').waitFor();
@@ -61,7 +68,7 @@ for(const [width,height] of sizes){
  await page.getByRole('button',{name:'Light',exact:true}).click();assert.equal(await page.locator('html').getAttribute('data-iris-tone'),'light');
  await page.getByRole('button',{name:'Dark',exact:true}).click();await page.getByRole('button',{name:'violet accent'}).click();
  await page.keyboard.press('Escape');await account.waitFor({state:'hidden'});
- await page.reload();await page.getByRole('switch',{name:'Alternate Iris design'}).waitFor();assert.equal(await toggle.getAttribute('aria-checked'),'true');
+ await page.reload();await page.locator('#nav button').nth(4).waitFor();assert.equal(await toggle.getAttribute('aria-checked'),'true');
  await toggle.click();assert.equal(await toggle.getAttribute('aria-checked'),'false');assert.equal(await page.locator('#nav button').count(),2);
  assert.deepEqual(errors,[]);await page.close();
 }
