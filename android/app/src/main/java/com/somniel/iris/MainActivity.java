@@ -85,7 +85,7 @@ public final class MainActivity extends Activity {
    });
    WebViewCompat.addWebMessageListener(web,"IrisNativeMicrophone",Collections.singleton(ORIGIN),(v,message,origin,isMainFrame,reply)->{
     if(!isMainFrame||!trustedOrigin(origin)||!trusted(Uri.parse(v.getUrl()==null?"":v.getUrl())))return;
-    String cmd=message.getData();if("status".equals(cmd))publishMicrophone();else if("speed_dials".equals(cmd)){JSONArray slots=p.optJSONArray("slots");if(slots==null||slots.length()!=3||RingService.token(this).isEmpty())return;android.content.SharedPreferences.Editor edit=getSharedPreferences(RingService.PREF,0).edit();for(int x=0;x<3;x++){String peer=slots.optString(x);edit.putString("speed"+(x+1),RingService.validId(peer)?peer:"");}edit.apply();}
+    String cmd=message.getData();if("status".equals(cmd))publishMicrophone();
      else if("settings".equals(cmd))openMicrophoneSettings();else if("call-start".equals(cmd)){if(foreground){callRequested=true;ActiveCallService.start(this);}}else if("call-stop".equals(cmd)){callRequested=false;ActiveCallService.stop(this);}
    });
    WebViewCompat.addWebMessageListener(web,"IrisNativeRing",Collections.singleton(ORIGIN),(v,message,origin,isMainFrame,reply)->{
@@ -94,6 +94,7 @@ public final class MainActivity extends Activity {
      if("configure".equals(cmd)){String token=p.optString("token");if(!token.matches("[0-9a-f]{64}"))return;if(!token.equals(RingService.token(this))){IrisNotice.clear(this);getSharedPreferences(RingService.PREF,0).edit().remove("speed1").remove("speed2").remove("speed3").apply();}getSharedPreferences(RingService.PREF,0).edit().putString(RingService.TOKEN,token).commit();RingService.start(this);if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED&&!getPreferences(0).getBoolean("notificationsAsked",false)){getPreferences(0).edit().putBoolean("notificationsAsked",true).apply();requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},8);}}
      else if("stop".equals(cmd)){RingService.stop(this);answerId=null;ringReady=false;}
      else if("ready".equals(cmd)){ringReady=true;deliverCallAction();}
+     else if("speed_dials".equals(cmd)){JSONArray slots=p.optJSONArray("slots");if(slots==null||slots.length()!=3||RingService.token(this).isEmpty())return;android.content.SharedPreferences.Editor edit=getSharedPreferences(RingService.PREF,0).edit();for(int x=0;x<3;x++){String peer=slots.optString(x);edit.putString("speed"+(x+1),RingService.validId(peer)?peer:"");}edit.apply();}
      else if("settings".equals(cmd)){startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));}
      else if("ack".equals(cmd)&&p.optString("id").equals(answerId))answerId=null;
     }catch(Exception ignored){}

@@ -69,7 +69,7 @@ public final class RingService extends Service {
    if(decline!=null&&decline.equals(id))return;
    String peer=call.optString("peer","Iris caller");if(peer.length()>80)peer=peer.substring(0,80);
    Person person=new Person.Builder().setName(peer.isEmpty()?"Iris caller":peer).setImportant(true).build();
-   Notification.Builder nb=new Notification.Builder(this,CALL_CHANNEL).setSmallIcon(R.drawable.iris_icon).setContentTitle("Incoming Iris call").setContentText(peer).setCategory(Notification.CATEGORY_CALL).setVisibility(Notification.VISIBILITY_PRIVATE).setOngoing(true).setTimeoutAfter(Math.min(remaining,75000)).setContentIntent(openIntent(OPEN,id,13)).setStyle(Notification.CallStyle.forIncomingCall(person,declineIntent(id),openIntent(ANSWER,id,14))).addAction(IrisNotice.action("Message",IrisNotice.ui(this,"incoming_message",8397,null)));
+   Notification.Builder nb=new Notification.Builder(this,CALL_CHANNEL).setSmallIcon(R.drawable.iris_icon).setContentTitle("Incoming Iris call").setContentText(peer).setCategory(Notification.CATEGORY_CALL).setVisibility(Notification.VISIBILITY_PRIVATE).setOngoing(true).setTimeoutAfter(Math.min(remaining,75000)).setContentIntent(openIntent(OPEN,id,13)).setStyle(Notification.CallStyle.forIncomingCall(person,declineIntent(id),openIntent(ANSWER,id,14))).addAction(IrisNotice.action("Message",IrisNotice.ui(this,"incoming_message",8397,call.optString("caller_id"))));
    Notification notice=nb.build();notice.flags|=Notification.FLAG_INSISTENT;
    getSystemService(NotificationManager.class).notify(CALL_NOTIFICATION_ID,notice);shown=id;ringing=true;
   }catch(Exception ignored){}finally{if(conn!=null)conn.disconnect();}
