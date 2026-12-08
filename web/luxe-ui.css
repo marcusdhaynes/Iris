@@ -104,7 +104,7 @@
 :root[data-iris-ui=luxe] .luxe-settings-profile>div:nth-child(2){flex:1;display:grid;gap:3px}
 :root[data-iris-ui=luxe] .iris-settings-menu{display:grid;grid-template-columns:1fr;gap:0;border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--luxe-glass)}
 :root[data-iris-ui=luxe] .iris-settings-link{min-height:35px;padding:8px 10px;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--ink);font-size:12px}
-:root[data-iris-ui=luxe] .iris-settings-link:after{content:'›';margin-left:auto;color:var(--muted);font-size:17px}
+:root[data-iris-ui=luxe] .iris-settings-link:after{content:'';margin-left:auto;margin-right:3px;width:6px;height:6px;flex:none;border-top:1.5px solid var(--muted);border-right:1.5px solid var(--muted);transform:rotate(45deg)}
 :root[data-iris-ui=luxe] .iris-settings-link[aria-pressed=true]{background:var(--luxe-outgoing);color:var(--ink)}
 :root[data-iris-ui=luxe] .iris-settings-content{gap:10px;border:0}
 .luxe-appearance{display:grid;gap:10px}
