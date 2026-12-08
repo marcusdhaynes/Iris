@@ -27,6 +27,11 @@ final class Updater {
  static volatile String status="Checking for updates…";
  static volatile Intent confirmation;
  static volatile boolean manualRequested;
+ static volatile long manualRetryUntil;
+ static final long MANUAL_RETRY_WINDOW=10*60*1000L;
+ static boolean consumeManual(){if(System.currentTimeMillis()>=manualRetryUntil)manualRetryUntil=0;boolean requested=manualRequested||manualRetryUntil>0;manualRequested=false;return requested;}
+ static void deferManual(boolean manual){if(manual&&manualRetryUntil==0)manualRetryUntil=System.currentTimeMillis()+MANUAL_RETRY_WINDOW;}
+ static void finishManual(){manualRetryUntil=0;}
  static volatile long lastAutomatic;
  static void checkIdle(Context c){lastAutomatic=0;checkAsync(c,false);}
  static boolean callBusy(){MainActivity a=MainActivity.current;return ActiveCallService.running||RingService.ringing||(a!=null&&a.callRequested);}
@@ -35,14 +40,14 @@ final class Updater {
  static void abandon(Context c,int id){if(id>=0)try{c.getPackageManager().getPackageInstaller().abandonSession(id);}catch(Exception ignored){}}
  static boolean sessionAlive(Context c,int id){if(id<0)return false;try{return c.getPackageManager().getPackageInstaller().getSessionInfo(id)!=null;}catch(Exception ignored){return false;}}
  static void abandonMySessions(Context c){try{PackageInstaller pi=c.getPackageManager().getPackageInstaller();for(PackageInstaller.SessionInfo info:pi.getMySessions())try{pi.abandonSession(info.getSessionId());}catch(Exception ignored){}}catch(Exception ignored){}}
- static void checkJob(Context c,Runnable done){Context app=c.getApplicationContext();executor.execute(()->{if(!automaticQueued.compareAndSet(false,true)){done.run();return;}try{boolean requested=manualRequested;manualRequested=false;check(app,requested);}finally{automaticQueued.set(false);done.run();if(manualRequested)checkAsync(app,true);}});}
+ static void checkJob(Context c,Runnable done){Context app=c.getApplicationContext();executor.execute(()->{if(!automaticQueued.compareAndSet(false,true)){done.run();return;}try{boolean requested=consumeManual();check(app,requested);}finally{automaticQueued.set(false);done.run();if(manualRequested)checkAsync(app,true);}});}
  static void report(String s){status=s;MainActivity a=MainActivity.current;if(a!=null)a.publish();}
- static void checkAsync(Context c,boolean manual){Context app=c.getApplicationContext();if(manual)manualRequested=true;if(!automaticQueued.compareAndSet(false,true))return;executor.execute(()->{try{boolean requested=manualRequested;manualRequested=false;check(app,requested);}finally{automaticQueued.set(false);if(manualRequested)checkAsync(app,true);}});}
+ static void checkAsync(Context c,boolean manual){Context app=c.getApplicationContext();if(manual){manualRequested=true;manualRetryUntil=System.currentTimeMillis()+MANUAL_RETRY_WINDOW;}if(!automaticQueued.compareAndSet(false,true))return;executor.execute(()->{try{boolean requested=consumeManual();check(app,requested);}finally{automaticQueued.set(false);if(manualRequested)checkAsync(app,true);}});}
  static void check(Context c,boolean manual){
   if(!busy.compareAndSet(false,true))return;
   try{
    android.content.SharedPreferences prefs=prefs(c);
-   if(callBusy()){report("Updates paused during your call");return;}
+   if(callBusy()){deferManual(manual);report("Updates paused during your call");return;}
    int previous=prefs.getInt("session",-1),sessionVersion=prefs.getInt("sessionVersion",0);
    // A stored confirmation is only valid while its installer session is alive.
    // If the session died (for example it failed verification), the confirmation
@@ -52,7 +57,7 @@ final class Updater {
     MainActivity a=MainActivity.current;
     if(a==null||!a.foreground||!a.reserveInstall()){report("Update ready · waiting for idle");return;}
     if(callBusy()){a.releaseInstall();return;}
-    a.launchConfirmation();return;
+    a.launchConfirmation();finishManual();return;
    }
    if(previous>=0){
     PackageInstaller.SessionInfo info=c.getPackageManager().getPackageInstaller().getSessionInfo(previous);
@@ -67,8 +72,8 @@ final class Updater {
    JSONObject m=new JSONObject(new String(readSmall(BASE+"latest/download/iris-update.json"),java.nio.charset.StandardCharsets.UTF_8));
    int version=m.getInt("versionCode");String tag=m.getString("tag"),hash=m.getString("sha256").toLowerCase(Locale.ROOT);long size=m.getLong("size");
    if(!c.getPackageName().equals(m.getString("packageName"))||version<=0||version>2100000000||!tag.equals("iris-android-"+version)||!hash.matches("[0-9a-f]{64}")||size<=0||size>MAX)throw new IOException("Invalid release manifest");
-   if(version<=BuildConfig.VERSION_CODE){report("You're up to date");return;}
-   if(!c.getPackageManager().canRequestPackageInstalls()){report("One-time Android install permission required");return;}
+   if(version<=BuildConfig.VERSION_CODE){finishManual();report("You're up to date");return;}
+   if(!c.getPackageManager().canRequestPackageInstalls()){finishManual();report("One-time Android install permission required");return;}
    if(!manual&&prefs.getInt("blockedVersion",0)==version){report("Android blocked the update · review system security");return;}
    if(!manual&&prefs.getInt("approvalVersion",0)==version){report("Android requires confirmation · Update Now");return;}
    if(previous>=0){confirmation=null;clearSession(c);abandon(c,previous);}
@@ -80,7 +85,7 @@ final class Updater {
    MainActivity a=MainActivity.current;
    if(a!=null&&!a.reserveInstall()){report("Update ready · waiting for idle");return;}
    try{install(c,apk,version,manual,a);}catch(Exception e){if(a!=null)a.releaseInstall();throw e;}
-  }catch(Exception e){android.util.Log.w(LOG,"Update preparation failed: "+e.getClass().getSimpleName());report(e instanceof FileNotFoundException?"No signed APK release published yet":"Update unavailable · will retry automatically");}
+  }catch(Exception e){deferManual(manual);android.util.Log.w(LOG,"Update preparation failed: "+e.getClass().getSimpleName());report(e instanceof FileNotFoundException?"No signed APK release published yet":manual?"Update unavailable · retrying your request":"Update unavailable · will retry automatically");}
   finally{busy.set(false);}
  }
  static HttpURLConnection connection(String text)throws Exception{
@@ -130,7 +135,7 @@ final class Updater {
    stage="commit installer session";
    report("Installing verified update…");
    session.commit(pending.getIntentSender());
-   submitted=true;
+   submitted=true;finishManual();
   }catch(Exception e){
    android.util.Log.w(LOG,"Installer "+stage+" failed: "+e.getClass().getSimpleName());
    // Once Android owns the sealed session, only its callback may resolve it.

@@ -199,10 +199,29 @@ for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
 done
 if [ -z "$coords" ]; then show_texts || true; echo "Could not find Update Now while offline"; exit 1; fi
 test "$(ver)" = "$PREV_CODE"
-# No UI dump or sleep between network restoration and the manual request.
+# Wait for a fresh offline automatic check, maximizing the interval before
+# the next automatic poll. This also supports older signed source APKs
+# which did not retain a manual request after a DNS failure.
+adb logcat -c || true
+offline_seen=0
+for attempt in $(seq 1 40); do
+  if adb logcat -d -s IrisUpdater:W '*:S' | grep -q 'Update preparation failed:'; then offline_seen=1; break; fi
+  sleep 1
+done
+test "$offline_seen" = 1
+restore_network
+# A network toggle is not a connectivity barrier: Android DNS can lag.
+# Wait until the actual update host resolves before tapping exactly once.
+network_ready=0
+for attempt in $(seq 1 18); do
+  if adb shell 'ping -c 1 -W 1 github.com 2>&1' | grep -Eq '^PING github.com \([0-9a-fA-F:.]+\)'; then network_ready=1; break; fi
+  sleep 1
+done
+test "$network_ready" = 1
+test "$(ver)" = "$PREV_CODE"
 # shellcheck disable=SC2086
 set -- $coords
-adb shell "cmd connectivity airplane-mode disable; svc wifi enable; svc data enable; input tap $1 $2"
+adb shell input tap "$1" "$2"
 wait_version "$LATEST_CODE" 360
 # An automatic update racing the tap must never be credited as manual success.
 adb logcat -d -s IrisUpdater:I '*:S' > /tmp/iris-phase-b-updater.log
