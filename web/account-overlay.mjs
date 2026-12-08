@@ -285,9 +285,9 @@ let nativeExchange=false;
 async function receiveNative(packet){if(!nativeAuth||nativeExchange)return;const r=takeNativeResult(localStorage,packet);if(!r)return;nativeExchange=true;try{if(r.error)throw Error('Sign-in cancelled. Try again.');await account.exchangeCode(r.code,r.verifier);await enter();open()}catch(e){say(e.message);open()}finally{nativeExchange=false;busy=false;member.inert=false;authControls();try{window.IrisNativeAuth.postMessage(JSON.stringify({action:'ack',nonce:packet.nonce}))}catch{}}}
 let restoreTimer=0,restoreRunning=false;
 async function resumeSavedSession(){
- if(restoreRunning||busy)return;
+ if(restoreRunning)return;if(busy){if(account.hasSavedSession){clearTimeout(restoreTimer);restoreTimer=setTimeout(()=>void resumeSavedSession(),15000);}return;}
  if(!account.hasSavedSession)return;
- restoreRunning=true;clearTimeout(restoreTimer);
+ restoreRunning=true;clearTimeout(restoreTimer);restoreTimer=0;
  try{if(await account.restore())await enter();}
  catch(e){if(account.hasSavedSession){say('Reconnecting to your saved session…');restoreTimer=setTimeout(()=>void resumeSavedSession(),15000);}else{say(e.message);open();}}
  finally{restoreRunning=false;}

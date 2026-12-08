@@ -21,15 +21,16 @@ export class SomnielIdentity {
   sessionChanged(){const r=this.#read();return this.#persisted&&r!==undefined&&(!r||!!(this.#session&&r.session&&this.#session!==r.session));}
   store(){try{if(this.#refresh&&this.storage){this.storage.setItem(this.sessionKey,JSON.stringify({refresh:this.#refresh,session:this.#session}));this.#persisted=true;}}catch{}}
   #locked(fn){return this.locks?.request?this.locks.request('somniel-refresh:'+this.sessionKey,fn):fn();}
-  async restore(){const saved=this.#read();if(!saved)return false;return this.restoreWith(saved.refresh);}
+  async restore(){const saved=this.#read();if(!saved)return false;await this.#renew(saved.refresh,saved);return !!this.#token;}
   async restoreWith(refresh){if(!refresh)return false;await this.#renew(refresh);return !!this.#token;}
-  #renew(fallback){
+  #renew(fallback,initial=null){
     if(this.#refreshing)return this.#refreshing;
     if(this.clock()<this.#retryAt&&this.#lastError)return Promise.reject(this.#lastError);
     const gen=this.#generation;
     this.#refreshing=this.#locked(async()=>{
       if(gen!==this.#generation)throw Error('Session ended.');
       const saved=this.#read();
+      if(initial&&(!saved||(initial.session&&saved.session&&initial.session!==saved.session)))throw Error('Session ended before restoration.');
       if(this.sessionChanged()){this.#reset();this.onSessionLost();throw Error('Session ended in another tab.');}
       const refresh=saved?.refresh||fallback||this.#refresh;
       const session=saved?.session||this.#session||globalThis.crypto.randomUUID();
@@ -45,7 +46,7 @@ export class SomnielIdentity {
         this.#session=session;this.#set(data);this.#retryAt=0;this.#lastError=null;
       }catch(e){
         if(gen===this.#generation){
-          if(e.authInvalid===true){const active=!!this.#token;const current=this.#read();if(!current||current.refresh===refresh||current.session===session)this.clear();else this.#reset();if(active)this.onSessionLost();}
+          if(e.authInvalid===true){const active=!!this.#token;const current=this.#read();if(!current||current.refresh===refresh)this.clear();else this.#reset();if(active)this.onSessionLost();}
           else{this.#lastError=e;this.#retryAt=this.clock()+5000;}
         }
         throw e;
