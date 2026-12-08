@@ -147,6 +147,7 @@ jobs:
           ci_start_server "$SUITE" /tmp/iris-test-server.log
           case "$SUITE" in
             layout)
+              timeout --kill-after=10s 180s node tests/luxe-design.mjs
               timeout --kill-after=10s 180s node tests/adaptive-layout.mjs
               timeout --kill-after=10s 300s node tests/browser.mjs
               timeout --kill-after=10s 300s node tests/connect-browser.mjs
@@ -177,6 +178,13 @@ jobs:
               ;;
             *) echo "Unknown suite: $SUITE" >&2; exit 1 ;;
           esac
+      - name: Upload alternate UI design qualification screenshots
+        if: ${{ always() && matrix.suite == 'layout' }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: iris-design-qualification
+          path: tests/design-qualification/*.png
+          if-no-files-found: warn
   test:
     name: test
     if: ${{ always() }}

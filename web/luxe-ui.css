@@ -145,3 +145,18 @@
 :root[data-iris-ui=luxe][data-iris-dynamic=false] :is(.primary,.me,.iris-ui-toggle,.flow-story-ring){box-shadow:none}
 @media(max-height:480px){:root[data-iris-ui=luxe] .iris-voice.luxe-connected .luxe-call-avatar{width:62px;height:62px;margin:2px auto}:root[data-iris-ui=luxe] .iris-voice.luxe-connected .luxe-call-wave{height:24px}:root[data-iris-ui=luxe] #nav button{min-height:34px}:root[data-iris-ui=luxe] #nav button[data-luxe-extra=Create]{height:34px;flex-basis:34px}}
 @media(prefers-reduced-motion:reduce){.iris-ui-switch-track span,.luxe-call-wave i{transition:none!important}}
+
+/* Desktop uses the same five destinations in the existing rail. */
+@media(min-width:1000px),(min-width:700px) and (max-height:500px){:root[data-iris-ui=luxe] #nav{flex-direction:column;justify-content:flex-start;align-items:center;border-radius:0 18px 18px 0;padding:8px 5px;gap:7px}:root[data-iris-ui=luxe] #nav button{flex:0 0 auto;width:100%;min-height:52px}:root[data-iris-ui=luxe] #nav button[data-luxe-extra=Create]{width:48px;min-height:48px;height:48px;flex:0 0 48px}}
+:root[data-iris-ui=luxe] .chat-detail .chat-call-card .activity-text small{color:var(--muted)}
+:root[data-iris-ui=luxe] .chat-detail .iris-audio-player{grid-template-columns:32px max-content minmax(0,1fr);gap:6px}
+:root[data-iris-ui=luxe] .chat-detail .iris-audio-play{width:32px;height:32px}
+:root[data-iris-ui=luxe] .iris-selection-toolbar{background:var(--luxe-glass);border-color:var(--line)}
+:root[data-iris-ui=luxe] .chat-detail .iris-selected{overflow:visible}
+:root[data-iris-ui=luxe] .iris-voice.luxe-connected .iris-call-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-items:center;align-items:center}
+:root[data-iris-ui=luxe] .iris-voice.luxe-connected .iris-call-actions>button:not(.end-call){width:76px;min-height:52px;border-radius:26px}
+:root[data-iris-ui=luxe] .iris-voice.luxe-connected .iris-call-actions>.end-call{grid-row:3;grid-column:1/-1;width:68px;height:52px;min-height:52px;border-radius:50%;font-size:12px}
+:root[data-iris-ui=luxe] .iris-voice.luxe-connected .iris-call-actions>.voice-more{grid-column:1/-1;width:100%}
+:root[data-iris-ui=luxe] .direct-call .call-panel,:root[data-iris-ui=luxe] .direct-call .context-tile{background:var(--luxe-glass);border:1px solid var(--line);border-radius:18px}
+:root[data-iris-ui=luxe] .luxe-appearance .luxe-setting-row strong{text-transform:capitalize}
+*{scrollbar-gutter:auto!important}
