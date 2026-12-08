@@ -36,7 +36,7 @@ for(const [width,height] of sizes){
    await stylesheet.evaluate(n=>n.disabled=true);
    try{
     for(let n=0;n<=stages.length;n++){
-     const style=await page.addStyleTag({content:stages.slice(0,n).join('\n')});
+     const style=await page.addStyleTag({content:stages.slice(0,n).join('\n')||'/* unrefined stylesheet baseline */'});
      try{await page.screenshot({path:'tests/design-refinement/'+String(n).padStart(2,'0')+'-'+name+'.png',animations:'disabled'})}
      finally{await style.evaluate(n=>n.remove())}
     }
