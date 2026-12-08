@@ -172,18 +172,45 @@ RETAP_OK=0
 ALLOW_SYSTEM_TAP=1
 INSTALL_TAPPED=0
 echo "=== Phase B: single-click update via Your profile -> Settings -> Updates -> Update Now ==="
+# Airplane mode alone can leave Wi-Fi active (especially on API 34).
+# Isolate the network before launch, then find the button BEFORE restoring it.
+# Restore connectivity even if a UI assertion fails.
+restore_network() {
+  adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 0
+  adb shell svc wifi enable
+  adb shell svc data enable
+}
+trap 'restore_network || true' 0
 adb shell cmd connectivity airplane-mode enable || adb shell settings put global airplane_mode_on 1
+adb shell svc wifi disable
+adb shell svc data disable
+adb logcat -c || true
 adb shell am start -W -n $ACT
 tap_named "Your profile" || { echo "Could not find Your profile button"; exit 1; }
 sleep 3
 tap_named "Settings" || { echo "Could not find Settings tab"; exit 1; }
 sleep 3
 tap_named "Updates" || { echo "Could not find Updates section"; exit 1; }
-sleep 3
-adb shell cmd connectivity airplane-mode disable || adb shell settings put global airplane_mode_on 0
-sleep 3
-tap_named "Update Now" || { echo "Could not find Update Now button"; exit 1; }
+coords=""
+for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+  if dump_ui; then coords=$(find_text "Update Now" || true); fi
+  [ -z "$coords" ] || break
+  sleep 2
+done
+if [ -z "$coords" ]; then show_texts || true; echo "Could not find Update Now while offline"; exit 1; fi
+test "$(ver)" = "$PREV_CODE"
+# No UI dump or sleep between network restoration and the manual request.
+# shellcheck disable=SC2086
+set -- $coords
+adb shell "cmd connectivity airplane-mode disable; svc wifi enable; svc data enable; input tap $1 $2"
 wait_version "$LATEST_CODE" 360
+# An automatic update racing the tap must never be credited as manual success.
+adb logcat -d -s IrisUpdater:I '*:S' > /tmp/iris-phase-b-updater.log
+cat /tmp/iris-phase-b-updater.log
+grep -E "Committing signed self-update ${PREV_CODE} -> ${LATEST_CODE};.*manual=true" /tmp/iris-phase-b-updater.log || {
+  echo "FAIL: latest APK installed but a manual commit was not observed"; exit 1;
+}
+trap - 0
 echo "Phase B passed: built-in updater installed latest after one tap on Update Now (system Install tap needed: $INSTALL_TAPPED)"
 sleep 5
 adb shell am start -W -n $ACT || true
