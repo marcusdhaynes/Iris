@@ -49,7 +49,6 @@ public final class RingService extends Service {
   if(!active)return;String secret=token(this);if(secret.isEmpty()){stopSelf();return;}
   MainActivity ui=MainActivity.current;
   if(decline==null&&ui!=null&&ui.foreground&&ui.authReady){hide();return;}
-  if(decline==null)pollMessages();
   HttpURLConnection conn=null;
   try{
    JSONObject body=new JSONObject().put("p_token",secret).put("p_decline",decline==null?JSONObject.NULL:decline);
@@ -72,7 +71,7 @@ public final class RingService extends Service {
    Notification.Builder nb=new Notification.Builder(this,CALL_CHANNEL).setSmallIcon(R.drawable.iris_icon).setContentTitle("Incoming Iris call").setContentText(peer).setCategory(Notification.CATEGORY_CALL).setVisibility(Notification.VISIBILITY_PRIVATE).setOngoing(true).setTimeoutAfter(Math.min(remaining,75000)).setContentIntent(openIntent(OPEN,id,13)).setStyle(Notification.CallStyle.forIncomingCall(person,declineIntent(id),openIntent(ANSWER,id,14))).addAction(IrisNotice.action("Message",IrisNotice.ui(this,"incoming_message",8397,call.optString("caller_id"))));
    Notification notice=nb.build();notice.flags|=Notification.FLAG_INSISTENT;
    getSystemService(NotificationManager.class).notify(CALL_NOTIFICATION_ID,notice);shown=id;ringing=true;
-  }catch(Exception ignored){}finally{if(conn!=null)conn.disconnect();}
+  }catch(Exception ignored){}finally{if(conn!=null)conn.disconnect();if(decline==null)pollMessages();}
  }
  @Override public void onDestroy(){active=false;worker.shutdownNow();hide();super.onDestroy();}
  @Override public IBinder onBind(Intent i){return null;}

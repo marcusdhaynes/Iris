@@ -233,7 +233,7 @@ dialog:not(.iris-account-overlay){max-width:calc(100vw - 12px);max-height:calc(v
 
 .iris-send-empty{opacity:.65}.iris-schedule-open .iris-send-empty{opacity:1}.iris-custom-chat .message-meta{color:var(--bubble-text,inherit)}.iris-preview-chat .chat-compose-row{padding:0 4px}.iris-preview-chat .chat-stream{padding:4px}
 
-.chat-detail .chat-compose-row .account-message-input{min-height:0!important;flex-shrink:1}.chat-detail .chat-compose-row .account-message-input:placeholder-shown{height:var(--chat-control-size)!important}
+.chat-detail .chat-compose-row .account-message-input{min-height:0!important;flex-shrink:1}.chat-detail .chat-compose-row .account-message-input:placeholder-shown:not(.iris-voice-recording){height:var(--chat-control-size)!important}
 
 /* Appearance editor: dedicated full-width preview rows and flush, equal-height color fields. */
 .iris-preview-chat .chat-stream{display:flex!important;flex-direction:column;align-items:stretch}
@@ -278,3 +278,5 @@ dialog:not(.iris-account-overlay){max-width:calc(100vw - 12px);max-height:calc(v
 
 /* Preserve input baseline when voice activity expands the textarea upward. */
 .chat-detail .chat-compose-row .account-message-input.iris-voice-recording{min-height:var(--chat-control-size)!important;max-height:160px!important}.iris-attachment-frame .iris-inline-options{opacity:.95}.iris-reply-composer{position:absolute;bottom:100%;left:4px;right:4px;z-index:5}.chat-composer:has(.iris-reply-composer) .account-message-input:focus{scroll-margin-top:22px}
+
+.iris-local-recording .iris-local-audio-host{min-width:0;width:100%}.iris-local-recording .iris-audio-player{width:100%}.iris-local-recording{width:min(241px,calc(100vw - 85px))}.chat-detail .chat-compose-row .account-message-input.iris-voice-recording{max-height:160px!important}
