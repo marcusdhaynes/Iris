@@ -34,7 +34,7 @@ final class Updater {
  static void finishManual(){manualRetryUntil=0;}
  static volatile long lastAutomatic;
  static void checkIdle(Context c){lastAutomatic=0;checkAsync(c,false);}
- static boolean callBusy(){MainActivity a=MainActivity.current;return ActiveCallService.running||RingService.ringing||(a!=null&&a.callRequested);}
+ static boolean callBusy(){MainActivity a=MainActivity.current;return CarrierCallService.busy()||ActiveCallService.running||RingService.ringing||(a!=null&&a.callRequested);}
  static android.content.SharedPreferences prefs(Context c){return c.getSharedPreferences("iris_updater",0);}
  static void clearSession(Context c){prefs(c).edit().remove("session").remove("sessionTime").remove("sessionVersion").apply();}
  static void abandon(Context c,int id){if(id>=0)try{c.getPackageManager().getPackageInstaller().abandonSession(id);}catch(Exception ignored){}}

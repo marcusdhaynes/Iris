@@ -74,6 +74,10 @@ public final class MainActivity extends Activity {
    @Override public void onPermissionRequestCanceled(PermissionRequest r){runOnUiThread(()->{if(mic==r)mic=null;});}
   });
   if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)){
+   WebViewCompat.addWebMessageListener(web,"IrisNativeDefaults",Collections.singleton(ORIGIN),(v,message,origin,isMainFrame,reply)->{
+    if(!isMainFrame||!foreground||!trustedOrigin(origin)||!trusted(Uri.parse(v.getUrl()==null?"":v.getUrl())))return;
+    if("settings".equals(message.getData()))startActivity(new Intent(this,DefaultAppsActivity.class));
+   });
    WebViewCompat.addWebMessageListener(web,"IrisNativeUpdate",Collections.singleton(ORIGIN),(v,message,origin,isMainFrame,reply)->{
     if(!isMainFrame||!trusted(Uri.parse(v.getUrl()==null?"":v.getUrl())))return;
     String cmd=message.getData();

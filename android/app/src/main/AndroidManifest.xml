@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
  <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.CALL_PHONE"/>
+ <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
  <uses-permission android:name="android.permission.RECORD_AUDIO"/>
  <uses-permission android:name="android.permission.CAMERA"/>
@@ -20,6 +22,18 @@
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
    <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="com.somniel.iris" android:host="auth" android:path="/return"/></intent-filter>
   </activity>
+  <activity android:name=".CarrierDialerActivity" android:exported="true" android:launchMode="singleTop">
+   <intent-filter><action android:name="android.intent.action.DIAL"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+   <intent-filter><action android:name="android.intent.action.DIAL"/><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="tel"/></intent-filter>
+  </activity>
+  <activity android:name=".CarrierCallActivity" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true" android:launchMode="singleTop"/>
+  <activity android:name=".DefaultAppsActivity" android:exported="false"/>
+  <service android:name=".CarrierCallService" android:exported="true" android:permission="android.permission.BIND_INCALL_SERVICE">
+   <meta-data android:name="android.telecom.IN_CALL_SERVICE_UI" android:value="true"/>
+   <meta-data android:name="android.telecom.IN_CALL_SERVICE_CAR_MODE_UI" android:value="false"/>
+   <intent-filter><action android:name="android.telecom.InCallService"/></intent-filter>
+  </service>
+  <receiver android:name=".CarrierCallAction" android:exported="false"/>
   <provider android:name="androidx.core.content.FileProvider" android:authorities="com.somniel.iris.files" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"/></provider>
   <service android:name=".ActiveCallService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="microphone|mediaPlayback"/>
   <service android:name=".RingService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="specialUse">
