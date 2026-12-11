@@ -132,7 +132,7 @@ country.addEventListener('change',()=>{dialCountry=country.value;storeDialCountr
 const erase=ib('Delete Last Digit','back',()=>set(dial.slice(0,-1)));const d=sheet('Dial or text','',[box('iris-dial-field',country,input,erase),box('dial-grid',...['1','2','3','4','5','6','7','8','9','+','0','00'].map(k=>btn(k,()=>set(dial+k),'dial-key'))),call,routeHint,status,more]);d.classList.add('iris-dialer');set(dial);input.focus()}
 function openInternetCall(initial=''){dialpad(typeof initial==='string'?initial:'')}
 window.addEventListener('iris-show-dialer',e=>dialpad(String(e.detail||'')));
-window.addEventListener('iris-system-compose',e=>{const value=String(e.detail||'');if(/^\\+?[0-9. -]{1,40}$/.test(value))findPeer(value)});
+window.addEventListener('iris-system-compose',e=>{const value=String(e.detail||'');if(!/^\+?[0-9. ()-]{1,40}$/.test(value))return;const normalized=normalizeNumber(value,preferredDialCountry());if(normalized)findPeer(normalized);else toast('Enter a complete international phone number.')});
 let hub={signedIn:false,localId:'',devices:[],messages:[]},devicePeer='',deviceDrafts=new Map(),deviceSending=new Set(),deviceErrors=new Map(),deviceRead=new Set();
 function deviceEvent(name,detail){window.dispatchEvent(new CustomEvent(name,{detail}))}
 function sendDevice(peer){if(deviceSending.has(peer))return;const draft=deviceDrafts.get(peer)||'';if(!draft.trim())return;const id=crypto.randomUUID();deviceSending.add(peer);deviceErrors.delete(peer);render();deviceEvent('iris-device-message',{peer,id,body:draft,complete:(error)=>{deviceSending.delete(peer);if(error)deviceErrors.set(peer,error.message||'Message Not Sent');else if(deviceDrafts.get(peer)===draft)deviceDrafts.delete(peer);if(state.view==='Connect'&&hub.signedIn)render()}})}

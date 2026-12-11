@@ -346,6 +346,7 @@ jobs:
           source android/ci-sdk.sh
           bash android/ci-gradle.sh :app:assembleDebug :app:lintDebug
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk
+          python3 tests/default-apps-manifest.py
           permissions=$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions android/app/build/outputs/apk/debug/app-debug.apk)
           for permission in CAMERA RECORD_AUDIO MODIFY_AUDIO_SETTINGS POST_NOTIFICATIONS FOREGROUND_SERVICE FOREGROUND_SERVICE_SPECIAL_USE FOREGROUND_SERVICE_MICROPHONE FOREGROUND_SERVICE_MEDIA_PLAYBACK WAKE_LOCK; do
             grep -F "android.permission.$permission'" <<< "$permissions"
