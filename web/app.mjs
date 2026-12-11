@@ -1,10 +1,10 @@
 import {getDesign,setDesign} from './luxe-ui.mjs?v=100';
 import {workspaceMemory,rememberWorkspace,connectMemory,rememberConnect,settingsScroll,rememberSettingsScroll} from './navigation-memory.mjs?v=100';
-import {audioPlayer} from './iris-audio-player.mjs?v=91';
+import {audioPlayer} from './iris-audio-player.mjs?v=103';
 import {InlineMedia,canLoadInline} from './inline-media.mjs?v=91';
 import {bindCapturePress,createChatCapture} from './chat-capture.mjs?v=89';
-import {normalizeAppearance,formatDate,bubbleStyle,applyAppearance,appearanceEditor} from './chat-appearance.mjs?v=81';
-import {schedulePanel} from './chat-schedule.mjs?v=81';
+import {normalizeAppearance,formatDate,bubbleStyle,applyAppearance,appearanceEditor} from './chat-appearance.mjs?v=103';
+import {schedulePanel} from './chat-schedule.mjs?v=103';
 import {TYPES as SEND_TYPES,protectionSettings as sendProtectionSettings,delayFor,mediaType,mediaAllowed,remaining,encodeMedia,decodeMedia} from './send-protection.mjs?v=73';
 import {autoAnswerEnabled,setAutoAnswer} from './auto-answer.mjs?v=72';
 import {emojiCatalog,filterEmoji,insertEmoji} from './emoji-picker.mjs?v=68';
@@ -32,7 +32,7 @@ function btn(label,fn,cls='',i){const b=el('button',cls);b.type='button';if(i)b.
 function ib(label,i,fn){const b=btn('',fn,'icon-btn',i);b.setAttribute('aria-label',label);b.title=label;return b}
 function av(name,color=0,cls=''){return el('div','avatar a'+color+' '+cls,name.replace(/^@/,'').trim().split(/\s+/).map(s=>s[0]).slice(0,2).join('').toUpperCase())}
 function section(k,t,action){return box('head',box('',el('span','eyebrow',uiTitle(k)),el('h1','',t)),action)}
-function label(t){return el('div','label-row',t)}
+function label(t){return el('div','label-row',uiTitle(t))}
 function pill(t,i){const p=el('span','pill');if(i)p.append(icon(i));p.append(el('span','',t));return p}
 function toggle(b,v){b.setAttribute('aria-pressed',String(v));return b}
 let timer;function toast(t){$('#toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',3000)}
