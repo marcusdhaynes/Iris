@@ -6,6 +6,7 @@
  <uses-permission android:name="android.permission.RECORD_AUDIO"/>
  <uses-permission android:name="android.permission.CAMERA"/>
  <uses-feature android:name="android.hardware.camera" android:required="false"/>
+ <uses-feature android:name="android.hardware.telephony" android:required="false"/>
  <!-- Chromium/WebRTC requires this normal permission to configure the communication audio path. -->
  <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
