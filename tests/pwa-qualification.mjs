@@ -85,10 +85,10 @@ try {
     assert.equal(page.url(),publicURL);
     assert.deepEqual(await response.body(),index,'Published root does not match the checked-out revision');
     await navigation();
-    await page.getByRole('button',{name:'Your profile',exact:true}).click();
-    await page.getByRole('dialog',{name:'Somniel account'}).waitFor();
+    await page.getByRole('button',{name:'Your Profile',exact:true}).click();
+    await page.getByRole('dialog',{name:'Somniel Account'}).waitFor();
     await page.keyboard.press('Escape');
-    await page.getByRole('dialog',{name:'Somniel account'}).waitFor({state:'hidden'});
+    await page.getByRole('dialog',{name:'Somniel Account'}).waitFor({state:'hidden'});
     if(mode==='live-ui') {
       assert.deepEqual(errors,[]);
       console.log('PASS read-only live UI diagnostic: exact HTML, modules, navigation and account overlay; not service-worker qualification or publication');
@@ -126,8 +126,8 @@ try {
     },priorCache);
     assert.equal(oldContent,'synthetic stale content','Prior cache must actually contain the synthetic old response');
     await navigation();
-    await page.getByRole('button',{name:'Your profile',exact:true}).click();
-    const account=page.getByRole('dialog',{name:'Somniel account'});
+    await page.getByRole('button',{name:'Your Profile',exact:true}).click();
+    const account=page.getByRole('dialog',{name:'Somniel Account'});
     await account.getByRole('button',{name:'Settings',exact:true}).click();
     await account.getByRole('button',{name:'Protection',exact:true}).click();
     await account.getByRole('checkbox',{name:/Social/}).uncheck();

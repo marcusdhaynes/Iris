@@ -100,6 +100,17 @@ for(const [width,height] of sizes){
  await page.keyboard.press('Escape');await account.waitFor({state:'hidden'});
  await page.reload();await page.locator('#nav button').nth(4).waitFor();assert.equal(await page.locator('html').getAttribute('data-iris-ui'),'luxe');
  await chooseLayout('Classic Interface');assert.equal(await page.locator('html').getAttribute('data-iris-ui'),'classic');assert.equal(await page.locator('#nav button').count(),2);
+ if(width===390&&height===844){
+  await page.locator('#nav [data-module="Social"]').click();await page.locator('.flow-lens').filter({hasText:'Collections'}).click();
+  await page.locator('#profile').click();const d=page.locator('.iris-account-overlay');
+  await d.getByRole('button',{name:'Settings',exact:true}).click();await d.getByRole('button',{name:'Notifications',exact:true}).click();
+  await page.reload();await d.waitFor({state:'visible'});await d.getByRole('button',{name:'Notifications',exact:true}).waitFor();
+  assert.equal(await d.getByRole('button',{name:'Notifications',exact:true}).getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#nav [data-module="Social"]').getAttribute('aria-current'),'page');
+  assert.equal(await page.locator('.flow-lens').filter({hasText:'Collections'}).getAttribute('aria-pressed'),'true');
+  await page.keyboard.press('Escape');await d.waitFor({state:'hidden'});
+  console.log('PASS navigation restoration across reload: Settings section and Social lens');
+ }
  assert.deepEqual(errors,[]);await page.close();
 }
 assert.equal(passes,20);assert.equal(geometryPasses,30);

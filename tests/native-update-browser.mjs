@@ -7,8 +7,8 @@ try{
  await page.goto('http://127.0.0.1:8000/web/');
  await page.waitForFunction(()=>window.nativeMessages.includes('ready'));
  await page.evaluate(()=>window.__irisVoiceBusy=()=>false);
- await page.getByRole('button',{name:'Your profile',exact:true}).click();
- const account=page.getByRole('dialog',{name:'Somniel account'});
+ await page.getByRole('button',{name:'Your Profile',exact:true}).click();
+ const account=page.getByRole('dialog',{name:'Somniel Account'});
  await account.getByRole('button',{name:'Settings',exact:true}).click();
  await account.getByRole('button',{name:'Updates',exact:true}).click();
  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('iris-native-update-status',{detail:{version:'1.0.42',status:'Ready',permission:true,confirmation:false}})));
