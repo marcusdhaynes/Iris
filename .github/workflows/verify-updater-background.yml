@@ -1,0 +1,49 @@
+name: Iris published 217 to 220 background qualification
+on:
+  push:
+    branches: ['verify/iris-background-220']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 44
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 34
+            source: 217
+            image: default
+          - api: 36
+            source: 217
+            image: google_apis
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Download exact signed baseline and verify current target
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE: ${{ matrix.source }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = iris-android-220
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .target_commitish)" = 38ec672458f7cd871594626a278115bd9bcb998d
+          gh release download "iris-android-$SOURCE" --repo "$GITHUB_REPOSITORY" --pattern 'Iris.apk' --dir rel
+          mv rel/Iris.apk "rel/$SOURCE.apk"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Prove self-update without installer interaction
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SOURCE: ${{ matrix.source }}
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.image }}
+          arch: x86_64
+          profile: pixel_6
+          script: sh tools/updater-background-qualification.sh
