@@ -8,6 +8,7 @@ on:
       - 'web/account-overlay.mjs'
       - 'web/app.mjs'
       - 'tests/call-media.test.mjs'
+      - 'android/**'
       - '.github/workflows/call-media-qualification.yml'
   push:
     branches: [feature/call-screening-media]
@@ -26,3 +27,15 @@ jobs:
           node-version: '22.23.5'
       - run: find web tests -name '*.mjs' -print0 | xargs -0 -n1 node --check
       - run: node --test tests/call-media.test.mjs tests/auto-answer.test.mjs tests/call-recording.test.mjs tests/https-voice.test.mjs
+  android-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Compile Android screening service and APK
+        run: |
+          set -euo pipefail
+          source android/ci-sdk.sh
+          bash android/ci-gradle.sh :app:assembleDebug
