@@ -1,11 +1,12 @@
 // Device-local call screening and outgoing audio; no audio uploads or extraction.
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const key=owner=>'iris.callScreen.v1:'+owner;
-export function screening(owner,storage=globalThis.localStorage){try{if(!uuid.test(owner))return {friendsOnly:false,blocked:{}};const p=JSON.parse(storage.getItem(key(owner))||'{}');return {friendsOnly:p.friendsOnly===true,blocked:Object.fromEntries(Object.entries(p.blocked||{}).filter(([id,label])=>uuid.test(id)&&typeof label==='string'))}}catch{return {friendsOnly:false,blocked:{}}}}
+export function screening(owner,storage=globalThis.localStorage){try{if(!uuid.test(owner))return {friendsOnly:false,blocked:{},allowed:{}};const p=JSON.parse(storage.getItem(key(owner))||'{}');return {friendsOnly:p.friendsOnly===true,blocked:Object.fromEntries(Object.entries(p.blocked||{}).filter(([id,label])=>uuid.test(id)&&typeof label==='string')),allowed:Object.fromEntries(Object.entries(p.allowed||{}).filter(([id,label])=>uuid.test(id)&&typeof label==='string'))}}catch{return {friendsOnly:false,blocked:{},allowed:{}}}}
 export function saveScreening(owner,p,storage=globalThis.localStorage){if(!uuid.test(owner))return false;try{storage.setItem(key(owner),JSON.stringify(p));return true}catch{return false}}
-export function setBlocked(owner,id,label,blocked,storage=globalThis.localStorage){if(!uuid.test(id))return false;const p=screening(owner,storage);if(blocked)p.blocked[id]=String(label||id).slice(0,120);else delete p.blocked[id];return saveScreening(owner,p,storage)}
+export function setBlocked(owner,id,label,blocked,storage=globalThis.localStorage){if(!uuid.test(id))return false;const p=screening(owner,storage);if(blocked){p.blocked[id]=String(label||id).slice(0,120);delete p.allowed[id]}else delete p.blocked[id];return saveScreening(owner,p,storage)}
+export function setWhitelisted(owner,id,label,allowed,storage=globalThis.localStorage){if(!uuid.test(id))return false;const p=screening(owner,storage);if(allowed){p.allowed[id]=String(label||id).slice(0,120);delete p.blocked[id]}else delete p.allowed[id];return saveScreening(owner,p,storage)}
 export function callerFromHistory(history,ring){const matches=history?.calls?.filter(c=>c.id===ring.id&&c.direction==='incoming');if(matches?.length!==1||!uuid.test(matches[0].peer))return null;const id=matches[0].peer;return {id,friend:history.peers?.find(p=>p.id===id)?.friend==='accepted'}}
-export function shouldBlockCaller(p,caller){return !!caller&&(Object.hasOwn(p.blocked,caller.id)||(p.friendsOnly&&!caller.friend))}
+export function shouldBlockCaller(p,caller){return !!caller&&!Object.hasOwn(p.allowed||{},caller.id)&&(Object.hasOwn(p.blocked,caller.id)||(p.friendsOnly&&!caller.friend))}
 export function youtubeUrl(value){try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||!['youtube.com','www.youtube.com','m.youtube.com','youtu.be'].includes(u.hostname))return '';return u.href}catch{return ''}}
 const queued=new Map();
 export function queueCallFile(owner,file){if(!uuid.test(owner))return false;if(file)queued.set(owner,file);else queued.delete(owner);return true}
