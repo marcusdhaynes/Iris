@@ -1,0 +1,25 @@
+name: Iris
+options:
+  deploymentTarget:
+    iOS: "18.2"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+targets:
+  Iris:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.somniel.iris
+        INFOPLIST_FILE: Info.plist
+        CODE_SIGN_ENTITLEMENTS: Iris.entitlements
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "1.0"
+    dependencies:
+      - sdk: CallKit.framework
+      - sdk: Intents.framework
+      - sdk: WebKit.framework

@@ -1,0 +1,28 @@
+name: Iris iOS native build qualification
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/ios-qualification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unsigned-build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Validate native configuration
+        run: |
+          plutil -lint ios/Info.plist ios/Iris.entitlements
+          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.calling-app' ios/Iris.entitlements)" = true
+          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.messaging-app' ios/Iris.entitlements)" = true
+      - name: Generate and compile unsigned iOS target
+        run: |
+          set -euo pipefail
+          command -v xcodegen >/dev/null || brew install xcodegen
+          cd ios
+          xcodegen generate
+          xcodebuild -project Iris.xcodeproj -scheme Iris -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
