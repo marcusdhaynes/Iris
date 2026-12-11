@@ -86,17 +86,17 @@ for(const [width,height] of sizes){
  await page.evaluate(()=>{const d=document.querySelector('.iris-voice');d.classList.add('luxe-connected');d.querySelector('h2').textContent='Elara';d.querySelector('.luxe-call-face').textContent='E';d.querySelector('.voice-clock').textContent='14:27';d.querySelector('.voice-quality').textContent='Connection quality';d.showModal()});
  assert.equal(await page.locator('.luxe-call-wave i').count(),64);await page.locator('.luxe-call-avatar').waitFor();
  await check('call',page.locator('.iris-voice'));await page.evaluate(()=>document.querySelector('.iris-voice').close());
- await page.getByRole('button',{name:'Your profile',exact:true}).click();
- const account=page.getByRole('dialog',{name:'Somniel account'});
+ await page.getByRole('button',{name:'Your Profile',exact:true}).click();
+ const account=page.getByRole('dialog',{name:'Somniel Account'});
  await account.getByRole('button',{name:'Settings',exact:true}).click();
  await account.getByRole('button',{name:'Appearance',exact:true}).click();
  await page.locator('.luxe-tone-selector').waitFor();assert.equal(await page.locator('.luxe-theme-swatch').count(),4);
  await check('settings',account);
  // Exercise real variant state, not screenshot placeholders.
  await page.getByRole('button',{name:'Midnight Cathedral',exact:true}).click();assert.equal(await page.locator('html').getAttribute('data-iris-dracula'),'cathedral');await page.getByRole('button',{name:'Original',exact:true}).click();assert.equal(await page.locator('html').getAttribute('data-iris-dracula'),'original');
- await page.getByRole('button',{name:'cyan accent'}).click();assert.equal(await page.locator('html').getAttribute('data-iris-accent'),'cyan');
+ await page.getByRole('button',{name:'Cyan Accent'}).click();assert.equal(await page.locator('html').getAttribute('data-iris-accent'),'cyan');
  await page.getByRole('button',{name:'Light',exact:true}).click();assert.equal(await page.locator('html').getAttribute('data-iris-tone'),'light');
- await page.getByRole('button',{name:'Dark',exact:true}).click();await page.getByRole('button',{name:'violet accent'}).click();
+ await page.getByRole('button',{name:'Dark',exact:true}).click();await page.getByRole('button',{name:'Violet Accent'}).click();
  await page.keyboard.press('Escape');await account.waitFor({state:'hidden'});
  await page.reload();await page.locator('#nav button').nth(4).waitFor();assert.equal(await page.locator('html').getAttribute('data-iris-ui'),'luxe');
  await chooseLayout('Classic Interface');assert.equal(await page.locator('html').getAttribute('data-iris-ui'),'classic');assert.equal(await page.locator('#nav button').count(),2);
