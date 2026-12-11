@@ -1,0 +1,5 @@
+# Call screening and media
+
+Settings > Call Screening & Media: block accounts manually or decline non-friends on this device while Iris is running. Screening uses authenticated call-history IDs rather than display names and fails open if identity lookup fails. No carrier PSTN screening or community spam reputation is claimed; native background ringing is not screened before the web app starts.
+
+Pick a local audio file (max 50 MB) in an active call to start playing it, or queue one for the next answered incoming call in this session. Audio is mixed digitally into the outgoing WebRTC/HTTPS stream. Global mute silences the outgoing mix. Stop Audio ends playback; ending the call releases media. On supported desktop browsers, open a YouTube URL and share the browser tab with audio using the browser permission picker. No YouTube download/extraction, automatic capture without consent, or mobile tab capture is claimed. Share only authorized content. Browser audio transport, WebView, reconnect and physical-device testing remain required.
