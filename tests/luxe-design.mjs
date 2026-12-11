@@ -6,6 +6,11 @@ await mkdir(directory,{recursive:true});
 const stages=(await readFile('web/luxe-refinement.css','utf8')).split(/(?=\/\* Pass \d+)/).filter(s=>s.trim());
 assert.equal(stages.length,10);
 await mkdir('tests/design-refinement',{recursive:true});
+await mkdir('tests/dracula-qualification',{recursive:true});
+const finishes=['cathedral','aurora','velvet'];
+const setFinish=(page,dracula)=>page.evaluate(async dracula=>{const {setDesign}=await import('./luxe-ui.mjs?v=99');setDesign({dracula})},dracula);
+const geometry=page=>page.locator('.chat-detail').evaluate(root=>{const origin=root.getBoundingClientRect(),props=['borderTopLeftRadius','borderTopRightRadius','borderBottomLeftRadius','borderBottomRightRadius','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','fontSize','fontFamily','fontWeight','lineHeight','paddingTop','paddingRight','paddingBottom','paddingLeft','marginTop','marginRight','marginBottom','marginLeft'];return [root,...root.querySelectorAll('*')].filter(n=>{const r=n.getBoundingClientRect();return r.width>0&&r.height>0}).map(n=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n);return [n.tagName,n.getAttribute('class'),...[r.x-origin.x,r.y-origin.y,r.width,r.height].map(v=>Math.round(v*64)/64),...props.map(p=>s[p])]})});
+let geometryPasses=0;
 const browser=await chromium.launch({headless:true,channel:'chrome'});
 const sizes=[[360,780],[390,844],[414,896],[768,1024],[1440,900]];
 let passes=0;
@@ -29,6 +34,7 @@ for(const [width,height] of sizes){
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),name+' horizontal overflow');
   await page.screenshot({path:directory+'/'+String(++passes).padStart(2,'0')+'-'+name+'-'+width+'x'+height+'.png',animations:'disabled'});
   console.log('PASS design '+passes+'/20 '+name+' '+width+'×'+height);
+  if(width===390&&height===844&&name!=='chat'){for(const finish of finishes){await setFinish(page,finish);await page.screenshot({path:'tests/dracula-qualification/luxe-'+finish+'-'+name+'.png',animations:'disabled'});}await setFinish(page,'original');}
   if(width===390&&height===844){
    // Snapshot each cumulative CSS stage on the same fixture and same viewport.
    // The actual loaded stylesheet is restored before qualification continues.
@@ -66,6 +72,13 @@ for(const [width,height] of sizes){
  assert.equal(await page.locator('.chat-stream').evaluate(n=>getComputedStyle(n).scrollbarWidth),'none');
  assert.ok(await page.locator('.chat-msg-group .bubble').first().evaluate(n=>getComputedStyle(n).backgroundImage!=='none'));
  await check('chat',page.locator('.chat-detail'));
+ for(const mode of ['luxe','classic']){
+  await page.evaluate(async mode=>{const {setDesign}=await import('./luxe-ui.mjs?v=99');setDesign({mode,dracula:'original'})},mode);
+  await page.locator('.chat-detail').waitFor();const baseline=await geometry(page);
+  assert.ok(baseline.length>20,'geometry fixture must contain real chat elements');
+  for(const finish of finishes){await setFinish(page,finish);assert.deepEqual(await geometry(page),baseline,mode+' '+finish+' changed chat geometry '+width+'x'+height);assert.equal(await page.locator('html').getAttribute('data-iris-dracula'),finish);geometryPasses++;console.log('PASS Dracula paint-only geometry '+mode+' '+finish+' '+width+'x'+height);if(width===390&&height===844)await page.screenshot({path:'tests/dracula-qualification/'+mode+'-'+finish+'-chat.png',animations:'disabled'});}
+ }
+ await page.evaluate(async()=>{const {setDesign}=await import('./luxe-ui.mjs?v=99');setDesign({mode:'luxe',dracula:'original'})});
  // Restore the actual account module before exercising its call and settings DOM.
  await page.unroute(overlayPattern);await page.reload();await page.locator('.iris-voice').waitFor({state:'attached'});
  assert.equal(await toggle.getAttribute('aria-checked'),'true');
@@ -80,6 +93,7 @@ for(const [width,height] of sizes){
  await page.locator('.luxe-tone-selector').waitFor();assert.equal(await page.locator('.luxe-theme-swatch').count(),4);
  await check('settings',account);
  // Exercise real variant state, not screenshot placeholders.
+ await page.getByRole('button',{name:'Midnight Cathedral',exact:true}).click();assert.equal(await page.locator('html').getAttribute('data-iris-dracula'),'cathedral');await page.getByRole('button',{name:'Original',exact:true}).click();assert.equal(await page.locator('html').getAttribute('data-iris-dracula'),'original');
  await page.getByRole('button',{name:'cyan accent'}).click();assert.equal(await page.locator('html').getAttribute('data-iris-accent'),'cyan');
  await page.getByRole('button',{name:'Light',exact:true}).click();assert.equal(await page.locator('html').getAttribute('data-iris-tone'),'light');
  await page.getByRole('button',{name:'Dark',exact:true}).click();await page.getByRole('button',{name:'violet accent'}).click();
@@ -88,5 +102,5 @@ for(const [width,height] of sizes){
  await toggle.click();assert.equal(await toggle.getAttribute('aria-checked'),'false');assert.equal(await page.locator('#nav button').count(),2);
  assert.deepEqual(errors,[]);await page.close();
 }
-assert.equal(passes,20);
+assert.equal(passes,20);assert.equal(geometryPasses,30);
 }finally{await browser.close()}

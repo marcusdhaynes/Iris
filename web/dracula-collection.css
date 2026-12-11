@@ -1,0 +1,97 @@
+/* Dracula Collection. The selected theme is a PAINT layer, not a layout.
+   All rules affecting existing app elements are limited to paint properties.
+   No width, height, radius, border-width, font, line-height, margin, padding,
+   grid, flex, positioning, transforms, or pseudo-element content changes. */
+
+html[data-iris-ui][data-iris-dracula="cathedral"],.iris-dracula-choice[data-dracula-choice="cathedral"]{
+ --dc-deep:#151420;--dc-panel:#211e31;--dc-surface:#30283f;--dc-ink:#f8f8f2;--dc-muted:#c1b6d3;--dc-accent:#bd93f9;--dc-second:#ff79c6;--dc-third:#8be9fd;--dc-edge:#65517c;--dc-line:#bd93f92a;--dc-glass:linear-gradient(145deg,#39304d,#211d30 55%,#1c1b29);--dc-incoming:linear-gradient(150deg,#39334b,#29283a 72%,#272536);--dc-outgoing:linear-gradient(145deg,#59417d,#45325f 65%,#352743);--dc-wall:radial-gradient(ellipse at 10% 6%,#bd93f91b,transparent 43%),radial-gradient(ellipse at 95% 75%,#ff79c610,transparent 49%),linear-gradient(155deg,#171522,#1d192b 48%,#171722);--dc-ornament:repeating-linear-gradient(132deg,transparent 0 72px,#bd93f909 73px,transparent 74px 146px),radial-gradient(ellipse at 80% 12%,#bd93f91e,transparent 48%);--dc-sheen:linear-gradient(120deg,#8be9fd30,transparent 36%,#bd93f934 73%,#ff79c625);--dc-button:linear-gradient(145deg,#7553a8,#513775 62%,#402b5b);--dc-ring:#bd93f94d;--dc-border:#9c7cc35c;
+}
+
+html[data-iris-ui][data-iris-dracula="aurora"],.iris-dracula-choice[data-dracula-choice="aurora"]{
+ --dc-deep:#111d28;--dc-panel:#172833;--dc-surface:#243849;--dc-ink:#f8f8f2;--dc-muted:#b2cbd4;--dc-accent:#8be9fd;--dc-second:#50fa7b;--dc-third:#bd93f9;--dc-edge:#3b7180;--dc-line:#8be9fd28;--dc-glass:linear-gradient(140deg,#244650,#242b44 55%,#172532);--dc-incoming:linear-gradient(145deg,#294351,#233042 66%,#202a3b);--dc-outgoing:linear-gradient(140deg,#285b70,#304969 55%,#443760);--dc-wall:radial-gradient(ellipse at 15% 1%,#8be9fd1c,transparent 45%),radial-gradient(ellipse at 95% 66%,#50fa7b0d,transparent 48%),radial-gradient(ellipse at 45% 98%,#bd93f916,transparent 47%),#121e2a;--dc-ornament:repeating-linear-gradient(148deg,transparent 0 96px,#8be9fd09 97px,transparent 98px 194px),radial-gradient(ellipse at 12% 60%,#50fa7b13,transparent 50%);--dc-sheen:linear-gradient(125deg,#50fa7b24,transparent 35%,#8be9fd35 68%,#bd93f91d);--dc-button:linear-gradient(145deg,#356b7c,#31546b 55%,#3f3b67);--dc-ring:#8be9fd42;--dc-border:#8be9fd65;
+}
+
+html[data-iris-ui][data-iris-dracula="velvet"],.iris-dracula-choice[data-dracula-choice="velvet"]{
+ --dc-deep:#211522;--dc-panel:#301e30;--dc-surface:#43283d;--dc-ink:#f8f8f2;--dc-muted:#d9b6cb;--dc-accent:#ff79c6;--dc-second:#ffb86c;--dc-third:#bd93f9;--dc-edge:#865269;--dc-line:#ff79c62b;--dc-glass:linear-gradient(145deg,#492d45,#322138 60%,#241d2e);--dc-incoming:linear-gradient(150deg,#432d42,#342435 65%,#2b2436);--dc-outgoing:linear-gradient(145deg,#73385c,#542d50 55%,#442747);--dc-wall:radial-gradient(ellipse at 10% 15%,#ff79c619,transparent 44%),radial-gradient(ellipse at 100% 82%,#ffb86c12,transparent 42%),linear-gradient(155deg,#211522,#2d1c2c 60%,#1d1925);--dc-ornament:repeating-linear-gradient(125deg,transparent 0 84px,#ff79c609 85px,transparent 86px 170px),radial-gradient(ellipse at 70% 16%,#ffb86c12,transparent 48%);--dc-sheen:linear-gradient(120deg,#ffb86c22,transparent 33%,#ff79c638 72%,#bd93f925);--dc-button:linear-gradient(145deg,#a44c80,#73345f 60%,#512d4e);--dc-ring:#ff79c64d;--dc-border:#ff79c66b;
+}
+
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]){
+ color-scheme:dark;
+ --base:var(--dc-panel)!important;--deep:var(--dc-deep)!important;--panel:var(--dc-panel)!important;--panel-solid:var(--dc-panel)!important;--panel-raised:var(--dc-surface)!important;--surface:var(--dc-surface)!important;--ink:var(--dc-ink)!important;--fg:var(--dc-ink)!important;--muted:var(--dc-muted)!important;--edge:var(--dc-edge)!important;--line:var(--dc-line)!important;
+ --purple:#bd93f9!important;--cyan:#8be9fd!important;--pink:#ff79c6!important;--green:#50fa7b!important;--orange:#ffb86c!important;--red:#ff5555!important;
+ --luxe-accent:var(--dc-accent)!important;--luxe-glow:var(--dc-accent)!important;--luxe-glass:var(--dc-glass)!important;--luxe-incoming:var(--dc-incoming)!important;--luxe-outgoing:var(--dc-outgoing)!important;
+}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) :is(body,.app){background:var(--dc-wall)!important;color:var(--dc-ink)}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) :is(.mast,#nav,.detail-head,.flow-controls,.chat-controls,.chat-composer,.composer,.device-composer){background:var(--dc-glass)!important;border-color:var(--dc-line)!important;box-shadow:inset 0 1px 0 #f8f8f20d,0 4px 18px #08060f2b;color:var(--dc-ink)}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) :is(.brand b,.detail-head h2,.flow-brand h1){color:var(--dc-ink);text-shadow:0 0 18px var(--dc-ring)}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .brand img{filter:drop-shadow(0 0 8px var(--dc-ring))}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) :is(.layout>.pane,.iris-account-card,.iris-settings-menu,.luxe-settings-profile,.luxe-settings-group,.luxe-settings-extra,.context-tile,.device-entry,.flow-card,.feature,.tile,.row,.luxe-highlight-card){background:var(--dc-glass)!important;border-color:var(--dc-line)!important;box-shadow:inset 0 1px 0 #f8f8f20c,0 4px 14px #07050e26}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) :is(.layout>.detail,.detail-body,.flow-stream){background:var(--dc-wall)!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail.chat-detail{background:var(--dc-wall)!important;border-color:var(--dc-line)!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .chat-stream{background:var(--dc-ornament),var(--dc-wall)!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .chat-stream:before{background-image:none!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) :is(.command,.dial-input,input:not([type=range]):not([type=checkbox]),textarea,select){color:var(--dc-ink);background-color:var(--dc-panel);border-color:var(--dc-edge);caret-color:var(--dc-accent)}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) :is(input,textarea)::placeholder{color:var(--dc-muted)}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) :is(.command,.me,.icon-btn,.ghost,.chat-media-button,.iris-media-action,.iris-account-tabs button,.iris-settings-link,.tabs button,.flow-lens,.luxe-tone,#nav button){color:var(--dc-ink);border-color:var(--dc-line)}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) :is(.command,.me,.icon-btn,.ghost,.chat-media-button,.iris-media-action){background:var(--dc-glass);box-shadow:inset 0 1px 0 #f8f8f20c}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) :is(.primary,.iris-ui-toggle[aria-checked=true],#nav button[data-luxe-extra=Create]){background:var(--dc-button)!important;border-color:var(--dc-border)!important;color:var(--dc-ink)!important;box-shadow:inset 0 1px 0 #f8f8f238,0 0 15px var(--dc-ring)}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) :is(button[aria-pressed=true],#nav button[aria-current=page],.row[aria-pressed=true]){background:var(--dc-outgoing)!important;border-color:var(--dc-border)!important;color:var(--dc-ink)!important;box-shadow:inset 0 1px 0 #f8f8f218,0 0 10px var(--dc-ring)}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) :is(button,input,textarea,summary):focus-visible{outline-color:var(--dc-accent)}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) :is(.icon-btn,.ghost,.iris-media-action):hover{background:var(--dc-outgoing);color:var(--dc-ink);border-color:var(--dc-border)}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .chat-msg-group .avatar{box-shadow:0 0 0 1px var(--dc-border),0 0 10px var(--dc-ring)}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .chat-msg-group :is(.bubble,.chat-call-card,.iris-attachment-frame){background:var(--dc-incoming)!important;color:var(--dc-ink)!important;border-color:var(--dc-edge)!important;box-shadow:inset 0 1px 0 #f8f8f215,0 3px 10px #07050e31}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .chat-msg-group.out :is(.bubble,.chat-call-card,.iris-attachment-frame){background:var(--dc-outgoing)!important;color:var(--dc-ink)!important;border-color:var(--dc-border)!important;box-shadow:inset 0 1px 0 #f8f8f220,0 4px 12px #07050e35}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .chat-msg-group .chat-call-card{background:var(--dc-sheen),var(--dc-incoming)!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .chat-msg-group.out .chat-call-card{background:var(--dc-sheen),var(--dc-outgoing)!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .chat-call-card .activity-icon{background:var(--dc-button)!important;color:var(--dc-ink)!important;box-shadow:inset 0 1px 0 #f8f8f24d,0 0 12px var(--dc-ring)}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .chat-call-card.missed .activity-icon{color:#ff5555!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail :is(.message-meta,.bubble small,.chat-call-card small,.iris-audio-time,.iris-inline-caption,.iris-inline-status){color:var(--dc-muted)!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .iris-date-divider{background:var(--dc-glass)!important;color:var(--dc-muted)!important;border-color:var(--dc-line)!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .iris-audio-play{background:var(--dc-button)!important;color:var(--dc-ink)!important;border-color:var(--dc-border)!important;box-shadow:0 0 10px var(--dc-ring)}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .iris-audio-seek{background:linear-gradient(90deg,var(--dc-second),var(--dc-accent) var(--seek,0%),var(--dc-edge) var(--seek,0%))!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .iris-audio-seek::-webkit-slider-thumb{background:var(--dc-ink)!important;border-color:var(--dc-accent)!important;box-shadow:0 0 9px var(--dc-accent)}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .iris-audio-seek::-moz-range-thumb{background:var(--dc-ink)!important;box-shadow:0 0 9px var(--dc-accent)}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .iris-inline-options{color:var(--dc-muted)!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .iris-attachment-recording .iris-inline-options{background:transparent!important;box-shadow:none!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .iris-media-action{background:var(--dc-glass)!important;border-color:var(--dc-line)!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .iris-media-action:last-child{background:var(--dc-button)!important;border-color:var(--dc-border)!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .chat-compose-row .account-message-input:not(.iris-voice-recording){background:var(--dc-panel)!important;border-color:var(--dc-edge)!important;color:var(--dc-ink)!important;box-shadow:inset 0 1px 5px #08060f44}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .iris-selected{outline-color:var(--dc-accent)!important;box-shadow:0 0 14px var(--dc-ring)!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .iris-selected:after{background:var(--dc-button)!important;color:var(--dc-ink)!important;border-color:var(--dc-accent)!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .iris-selection-toolbar{background:var(--dc-glass)!important;border-color:var(--dc-line)!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) :is(dialog,.iris-account-overlay,.iris-call-overlay,.iris-voice,.direct-call .call-panel){background:var(--dc-glass)!important;color:var(--dc-ink)!important;border-color:var(--dc-border)!important;box-shadow:0 18px 55px #08060f99,inset 0 1px 0 #f8f8f21b}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) dialog::backdrop{background-color:#100d1bb0}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .iris-account-overlay :is(.sl-card,.sl-brand,.sl-input,.sl-action,.sl-provider){border-color:var(--dc-edge);color:var(--dc-ink)}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .iris-voice.luxe-connected{background:radial-gradient(ellipse at 50% 18%,var(--dc-ring),transparent 44%),var(--dc-wall)!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .luxe-call-avatar{background:conic-gradient(var(--dc-accent),var(--dc-second),var(--dc-third),var(--dc-accent))!important;box-shadow:0 0 24px var(--dc-ring),0 0 60px var(--dc-ring)!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .luxe-call-face{background:var(--dc-outgoing)!important;border-color:var(--dc-deep)!important;color:var(--dc-ink)}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .luxe-call-wave i{background:linear-gradient(0deg,var(--dc-second),var(--dc-accent),var(--dc-third));box-shadow:0 0 7px var(--dc-ring)}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .iris-voice .iris-call-actions>button:not(.end-call){background:var(--dc-glass)!important;border-color:var(--dc-border)!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .iris-voice .iris-call-actions>.end-call{background:linear-gradient(145deg,#f06587,#a92e54)!important;border-color:#ff7995!important;color:#f8f8f2!important;box-shadow:0 0 16px #ff55554d}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .flow-story-ring{background:conic-gradient(var(--dc-accent),var(--dc-second),var(--dc-third),var(--dc-accent))!important;box-shadow:0 0 10px var(--dc-ring)}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .luxe-discover-hero{background:var(--dc-ornament),radial-gradient(ellipse at 75% 4%,var(--dc-ring),transparent 60%),var(--dc-outgoing)!important;border-color:var(--dc-border)!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .luxe-highlight-art{background:var(--dc-ornament),var(--dc-sheen),var(--dc-outgoing)!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .luxe-highlight-card[data-variant="1"] .luxe-highlight-art{background:var(--dc-sheen),var(--dc-incoming)!important}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .luxe-switch-row input:checked{background:var(--dc-accent)!important;box-shadow:0 0 10px var(--dc-ring)}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"])[data-iris-glass=false] :is(.pane,.flow-card,.iris-account-card,dialog,.mast,#nav){box-shadow:none}
+html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"])[data-iris-dynamic=false] :is(.primary,.me,.flow-story-ring,.chat-msg-group .avatar){box-shadow:none}
+@media(prefers-contrast:more){html[data-iris-ui][data-iris-dracula]:not([data-iris-dracula="original"]) .chat-detail .chat-msg-group :is(.bubble,.chat-call-card,.iris-attachment-frame){border-color:var(--dc-muted)!important}}
+/* Only the NEW settings selector has its own geometry. */
+.iris-dracula-collection{display:grid;gap:8px}
+.iris-dracula-collection h3,.iris-dracula-collection p{margin:0}
+.iris-dracula-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.iris-dracula-choice{display:grid;gap:6px;text-align:left;padding:5px;border:1px solid var(--edge);background:var(--panel-solid);border-radius:12px;min-height:0}
+.iris-dracula-choice[aria-pressed=true]{border-color:var(--dc-accent,var(--purple))!important;box-shadow:0 0 0 1px var(--dc-accent,var(--purple)),0 0 15px var(--dc-ring,#bd93f930)!important}
+.iris-dracula-preview{display:grid;grid-template-rows:13px 1fr 9px;gap:5px;height:84px;border-radius:8px;overflow:hidden;padding:6px;background:var(--dc-wall,#1d1f29);border:1px solid var(--dc-edge,#44475a)}
+.iris-dracula-preview-header,.iris-dracula-preview-composer{display:flex;align-items:center;gap:3px;background:var(--dc-glass,#303242);border-radius:3px;padding:2px 3px}
+.iris-dracula-preview-header i{display:block;background:var(--dc-accent,#bd93f9);border-radius:50%;width:7px;height:7px}
+.iris-dracula-preview-header i:nth-child(2){width:24px;height:3px;border-radius:3px;background:var(--dc-muted,#a6a8bf)}
+.iris-dracula-preview-header i:last-child{margin-left:auto;width:5px;height:5px;background:var(--dc-second,#ff79c6)}
+.iris-dracula-preview-chat{display:grid;gap:3px;align-content:center}
+.iris-dracula-preview-chat i{display:block;height:8px;width:62%;border-radius:5px 5px 5px 2px;background:var(--dc-incoming,#343645);border:1px solid var(--dc-edge,#44475a)}
+.iris-dracula-preview-chat i.out{justify-self:end;width:69%;border-radius:5px 5px 2px 5px;background:var(--dc-outgoing,#4b3d62);border-color:var(--dc-border,#65517d)}
+.iris-dracula-preview-composer i:first-child{display:block;flex:1;height:4px;border-radius:4px;background:var(--dc-surface,#303242)}
+.iris-dracula-preview-composer i:last-child{display:block;width:6px;height:6px;border-radius:50%;background:var(--dc-accent,#bd93f9);box-shadow:0 0 5px var(--dc-ring,#bd93f940)}
+.iris-dracula-choice-info{display:grid;gap:2px;padding:2px 4px;color:var(--ink)}
+.iris-dracula-choice-info strong{font-size:11px;line-height:1.25}
+.iris-dracula-choice-info small{font-size:10px;line-height:1.25;color:var(--muted)}

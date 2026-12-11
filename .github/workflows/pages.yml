@@ -189,6 +189,7 @@ jobs:
           path: |
             tests/design-qualification/*.png
             tests/design-refinement/*.png
+            tests/dracula-qualification/*.png
           if-no-files-found: warn
   test:
     name: test
