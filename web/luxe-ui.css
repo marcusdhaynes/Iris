@@ -160,3 +160,8 @@
 :root[data-iris-ui=luxe] .direct-call .call-panel,:root[data-iris-ui=luxe] .direct-call .context-tile{background:var(--luxe-glass);border:1px solid var(--line);border-radius:18px}
 :root[data-iris-ui=luxe] .luxe-appearance .luxe-setting-row strong{text-transform:capitalize}
 *{scrollbar-gutter:auto!important}
+
+/* Search header no longer contains a layout switch or keyboard hint. */
+.iris-search-cluster .command{justify-content:flex-start}
+@media(max-width:760px){.iris-search-cluster .command{justify-content:center}}
+.iris-interface-layout .luxe-tone{color:var(--ink)}

@@ -8,7 +8,7 @@ assert.equal(stages.length,10);
 await mkdir('tests/design-refinement',{recursive:true});
 await mkdir('tests/dracula-qualification',{recursive:true});
 const finishes=['cathedral','aurora','velvet'];
-const setFinish=(page,dracula)=>page.evaluate(async dracula=>{const {setDesign}=await import('./luxe-ui.mjs?v=99');setDesign({dracula})},dracula);
+const setFinish=(page,dracula)=>page.evaluate(async dracula=>{const {setDesign}=await import('./luxe-ui.mjs?v=100');setDesign({dracula})},dracula);
 const geometry=page=>page.locator('.chat-detail').evaluate(root=>{const origin=root.getBoundingClientRect(),props=['borderTopLeftRadius','borderTopRightRadius','borderBottomLeftRadius','borderBottomRightRadius','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','fontSize','fontFamily','fontWeight','lineHeight','paddingTop','paddingRight','paddingBottom','paddingLeft','marginTop','marginRight','marginBottom','marginLeft'];return [root,...root.querySelectorAll('*')].filter(n=>{const r=n.getBoundingClientRect();return r.width>0&&r.height>0}).map(n=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n);return [n.tagName,n.getAttribute('class'),...[r.x-origin.x,r.y-origin.y,r.width,r.height].map(v=>Math.round(v*64)/64),...props.map(p=>s[p])]})});
 let geometryPasses=0;
 const browser=await chromium.launch({headless:true,channel:'chrome'});
@@ -20,12 +20,12 @@ for(const [width,height] of sizes){
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('https://tbrqqjrzknhdnwcpkqro.supabase.co/**',r=>r.fulfill({contentType:'application/json',body:'{"external":{}}'}));
  await page.goto('http://127.0.0.1:8000/web/');
- const toggle=page.getByRole('switch',{name:'Alternate Iris design'});await toggle.waitFor();await page.locator('#nav button').nth(1).waitFor();
- assert.equal(await toggle.getAttribute('aria-checked'),'false');
+ await page.locator('#nav button').nth(1).waitFor();
+ assert.equal(await page.locator('#iris-ui-toggle,#command kbd').count(),0);
  assert.equal(await page.locator('#nav button').count(),2);
- await toggle.click();assert.equal(await toggle.getAttribute('aria-checked'),'true');
+ const chooseLayout=async label=>{await page.locator('#profile').click();const d=page.locator('.iris-account-overlay');await d.getByRole('button',{name:'Settings',exact:true}).click();await d.getByRole('button',{name:'Appearance',exact:true}).click();await d.getByRole('button',{name:label,exact:true}).click();await page.keyboard.press('Escape');await d.waitFor({state:'hidden'})};
+ await chooseLayout('Alternate Interface');assert.equal(await page.locator('html').getAttribute('data-iris-ui'),'luxe');
  assert.equal(await page.locator('#nav button').count(),5);
- assert.ok(await page.evaluate(()=>{const a=document.querySelector('#command').getBoundingClientRect(),b=document.querySelector('#iris-ui-toggle').getBoundingClientRect();return b.left>=a.right-1&&b.right<=innerWidth+1}));
  const check=async(name,locator)=>{
   await locator.waitFor({state:'visible'});
   assert.equal(await page.locator('html').getAttribute('data-iris-ui'),'luxe');
@@ -73,15 +73,15 @@ for(const [width,height] of sizes){
  assert.ok(await page.locator('.chat-msg-group .bubble').first().evaluate(n=>getComputedStyle(n).backgroundImage!=='none'));
  await check('chat',page.locator('.chat-detail'));
  for(const mode of ['luxe','classic']){
-  await page.evaluate(async mode=>{const {setDesign}=await import('./luxe-ui.mjs?v=99');setDesign({mode,dracula:'original'})},mode);
+  await page.evaluate(async mode=>{const {setDesign}=await import('./luxe-ui.mjs?v=100');setDesign({mode,dracula:'original'})},mode);
   await page.locator('.chat-detail').waitFor();const baseline=await geometry(page);
   assert.ok(baseline.length>20,'geometry fixture must contain real chat elements');
   for(const finish of finishes){await setFinish(page,finish);assert.deepEqual(await geometry(page),baseline,mode+' '+finish+' changed chat geometry '+width+'x'+height);assert.equal(await page.locator('html').getAttribute('data-iris-dracula'),finish);geometryPasses++;console.log('PASS Dracula paint-only geometry '+mode+' '+finish+' '+width+'x'+height);if(width===390&&height===844)await page.screenshot({path:'tests/dracula-qualification/'+mode+'-'+finish+'-chat.png',animations:'disabled'});}
  }
- await page.evaluate(async()=>{const {setDesign}=await import('./luxe-ui.mjs?v=99');setDesign({mode:'luxe',dracula:'original'})});
+ await page.evaluate(async()=>{const {setDesign}=await import('./luxe-ui.mjs?v=100');setDesign({mode:'luxe',dracula:'original'})});
  // Restore the actual account module before exercising its call and settings DOM.
  await page.unroute(overlayPattern);await page.reload();await page.locator('.iris-voice').waitFor({state:'attached'});
- assert.equal(await toggle.getAttribute('aria-checked'),'true');
+ assert.equal(await page.locator('html').getAttribute('data-iris-ui'),'luxe');
  // Inspect the real active-call dialog's design layer with a controlled presentation state.
  await page.evaluate(()=>{const d=document.querySelector('.iris-voice');d.classList.add('luxe-connected');d.querySelector('h2').textContent='Elara';d.querySelector('.luxe-call-face').textContent='E';d.querySelector('.voice-clock').textContent='14:27';d.querySelector('.voice-quality').textContent='Connection quality';d.showModal()});
  assert.equal(await page.locator('.luxe-call-wave i').count(),64);await page.locator('.luxe-call-avatar').waitFor();
@@ -98,8 +98,8 @@ for(const [width,height] of sizes){
  await page.getByRole('button',{name:'Light',exact:true}).click();assert.equal(await page.locator('html').getAttribute('data-iris-tone'),'light');
  await page.getByRole('button',{name:'Dark',exact:true}).click();await page.getByRole('button',{name:'violet accent'}).click();
  await page.keyboard.press('Escape');await account.waitFor({state:'hidden'});
- await page.reload();await page.locator('#nav button').nth(4).waitFor();assert.equal(await toggle.getAttribute('aria-checked'),'true');
- await toggle.click();assert.equal(await toggle.getAttribute('aria-checked'),'false');assert.equal(await page.locator('#nav button').count(),2);
+ await page.reload();await page.locator('#nav button').nth(4).waitFor();assert.equal(await page.locator('html').getAttribute('data-iris-ui'),'luxe');
+ await chooseLayout('Classic Interface');assert.equal(await page.locator('html').getAttribute('data-iris-ui'),'classic');assert.equal(await page.locator('#nav button').count(),2);
  assert.deepEqual(errors,[]);await page.close();
 }
 assert.equal(passes,20);assert.equal(geometryPasses,30);
