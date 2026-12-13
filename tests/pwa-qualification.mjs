@@ -1,5 +1,4 @@
-process.on('unhandledRejection',e=>{const m=String(e&&e.message||e).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A');console.log('::error::LAYOUT-FAIL pwa-qualification '+m.slice(0,600));console.log('::error::LAYOUT-STACK pwa-qualification '+String(e&&e.stack||'').split('\n').slice(1,5).join(' | ').replace(/%/g,'%25').slice(0,800));process.exit(1)});
-console.log('::notice::LAYOUT-START pwa-qualification');
+process.on('uncaughtException',e=>{const m=String(e&&e.message||e).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A');console.log('::error::LAYOUT-FAIL pwa-qualification '+m.slice(0,600));console.log('::error::LAYOUT-STACK pwa-qualification '+String(e&&e.stack||'').split('\n').slice(1,5).join(' | ').replace(/%/g,'%25').slice(0,800));process.exit(1)});
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -192,4 +191,3 @@ try {
   await browser.close();
   if(server) await new Promise(resolve=>server.close(resolve));
 }
-console.log('::notice::LAYOUT-PASS pwa-qualification');

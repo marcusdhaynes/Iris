@@ -1,5 +1,4 @@
-process.on('unhandledRejection',e=>{const m=String(e&&e.message||e).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A');console.log('::error::LAYOUT-FAIL native-update-browser '+m.slice(0,600));console.log('::error::LAYOUT-STACK native-update-browser '+String(e&&e.stack||'').split('\n').slice(1,5).join(' | ').replace(/%/g,'%25').slice(0,800));process.exit(1)});
-console.log('::notice::LAYOUT-START native-update-browser');
+process.on('uncaughtException',e=>{const m=String(e&&e.message||e).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A');console.log('::error::LAYOUT-FAIL native-update-browser '+m.slice(0,600));console.log('::error::LAYOUT-STACK native-update-browser '+String(e&&e.stack||'').split('\n').slice(1,5).join(' | ').replace(/%/g,'%25').slice(0,800));process.exit(1)});
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 const browser=await chromium.launch({headless:true,channel:'chrome'});
@@ -27,4 +26,3 @@ try{
  await page.evaluate(()=>window.__irisReleaseUpdate());
  console.log('PASS native bridge, single-click Update Now, call/recording/dialog deferral and reservation');
 }finally{await browser.close()}
-console.log('::notice::LAYOUT-PASS native-update-browser');
