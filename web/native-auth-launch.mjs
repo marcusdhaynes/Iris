@@ -1,4 +1,4 @@
-import {oauthURL,SOCIAL_PROVIDERS} from './somniel-identity.mjs?v=55';
+import {oauthURL,SOCIAL_PROVIDERS} from './somniel-identity.mjs?v=109';
 import {NATIVE_MARKER,RECEIVER,CALLBACK,validNonce,validVerifier,b64} from './mobile-oauth.mjs?v=55';
 const msg=document.getElementById('status'),link=document.getElementById('continue');
 try{
