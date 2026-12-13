@@ -74,8 +74,8 @@ export function createChatCapture({kind,button,input,row,valid,busy,send,chooseF
  function build(){
   observe();
   if(kind==='voice'){void startRecording();return}
-  panel=document.createElement('section');panel.className='iris-capture-panel';panel.setAttribute('aria-label',kind==='picture'?'Picture capture':'Video capture');
-  const header=document.createElement('div');header.className='iris-capture-head';const title=document.createElement('strong');title.textContent=kind==='picture'?'Picture':'Video';const close=document.createElement('button');close.type='button';close.className='ghost compact';close.textContent='×';close.setAttribute('aria-label','Close capture');close.onclick=()=>finish(true);header.append(close);
+  panel=document.createElement('section');panel.className='iris-capture-panel';panel.setAttribute('aria-label',kind==='picture'?'Picture Capture':'Video Capture');
+  const header=document.createElement('div');header.className='iris-capture-head';const title=document.createElement('strong');title.textContent=kind==='picture'?'Picture':'Video';const close=document.createElement('button');close.type='button';close.className='ghost compact';close.textContent='×';close.setAttribute('aria-label','Close Capture');close.onclick=()=>finish(true);header.append(close);
   preview=document.createElement('video');preview.className='iris-capture-preview';preview.autoplay=true;preview.muted=true;preview.playsInline=true;
   const actions=document.createElement('div');actions.className='iris-capture-actions';recordButton=document.createElement('button');recordButton.type='button';recordButton.className='primary compact';captureIcon(recordButton,kind==='picture'?'Capture':'Record','M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z');recordButton.disabled=true;
   sendButton=document.createElement('button');sendButton.type='button';sendButton.className='primary compact';captureIcon(sendButton,'Send','M2 3l20 9-20 9 4-9z');sendButton.hidden=true;sendButton.onclick=()=>void submit();
