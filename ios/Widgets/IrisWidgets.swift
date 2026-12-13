@@ -69,7 +69,12 @@ struct IrisPanelWidget: Widget {
  IrisSingleWidget(action: IrisAction.all[6])
  IrisSingleWidget(action: IrisAction.all[7])
  IrisSingleWidget(action: IrisAction.all[8])
- IrisPanelWidget(capture: false)
- IrisPanelWidget(capture: true)
+ IrisPanelBundle().body
+ }
+}
+struct IrisPanelBundle: WidgetBundle {
+ var body: some Widget {
+  IrisPanelWidget(capture: false)
+  IrisPanelWidget(capture: true)
  }
 }

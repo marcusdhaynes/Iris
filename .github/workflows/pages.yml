@@ -178,6 +178,7 @@ jobs:
               timeout --kill-after=10s 240s node tests/oauth-popup.mjs
               timeout --kill-after=10s 180s node tests/mobile-login.mjs
               timeout --kill-after=10s 240s node tests/direct-call.mjs
+              timeout --kill-after=10s 90s node tests/widget-video.mjs
               ;;
             *) echo "Unknown suite: $SUITE" >&2; exit 1 ;;
           esac
@@ -348,6 +349,7 @@ jobs:
           bash android/ci-gradle.sh :app:assembleDebug :app:lintDebug
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk
           python3 tests/default-apps-manifest.py
+          python3 tests/widget-manifest.py
           permissions=$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions android/app/build/outputs/apk/debug/app-debug.apk)
           for permission in CAMERA RECORD_AUDIO MODIFY_AUDIO_SETTINGS POST_NOTIFICATIONS FOREGROUND_SERVICE FOREGROUND_SERVICE_SPECIAL_USE FOREGROUND_SERVICE_MICROPHONE FOREGROUND_SERVICE_MEDIA_PLAYBACK WAKE_LOCK; do
             grep -F "android.permission.$permission'" <<< "$permissions"
