@@ -1,4 +1,4 @@
-process.on('unhandledRejection',e=>{console.log('::error::LAYOUT-FAIL recording-browser '+String(e&&e.stack||e).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A').slice(0,3500));process.exit(1)});
+process.on('unhandledRejection',e=>{const m=String(e&&e.message||e).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A');console.log('::error::LAYOUT-FAIL recording-browser '+m.slice(0,600));console.log('::error::LAYOUT-STACK recording-browser '+String(e&&e.stack||'').split('\n').slice(1,5).join(' | ').replace(/%/g,'%25').slice(0,800));process.exit(1)});
 console.log('::notice::LAYOUT-START recording-browser');
 import {chromium} from 'playwright';import assert from 'node:assert/strict';
 const browser=await chromium.launch({headless:true,channel:'chrome',args:['--autoplay-policy=no-user-gesture-required']});
