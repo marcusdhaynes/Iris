@@ -58,8 +58,8 @@ for(const [width,height] of sizes){
  // The signed-out account overlay must not handle the fixture's RPC or publish a competing account state.
  const overlayPattern='**/account-overlay.mjs?*';
  await page.route(overlayPattern,r=>r.fulfill({contentType:'application/javascript',body:''}));
- await page.reload();await page.locator('.connect-quick').waitFor();
- await page.getByRole('button',{name:'Chats',exact:true}).click();
+ await page.reload();await page.getByRole('button',{name:'Chats',exact:true}).click();
+ await page.locator('.connect-quick').waitFor();
  await page.evaluate(()=>{
   const peer={id:'00000000-0000-4000-8000-000000000002',username:'elara',nickname:'Elara',number:'+02000000001',friend:'accepted',saved:true};
   const at=new Date(Date.now()-900000).toISOString();

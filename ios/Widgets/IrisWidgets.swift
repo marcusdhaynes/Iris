@@ -34,8 +34,18 @@ struct IrisActionTile: View {
     .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
  }
 }
-struct IrisSingleWidget: Widget {
- let action: IrisAction
+protocol IrisActionKey { static var index: Int { get } }
+enum CallKey: IrisActionKey { static let index = 0 }
+enum VideoKey: IrisActionKey { static let index = 1 }
+enum MessageKey: IrisActionKey { static let index = 2 }
+enum PhotoKey: IrisActionKey { static let index = 3 }
+enum ClipKey: IrisActionKey { static let index = 4 }
+enum VoiceKey: IrisActionKey { static let index = 5 }
+enum ChatsKey: IrisActionKey { static let index = 6 }
+enum MissedKey: IrisActionKey { static let index = 7 }
+enum SettingsKey: IrisActionKey { static let index = 8 }
+struct IrisSingleWidget<Key: IrisActionKey>: Widget {
+ var action: IrisAction { IrisAction.all[Key.index] }
  var body: some WidgetConfiguration {
   StaticConfiguration(kind: "iris." + action.id, provider: IrisProvider()) { _ in
    VStack { IrisActionTile(action: action); Text("Iris").font(.caption2).foregroundStyle(.secondary) }
@@ -43,9 +53,11 @@ struct IrisSingleWidget: Widget {
   }.configurationDisplayName(action.name).description("Open this Iris action from your Home Screen.").supportedFamilies([.systemSmall])
  }
 }
-struct IrisPanelWidget: Widget {
- @Environment(\.widgetFamily) var family
- let capture: Bool
+protocol IrisPanelKey { static var capture: Bool { get } }
+enum QuickPanelKey: IrisPanelKey { static let capture = false }
+enum CapturePanelKey: IrisPanelKey { static let capture = true }
+struct IrisPanelWidget<Key: IrisPanelKey>: Widget {
+ var capture: Bool { Key.capture }
  var body: some WidgetConfiguration {
   StaticConfiguration(kind: capture ? "iris.capture" : "iris.panel", provider: IrisProvider()) { _ in
    let actions = capture ? Array(IrisAction.all[3...5]) + [IrisAction.all[2]] : Array(IrisAction.all.prefix(8))
@@ -60,21 +72,21 @@ struct IrisPanelWidget: Widget {
 }
 @main struct IrisWidgetBundle: WidgetBundle {
  var body: some Widget {
- IrisSingleWidget(action: IrisAction.all[0])
- IrisSingleWidget(action: IrisAction.all[1])
- IrisSingleWidget(action: IrisAction.all[2])
- IrisSingleWidget(action: IrisAction.all[3])
- IrisSingleWidget(action: IrisAction.all[4])
- IrisSingleWidget(action: IrisAction.all[5])
- IrisSingleWidget(action: IrisAction.all[6])
- IrisSingleWidget(action: IrisAction.all[7])
- IrisSingleWidget(action: IrisAction.all[8])
+ IrisSingleWidget<CallKey>()
+ IrisSingleWidget<VideoKey>()
+ IrisSingleWidget<MessageKey>()
+ IrisSingleWidget<PhotoKey>()
+ IrisSingleWidget<ClipKey>()
+ IrisSingleWidget<VoiceKey>()
+ IrisSingleWidget<ChatsKey>()
+ IrisSingleWidget<MissedKey>()
+ IrisSingleWidget<SettingsKey>()
  IrisPanelBundle().body
  }
 }
 struct IrisPanelBundle: WidgetBundle {
  var body: some Widget {
-  IrisPanelWidget(capture: false)
-  IrisPanelWidget(capture: true)
+  IrisPanelWidget<QuickPanelKey>()
+  IrisPanelWidget<CapturePanelKey>()
  }
 }
