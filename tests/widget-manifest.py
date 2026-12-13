@@ -14,7 +14,11 @@ for key,r in providers.items():
  assert config.get(ns+'updatePeriodMillis')=='0'
  for attr in ('initialLayout','previewLayout'):
   layout=config.get(ns+attr).split('/')[-1]
-  assert (base/'res/layout'/(layout+'.xml')).exists()
+  path=base/'res/layout'/(layout+'.xml')
+  assert path.exists()
+  layout_xml=ET.parse(path).getroot()
+  ids={n.get(ns+'id','').split('/')[-1] for n in layout_xml.iter()}
+  assert {'widget_speed_strip','widget_speed_1','widget_speed_2','widget_speed_3'} <= ids
  if key not in {'panel','capture'}:
   preview=(base/'res/layout'/('widget_preview_'+key+'.xml')).read_text()
   assert '@string/widget_'+key in preview and '@drawable/widget_'+key in preview

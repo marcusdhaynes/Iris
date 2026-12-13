@@ -24,6 +24,19 @@ struct IrisProvider: TimelineProvider {
  func getSnapshot(in context: Context, completion: @escaping (IrisEntry) -> Void) { completion(IrisEntry(date: .now)) }
  func getTimeline(in context: Context, completion: @escaping (Timeline<IrisEntry>) -> Void) { completion(Timeline(entries: [IrisEntry(date: .now)], policy: .never)) }
 }
+struct IrisSpeedStrip: View {
+ let action: IrisAction
+ var body: some View {
+  HStack(spacing: 5) {
+   Text("Speed Dial").font(.caption2).foregroundStyle(.secondary)
+   ForEach(1...3,id: \.self) { slot in
+    Link(destination: URL(string:"com.somniel.iris://quick/" + (["call","video","message","photo","clip","voice","chats"].contains(action.id) ? action.id : "call") + "-slot" + String(slot))!) {
+     Text("0"+String(slot)).font(.caption.weight(.semibold)).frame(maxWidth:.infinity,minHeight:30).background(.white.opacity(0.10),in:RoundedRectangle(cornerRadius:8)).foregroundStyle(.white)
+    }.accessibilityLabel("Speed Dial 0"+String(slot))
+   }
+  }
+ }
+}
 struct IrisActionTile: View {
  let action: IrisAction
  var body: some View {
@@ -48,9 +61,11 @@ struct IrisSingleWidget<Key: IrisActionKey>: Widget {
  var action: IrisAction { IrisAction.all[Key.index] }
  var body: some WidgetConfiguration {
   StaticConfiguration(kind: "iris." + action.id, provider: IrisProvider()) { _ in
-   VStack { IrisActionTile(action: action); Text("Iris").font(.caption2).foregroundStyle(.secondary) }
-    .widgetURL(action.url).containerBackground(for: .widget) { LinearGradient(colors: [Color(red: 0.25, green: 0.17, blue: 0.39), Color(red: 0.10, green: 0.09, blue: 0.15)], startPoint: .topLeading, endPoint: .bottomTrailing) }
-  }.configurationDisplayName(action.name).description("Open this Iris action from your Home Screen.").supportedFamilies([.systemSmall])
+   VStack(spacing:6) {
+    Link(destination:action.url) { IrisActionTile(action:action) }
+    IrisSpeedStrip(action:action)
+   }.containerBackground(for: .widget) { LinearGradient(colors: [Color(red: 0.25, green: 0.17, blue: 0.39), Color(red: 0.10, green: 0.09, blue: 0.15)], startPoint: .topLeading, endPoint: .bottomTrailing) }
+  }.configurationDisplayName(action.name).description("Open this Iris action from your Home Screen.").supportedFamilies([.systemMedium])
  }
 }
 protocol IrisPanelKey { static var capture: Bool { get } }
@@ -66,8 +81,9 @@ struct IrisPanelWidget<Key: IrisPanelKey>: Widget {
     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 4), spacing: 5) {
      ForEach(actions) { action in Link(destination: action.url) { IrisActionTile(action: action) } }
     }
+    IrisSpeedStrip(action:IrisAction.all[0])
    }.containerBackground(for: .widget) { LinearGradient(colors: [Color(red: 0.25, green: 0.17, blue: 0.39), Color(red: 0.10, green: 0.09, blue: 0.15)], startPoint: .topLeading, endPoint: .bottomTrailing) }
-  }.configurationDisplayName(capture ? "Iris Capture" : "Iris Quick Actions").description("Quick communication and media actions.").supportedFamilies(capture ? [.systemMedium] : [.systemLarge])
+  }.configurationDisplayName(capture ? "Iris Capture" : "Iris Quick Actions").description("Quick communication and media actions.").supportedFamilies([.systemLarge])
  }
 }
 @main struct IrisWidgetBundle: WidgetBundle {
