@@ -21,6 +21,7 @@
  <application android:label="Iris" android:icon="@drawable/iris_icon" android:theme="@android:style/Theme.Material.NoActionBar" android:usesCleartextTraffic="false" android:allowBackup="false">
   <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+   <meta-data android:name="android.app.shortcuts" android:resource="@xml/iris_shortcuts"/>
    <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="com.somniel.iris" android:host="auth" android:path="/return"/></intent-filter>
   </activity>
   <activity android:name=".CarrierDialerActivity" android:exported="true" android:launchMode="singleTop">
@@ -29,6 +30,19 @@
   </activity>
   <activity android:name=".CarrierCallActivity" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true" android:launchMode="singleTop"/>
   <activity android:name=".DefaultAppsActivity" android:exported="false"/>
+  <activity android:name=".WidgetGalleryActivity" android:exported="false"/>
+  <receiver android:name=".IrisWidgets$Call" android:label="@string/widget_call" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_call"/></receiver>
+  <receiver android:name=".IrisWidgets$Video" android:label="@string/widget_video" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_video"/></receiver>
+  <receiver android:name=".IrisWidgets$Message" android:label="@string/widget_message" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_message"/></receiver>
+  <receiver android:name=".IrisWidgets$Photo" android:label="@string/widget_photo" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_photo"/></receiver>
+  <receiver android:name=".IrisWidgets$Clip" android:label="@string/widget_clip" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_clip"/></receiver>
+  <receiver android:name=".IrisWidgets$Voice" android:label="@string/widget_voice" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_voice"/></receiver>
+  <receiver android:name=".IrisWidgets$Chats" android:label="@string/widget_chats" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_chats"/></receiver>
+  <receiver android:name=".IrisWidgets$Missed" android:label="@string/widget_missed" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_missed"/></receiver>
+  <receiver android:name=".IrisWidgets$Cellular" android:label="@string/widget_cellular" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_cellular"/></receiver>
+  <receiver android:name=".IrisWidgets$Settings" android:label="@string/widget_settings" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_settings"/></receiver>
+  <receiver android:name=".IrisWidgets$Panel" android:label="@string/widget_panel" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_panel"/></receiver>
+  <receiver android:name=".IrisWidgets$Capture" android:label="@string/widget_capture" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_capture"/></receiver>
   <service android:name=".CarrierCallService" android:exported="true" android:permission="android.permission.BIND_INCALL_SERVICE">
    <meta-data android:name="android.telecom.IN_CALL_SERVICE_UI" android:value="true"/>
    <meta-data android:name="android.telecom.IN_CALL_SERVICE_CAR_MODE_UI" android:value="false"/>

@@ -20,6 +20,24 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         MARKETING_VERSION: "1.0"
     dependencies:
+      - target: IrisWidgets
+        embed: true
       - sdk: CallKit.framework
       - sdk: Intents.framework
       - sdk: WebKit.framework
+  IrisWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.somniel.iris.widgets
+        INFOPLIST_FILE: WidgetInfo.plist
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "1.0"
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework

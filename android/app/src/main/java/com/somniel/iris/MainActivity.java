@@ -26,7 +26,7 @@ public final class MainActivity extends Activity {
  static final String ORIGIN="https://marcusdhaynes.github.io", URL=ORIGIN+"/Iris/index.html";
  final Handler handler=new Handler(Looper.getMainLooper());
  WebView web; volatile boolean ready=false; volatile boolean foreground=false;
- PermissionRequest mic; boolean authReady=false, micPrompt=false, ringReady=false; volatile boolean callRequested=false; boolean bubblesRequested=false; String answerId=null; JSONObject noticeAction=null;
+ PermissionRequest mic; boolean authReady=false, micPrompt=false, ringReady=false; volatile boolean callRequested=false; boolean bubblesRequested=false; String answerId=null; JSONObject noticeAction=null; String quickAction=null;
  static final int MIC_REQUEST=7, FILE_REQUEST=19;
  ValueCallback<Uri[]> filePicker;
  void cancelFilePicker(){ValueCallback<Uri[]> callback=filePicker;filePicker=null;if(callback!=null)callback.onReceiveValue(null);}
@@ -40,7 +40,7 @@ public final class MainActivity extends Activity {
  final Runnable timer=new Runnable(){public void run(){if(foreground){Updater.checkAsync(MainActivity.this,false);handler.postDelayed(this,30000);}}};
  static boolean trusted(Uri u){return u!=null&&"https".equals(u.getScheme())&&"marcusdhaynes.github.io".equals(u.getHost())&&(u.getPort()==-1||u.getPort()==443)&&u.getPath()!=null&&u.getPath().startsWith("/Iris/");}
  @Override public void onCreate(Bundle b){
-  super.onCreate(b);current=this;storeAuthReturn(getIntent());storeCallAction(getIntent());
+  super.onCreate(b);current=this;storeAuthReturn(getIntent());storeCallAction(getIntent());storeQuickAction(getIntent());
   web=new WebView(this);web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT,false);setContentView(web);
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setMediaPlaybackRequiresUserGesture(false);s.setSupportMultipleWindows(false);
   WebViewAssetLoader loader=new WebViewAssetLoader.Builder().setDomain("marcusdhaynes.github.io").addPathHandler("/Iris/",new WebViewAssetLoader.AssetsPathHandler(this)).build();
@@ -74,6 +74,10 @@ public final class MainActivity extends Activity {
    @Override public void onPermissionRequestCanceled(PermissionRequest r){runOnUiThread(()->{if(mic==r)mic=null;});}
   });
   if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)){
+   WebViewCompat.addWebMessageListener(web,"IrisNativeWidgets",Collections.singleton(ORIGIN),(v,message,origin,isMainFrame,reply)->{
+    if(!isMainFrame||!foreground||!trustedOrigin(origin)||!trusted(Uri.parse(v.getUrl()==null?"":v.getUrl())))return;
+    if("gallery".equals(message.getData()))startActivity(new Intent(this,WidgetGalleryActivity.class));
+   });
    WebViewCompat.addWebMessageListener(web,"IrisNativeDefaults",Collections.singleton(ORIGIN),(v,message,origin,isMainFrame,reply)->{
     if(!isMainFrame||!foreground||!trustedOrigin(origin)||!trusted(Uri.parse(v.getUrl()==null?"":v.getUrl())))return;
     if("settings".equals(message.getData()))startActivity(new Intent(this,DefaultAppsActivity.class));
@@ -81,7 +85,7 @@ public final class MainActivity extends Activity {
    WebViewCompat.addWebMessageListener(web,"IrisNativeUpdate",Collections.singleton(ORIGIN),(v,message,origin,isMainFrame,reply)->{
     if(!isMainFrame||!trusted(Uri.parse(v.getUrl()==null?"":v.getUrl())))return;
     String cmd=message.getData();
-    if("ready".equals(cmd)){ready=true;publish();deliverBubbles();Updater.checkAsync(this,false);}
+    if("ready".equals(cmd)){ready=true;publish();deliverBubbles();deliverQuickAction();Updater.checkAsync(this,false);}
     else if("check".equals(cmd)){
      if(!getPackageManager().canRequestPackageInstalls()){openInstallPermission();return;}
      Updater.checkAsync(this,true);
@@ -115,14 +119,16 @@ public final class MainActivity extends Activity {
   }
   web.loadUrl(URL);UpdateJob.schedule(this);RingService.start(this);
  }
- @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);storeAuthReturn(intent);storeCallAction(intent);deliverAuthReturn();deliverCallAction();}
+ @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);storeAuthReturn(intent);storeCallAction(intent);storeQuickAction(intent);deliverAuthReturn();deliverCallAction();deliverQuickAction();}
+ void storeQuickAction(Intent i){String a=IrisWidgets.parse(i);if(a!=null){quickAction=a;i.setAction(Intent.ACTION_MAIN);i.setData(null);}}
+ void deliverQuickAction(){handler.post(()->{if(!ready||!foreground||quickAction==null||web==null||current!=this)return;Uri url=Uri.parse(web.getUrl()==null?"":web.getUrl());if(!trusted(url))return;if(!"/Iris/index.html".equals(url.getPath())&&!"/Iris/".equals(url.getPath())){if(web.getUrl()!=null&&web.getUrl().contains("/call.html")){web.evaluateJavascript("window.__irisDirectBusy===true",value->{if(!\"true\".equals(value)&&quickAction!=null){web.loadUrl(URL);}});}return;}String a=quickAction;web.evaluateJavascript("typeof window.__irisQuickAction==='function' && window.__irisQuickAction("+JSONObject.quote(a)+")",value->{if("true".equals(value)&&a.equals(quickAction))quickAction=null;});});}
  void storeCallAction(Intent i){if(i!=null&&IrisNotice.UI.equals(i.getAction())){if(!IrisNotice.sessionTag(this).equals(i.getStringExtra("notice_session"))||RingService.token(this).isEmpty()){i.setAction(Intent.ACTION_MAIN);return;}try{noticeAction=new JSONObject().put("kind",i.getStringExtra(IrisNotice.KIND)).put("peer",i.getStringExtra(IrisNotice.PEER));}catch(Exception ignored){}i.setAction(Intent.ACTION_MAIN);}if(i!=null&&"com.somniel.iris.SHOW_BUBBLES".equals(i.getAction())){bubblesRequested=true;i.setAction(Intent.ACTION_MAIN);deliverBubbles();}if(i!=null&&RingService.ANSWER.equals(i.getAction())){String id=i.getStringExtra(RingService.CALL_ID);if(RingService.validId(id))answerId=id;}if(i!=null&&(RingService.ANSWER.equals(i.getAction())||RingService.OPEN.equals(i.getAction()))){getSystemService(NotificationManager.class).cancel(RingService.CALL_NOTIFICATION_ID);i.removeExtra(RingService.CALL_ID);i.setAction(Intent.ACTION_MAIN);}}
  void deliverCallAction(){handler.post(()->{if(ringReady&&foreground&&noticeAction!=null&&web!=null&&current==this){JSONObject n=noticeAction;noticeAction=null;web.evaluateJavascript("window.dispatchEvent(new CustomEvent('iris-native-notice',{detail:"+n.toString()+"}))",null);}if(ringReady&&foreground&&answerId!=null&&web!=null&&current==this)web.evaluateJavascript("window.dispatchEvent(new CustomEvent('iris-native-answer',{detail:{id:"+JSONObject.quote(answerId)+"}}))",null);});}
  void storeAuthReturn(Intent intent){if(intent==null)return;Uri u=intent.getData();if(u==null||!"com.somniel.iris".equals(u.getScheme())||!"auth".equals(u.getHost())||!"/return".equals(u.getPath()))return;String nonce=u.getQueryParameter("nonce"),code=u.getQueryParameter("code"),error=u.getQueryParameter("error");if(nonce==null||!nonce.matches("[A-Za-z0-9_-]{32}")||(error==null&&(code==null||code.isEmpty()||code.length()>2048)))return;try{JSONObject p=new JSONObject();p.put("nonce",nonce);p.put("code",error==null?code:JSONObject.NULL);p.put("error",error!=null);p.put("received",System.currentTimeMillis());getPreferences(0).edit().putString("authReturn",p.toString()).apply();}catch(Exception ignored){}intent.setData(null);}
  void deliverAuthReturn(){handler.post(()->{if(!authReady||web==null||current!=this)return;try{String stored=getPreferences(0).getString("authReturn","");if(stored.isEmpty())return;JSONObject p=new JSONObject(stored);long elapsed=System.currentTimeMillis()-p.optLong("received");if(elapsed<0||elapsed>300000){getPreferences(0).edit().remove("authReturn").apply();return;}web.evaluateJavascript("window.dispatchEvent(new CustomEvent('iris-native-auth-result',{detail:"+p.toString()+"}))",null);}catch(Exception ignored){}});}
  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request!=FILE_REQUEST)return;ValueCallback<Uri[]> callback=filePicker;filePicker=null;if(callback==null)return;java.util.ArrayList<Uri> chosen=new java.util.ArrayList<>();if(result==RESULT_OK&&data!=null){Uri[] selected=WebChromeClient.FileChooserParams.parseResult(result,data);if(selected!=null)for(Uri u:selected){if(chosen.size()>=8)break;if(u==null||!"content".equals(u.getScheme())||u.getAuthority()==null||u.getAuthority().startsWith(getPackageName()))continue;try{String mime=getContentResolver().getType(u);if(mime!=null&&(mime.startsWith("image/")||mime.startsWith("video/")||mime.startsWith("audio/")))chosen.add(u);}catch(RuntimeException ignored){}}}callback.onReceiveValue(chosen.isEmpty()?null:chosen.toArray(new Uri[0]));}
  @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==MIC_REQUEST){micPrompt=false;finishMicrophone(true);}}
- @Override protected void onResume(){super.onResume();foreground=true;handler.removeCallbacks(timer);handler.post(timer);publish();deliverAuthReturn();publishMicrophone();deliverCallAction();RingService.start(this);if(callRequested)ActiveCallService.start(this);if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('iris-native-resume-call'))",null);}
+ @Override protected void onResume(){super.onResume();foreground=true;handler.removeCallbacks(timer);handler.post(timer);publish();deliverAuthReturn();publishMicrophone();deliverCallAction();deliverQuickAction();RingService.start(this);if(callRequested)ActiveCallService.start(this);if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('iris-native-resume-call'))",null);}
  @Override protected void onPause(){foreground=false;handler.removeCallbacks(timer);super.onPause();}
  void deliverBubbles(){handler.post(()->{if(bubblesRequested&&ready&&web!=null&&current==this){bubblesRequested=false;web.evaluateJavascript("window.dispatchEvent(new Event('iris-native-show-bubbles'))",null);}});}
  void networkChanged(){handler.post(()->{if(callRequested&&web!=null&&current==this)web.evaluateJavascript("window.dispatchEvent(new Event('iris-native-network-changed'))",null);});}

@@ -80,6 +80,21 @@ final class IrisController: UIViewController, WKNavigationDelegate, WKUIDelegate
             deliverAuth()
             return true
         }
+        if url.scheme == "com.somniel.iris", url.host == "quick", url.query == nil, url.fragment == nil {
+            let action = String(url.path.dropFirst())
+            guard ["call","video","message","photo","clip","voice","chats","missed","settings"].contains(action) else { return false }
+            guard loaded, viewIfLoaded?.window != nil else { queuedURL = url; return true }
+            if web.url?.path == "/Iris/call.html" {
+                web.evaluateJavaScript("window.__irisDirectBusy===true") { [weak self] value, _ in
+                    guard let self, (value as? Bool) != true else { return }
+                    self.queuedURL = url
+                    self.web.load(URLRequest(url: self.home))
+                }
+                return true
+            }
+            dispatch("iris-widget-action", detail: action)
+            return true
+        }
         guard ["tel","im"].contains(url.scheme ?? ""), let recipient = address(url) else { return false }
         guard loaded, viewIfLoaded?.window != nil else { queuedURL = url; return true }
         let isCall = url.scheme == "tel"
