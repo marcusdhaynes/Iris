@@ -15,6 +15,7 @@ try{
  const answer=await b.locator('#outgoing').inputValue();assert.match(JSON.parse(answer).sdp,/m=video /);
  await a.locator('#incoming').fill(answer);await a.locator('#connect').click();
  await Promise.all([a,b].map(p=>p.waitForFunction(()=>{const v=document.querySelector('#remote-video');return !v.hidden&&v.videoWidth>0&&v.srcObject?.getVideoTracks().length>0},{},{timeout:25000})));
+ await a.evaluate(()=>window.dispatchEvent(new CustomEvent('iris-video-pip',{detail:true})));assert.ok(await a.locator('#remote-video').isVisible());assert.ok(await a.locator('#offer').isHidden());assert.ok(await a.locator('#local-video').isHidden());await a.evaluate(()=>window.dispatchEvent(new CustomEvent('iris-video-pip',{detail:false})));assert.ok(await a.locator('#offer').isVisible());
  for(const p of [a,b]){assert.equal(await p.evaluate(()=>window.__irisDirectBusy),true);await p.locator('#end').click();assert.equal(await p.evaluate(()=>window.__irisDirectBusy),false);assert.equal(await p.locator('#remote-video').isHidden(),true)}
  await a.goto('http://127.0.0.1:8000/web/?quick=call');await a.locator('.iris-dialer').waitFor({state:'visible'});
  assert.equal(await a.evaluate(()=>window.__irisQuickAction('not-an-action')),false);

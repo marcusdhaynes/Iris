@@ -72,6 +72,7 @@ for(const [width,height] of sizes){
  assert.equal(await page.locator('.chat-stream').evaluate(n=>getComputedStyle(n).scrollbarWidth),'none');
  assert.ok(await page.locator('.chat-msg-group .bubble').first().evaluate(n=>getComputedStyle(n).backgroundImage!=='none'));
  await check('chat',page.locator('.chat-detail'));
+ if(width===360){await page.evaluate(()=>{localStorage.setItem('iris.speedDial:00000000-0000-4000-8000-000000000001',JSON.stringify(['00000000-0000-4000-8000-000000000002','','']));window.__irisQuickAction('video-slot1')});const d=page.getByRole('dialog',{name:'Video Call'});await d.waitFor();assert.ok((await d.innerText()).includes('Elara'));await d.getByRole('button',{name:'Close',exact:true}).click();assert.equal(await page.evaluate(()=>window.__irisQuickAction('video-slot4')),false);console.log('PASS widget speed dial resolves current account contact and rejects invalid slot');}
  for(const mode of ['luxe','classic']){
   await page.evaluate(async mode=>{const {setDesign}=await import('./luxe-ui.mjs?v=100');setDesign({mode,dracula:'original'})},mode);
   await page.locator('.chat-detail').waitFor();const baseline=await geometry(page);
@@ -90,7 +91,7 @@ for(const [width,height] of sizes){
  const account=page.getByRole('dialog',{name:'Somniel Account'});
  await account.getByRole('button',{name:'Settings',exact:true}).click();
  await account.getByRole('button',{name:'Appearance',exact:true}).click();
- await page.locator('.luxe-tone-selector').waitFor();assert.equal(await page.locator('.luxe-theme-swatch').count(),4);
+ await page.locator('.luxe-tone-selector:not(.iris-interface-layout)').waitFor();assert.equal(await page.locator('.luxe-theme-swatch').count(),4);
  await check('settings',account);
  // Exercise real variant state, not screenshot placeholders.
  await page.getByRole('button',{name:'Midnight Cathedral',exact:true}).click();assert.equal(await page.locator('html').getAttribute('data-iris-dracula'),'cathedral');await page.getByRole('button',{name:'Original',exact:true}).click();assert.equal(await page.locator('html').getAttribute('data-iris-dracula'),'original');
