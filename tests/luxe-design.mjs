@@ -1,3 +1,5 @@
+process.on('unhandledRejection',e=>{console.log('::error::LAYOUT-FAIL luxe-design '+String(e&&e.stack||e).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A').slice(0,3500));process.exit(1)});
+console.log('::notice::LAYOUT-START luxe-design');
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir,readFile} from 'node:fs/promises';
@@ -116,3 +118,4 @@ for(const [width,height] of sizes){
 }
 assert.equal(passes,20);assert.equal(geometryPasses,30);
 }finally{await browser.close()}
+console.log('::notice::LAYOUT-PASS luxe-design');

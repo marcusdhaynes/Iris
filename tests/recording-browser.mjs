@@ -1,3 +1,5 @@
+process.on('unhandledRejection',e=>{console.log('::error::LAYOUT-FAIL recording-browser '+String(e&&e.stack||e).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A').slice(0,3500));process.exit(1)});
+console.log('::notice::LAYOUT-START recording-browser');
 import {chromium} from 'playwright';import assert from 'node:assert/strict';
 const browser=await chromium.launch({headless:true,channel:'chrome',args:['--autoplay-policy=no-user-gesture-required']});
 try{
@@ -25,3 +27,4 @@ try{
  assert.ok(result.local>.015&&result.remote>.015,JSON.stringify(result));
  console.log('PASS local recording: both audio sources, independent of speaker volume, IndexedDB, owner isolation and deletion',result);
 }finally{await browser.close()}
+console.log('::notice::LAYOUT-PASS recording-browser');

@@ -1,3 +1,5 @@
+process.on('unhandledRejection',e=>{console.log('::error::LAYOUT-FAIL pwa-qualification '+String(e&&e.stack||e).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A').slice(0,3500));process.exit(1)});
+console.log('::notice::LAYOUT-START pwa-qualification');
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -190,3 +192,4 @@ try {
   await browser.close();
   if(server) await new Promise(resolve=>server.close(resolve));
 }
+console.log('::notice::LAYOUT-PASS pwa-qualification');

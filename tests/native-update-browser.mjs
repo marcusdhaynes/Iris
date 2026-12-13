@@ -1,3 +1,5 @@
+process.on('unhandledRejection',e=>{console.log('::error::LAYOUT-FAIL native-update-browser '+String(e&&e.stack||e).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A').slice(0,3500));process.exit(1)});
+console.log('::notice::LAYOUT-START native-update-browser');
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 const browser=await chromium.launch({headless:true,channel:'chrome'});
@@ -25,3 +27,4 @@ try{
  await page.evaluate(()=>window.__irisReleaseUpdate());
  console.log('PASS native bridge, single-click Update Now, call/recording/dialog deferral and reservation');
 }finally{await browser.close()}
+console.log('::notice::LAYOUT-PASS native-update-browser');

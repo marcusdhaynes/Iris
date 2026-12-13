@@ -1,3 +1,5 @@
+process.on('unhandledRejection',e=>{console.log('::error::LAYOUT-FAIL connect-browser '+String(e&&e.stack||e).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A').slice(0,3500));process.exit(1)});
+console.log('::notice::LAYOUT-START connect-browser');
 import {chromium} from 'playwright';import assert from 'node:assert/strict';
 const browser=await chromium.launch({headless:true,channel:'chrome',args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
 try{
@@ -111,3 +113,4 @@ try{
  assert.deepEqual(errors,[]);
  console.log('PASS Connect empty state, missed call, private contact, friendship, messages, filters and mobile bounds');
 }finally{await browser.close()}
+console.log('::notice::LAYOUT-PASS connect-browser');
