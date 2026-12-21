@@ -1,0 +1,88 @@
+{
+ "schema": "sur-container-config/2",
+ "appId": "iris",
+ "name": "Iris",
+ "repo": "marcusdhaynes/Iris",
+ "class": "C",
+ "channel": "stable",
+ "keyId": "somniel-sur-2026-1",
+ "publicKey": "pinned in container (core/src/pinned-keys.js); never fetched",
+ "manifestUrl": "https://marcusdhaynes.github.io/Iris/sur/stable.json",
+ "blobBaseUrl": "https://marcusdhaynes.github.io/Iris/sur/objects/",
+ "hostingStatus": "PROPOSED not live-verified; Pages/DreamHost + ETag/304 parent browser gate (Marmaladeum/Mnemosyne deploy elsewhere)",
+ "entrypoint": "index.html",
+ "minNativeVersion": "0.1.0",
+ "bridge": {
+  "min": 1,
+  "max": 1
+ },
+ "health": {
+  "timeoutMs": 8000,
+  "requiredChecks": [
+   "booted",
+   "first-render"
+  ]
+ },
+ "update": {
+  "minIntervalHours": 6,
+  "triggers": [
+   "launch",
+   "resume",
+   "manual"
+  ],
+  "backgroundPolling": false,
+  "etag": true,
+  "meteredSmallBytes": 2097152,
+  "largeBytes": 26214400,
+  "activate": "next-launch",
+  "rollback": "previous verified slot + quarantine",
+  "web": "no-op, never ribbon",
+  "nativeCodeDownload": false
+ },
+ "bundle": {
+  "include": [
+   "web"
+  ],
+  "exclude": [
+   "native-update.mjs"
+  ],
+  "note": "web/ JS UI bundle. WebRTC calls in WebView/native per platform; tel:/sms: HANDOFF only \u2014 not carrier telephony, no recording. E2EE/private network gated off (README) \u2014 do not claim. Messages/keys never bundled. native-update.mjs excluded/replaced by container updater at integration.",
+  "stripPrefix": "web/"
+ },
+ "buildCommand": "none verified",
+ "shellToday": "android/ Gradle; ios/; web/; APK 1.0.245, single-click proven twice, zero-click NOT proven",
+ "nativeModulesPresent": [
+  "Android shell",
+  "WebRTC calls/messages",
+  "tel/sms handoff",
+  "canonical Login"
+ ],
+ "nativeModulesMissing": [
+  "push (TBD)",
+  "CallKit/ConnectionService",
+  "iOS verified",
+  "E2EE on"
+ ],
+ "bridgeAllowlist": [
+  "webrtcCall",
+  "telSmsHandoff",
+  "secureStorage",
+  "health"
+ ],
+ "platforms": {
+  "android": "P after his test",
+  "androidTvTabletFold": "\u2014 calls on TV not proposed",
+  "windows": "B no desktop shell verified",
+  "macos": "B",
+  "linuxDeck": "B",
+  "ios": "B Apple",
+  "chromeosPwaWeb": "P web",
+  "tvConsoles": "\u2014"
+ },
+ "blockers": [
+  "GATE: Marcus 1.0.177 install + zero-click test first; never manually install 1.0.245; do not break proven updater",
+  "Call audio/background behaviour device-unverified",
+  "Login exactly same as Minternet/Mnemosyne/Pheme"
+ ],
+ "status": "prepared, NOT integrated/compiled/published; publish only after Pheme CI + Marcus device silent-update/rollback proof"
+}

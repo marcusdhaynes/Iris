@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SUR container ONLY (sur/**, additive). applicationId com.somniel.iris is the
+     EXISTING identity; CI build is UNSIGNED so it cannot install over Marcus's
+     signed install or disturb the 1.0.177 single-click test. Signing with the
+     permanent cert + versionCode>installed are separate approved gates.
+     NOT a carrier dialer: no ROLE_DIALER/InCallService/ConnectionService claim
+     here (existing shell keeps those); tel/sms are intent HANDOFF only. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+ <uses-permission android:name="android.permission.CAMERA"/>
+ <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+ <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" android:maxSdkVersion="35"/>
+ <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+ <uses-permission android:name="android.permission.VIBRATE"/>
+ <uses-permission android:name="android.permission.WAKE_LOCK"/>
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA"/>
+ <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+ <uses-feature android:name="android.hardware.camera" android:required="false"/>
+ <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+ <application android:label="Iris" android:usesCleartextTraffic="false">
+  <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop"
+    android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|density">
+   <intent-filter><action android:name="android.intent.action.MAIN"/>
+    <category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+   <!-- Deep links: iris:// and com.somniel.iris:// open the container UI;
+        path/query are forwarded to the web UI, never auto-dialed. -->
+   <intent-filter><action android:name="android.intent.action.VIEW"/>
+    <category android:name="android.intent.category.DEFAULT"/>
+    <category android:name="android.intent.category.BROWSABLE"/>
+    <data android:scheme="iris"/><data android:scheme="com.somniel.iris"/></intent-filter>
+  </activity>
+  <service android:name=".CallService" android:exported="false"
+    android:foregroundServiceType="microphone|camera"/>
+ </application></manifest>
