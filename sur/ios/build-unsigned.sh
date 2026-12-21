@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -uo pipefail
+exec > >(tee /tmp/sur-ios.log) 2>&1
+set -e
+on_exit(){ c=$?; sleep 1; if [ $c -ne 0 ]; then echo "::error::TAIL: $(tail -c 1800 /tmp/sur-ios.log | tr '\n' ' ')"; fi; }; trap on_exit EXIT
 cd "$(dirname "$0")/../.."
 # Same universal interface as Android/desktop (bundle tar), staged as www/.
 rm -rf sur/ios/www sur/dist/bundle && mkdir -p sur/dist/bundle sur/ios/www

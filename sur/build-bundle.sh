@@ -14,7 +14,7 @@ cp -R sur/dist/interface sur/dist/bundle/interface
 tar -czf sur/dist/sur-bundle.tar.gz -C sur/dist/bundle .
 ls -l sur/dist/sur-bundle.tar.gz && cat sur/dist/bundle/bundled-release.json
 LIST=$(tar -tzf sur/dist/sur-bundle.tar.gz)
-grep -q 'interface/index.html$' <<<"$LIST" && grep -q 'bundled-release.json$' <<<"$LIST" && grep -qE 'objects/[0-9a-f]{64}$' <<<"$LIST" && grep -qE 'interface/.+\.js$' <<<"$LIST" || { echo "VERIFY FAILED: bundle tar missing interface/index/manifest/objects/js"; echo "$LIST" | head -n 60; exit 1; }
+grep -q 'interface/index.html$' <<<"$LIST" && grep -q 'bundled-release.json$' <<<"$LIST" && grep -qE 'objects/[0-9a-f]{64}$' <<<"$LIST" && grep -qE 'interface/.+\.(js|mjs)$' <<<"$LIST" || { echo "VERIFY FAILED: bundle tar missing interface/index/manifest/objects/js"; echo "$LIST" | head -n 60; exit 1; }
 if grep -q 'interface/sw.js$' <<<"$LIST"; then echo "VERIFY FAILED: sw.js in bundle"; exit 1; fi
 if grep -q 'interface/native-update.mjs$' <<<"$LIST"; then echo "VERIFY FAILED: native-update.mjs in bundle (existing updater hook must stay out)"; exit 1; fi
 grep -q 'interface/app.mjs$' <<<"$LIST" || { echo "VERIFY FAILED: app.mjs missing"; exit 1; }
