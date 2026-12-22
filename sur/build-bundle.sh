@@ -10,7 +10,10 @@ echo "STAGE prepare"; bash sur/prepare.sh
 rm -rf sur/dist/bundle && mkdir -p sur/dist/bundle
 echo "STAGE build-bundle"; node sur/tools/build-bundle.mjs --src sur/dist/interface --out sur/dist/bundle --version 1.0.0 --build "${GITHUB_RUN_NUMBER:-1}" --created "$(date -u +%FT%TZ)" --blob-base https://marcusdhaynes.github.io/Iris/sur/objects/
 # containers need interface too (bundled fallback) - same tarball
-cp -R sur/dist/interface sur/dist/bundle/interface
+# SUR-REPUBLISH-FIX: replace, never nest (cp -R into an existing
+# bundle/interface would create interface/interface).
+test -f sur/dist/interface/index.html || { echo '::error::sur/dist/interface/index.html missing'; ls -la sur/dist || true; exit 1; }
+rm -rf sur/dist/bundle/interface && cp -R sur/dist/interface sur/dist/bundle/interface
 tar -czf sur/dist/sur-bundle.tar.gz -C sur/dist/bundle .
 ls -l sur/dist/sur-bundle.tar.gz && cat sur/dist/bundle/bundled-release.json
 LIST=$(tar -tzf sur/dist/sur-bundle.tar.gz)
