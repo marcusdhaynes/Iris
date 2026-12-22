@@ -1,8 +1,28 @@
 name: SUR containers
+# Staged under sur/ci/ because the GitHub App cannot push .github/workflows
+# (403). Parent/browser: copy verbatim to .github/workflows/sur-matrix.yml on
+# sur-containers. Web/main untouched; sur/** only.
+# Android is signed with the app's existing permanent keystore and CI fails
+# if it cannot sign (unsigned APKs do not install, fresh or upgrade).
+# Windows artifact is a single portable .exe with the factory bundle embedded.
 on:
   push:
     branches: [sur-containers]
+    paths: ['sur/**', '.github/workflows/sur-matrix.yml']
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (accepted for SUR release dispatch compatibility)"
+        type: string
+        default: "0.1.0"
+      app_name:
+        description: "App display name (dispatch compatibility)"
+        type: string
+        default: "Iris"
+      signed_android:
+        description: "Android signing is mandatory; kept for dispatch compatibility"
+        type: boolean
+        default: true
 permissions:
   contents: read
 jobs:
@@ -10,6 +30,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
       - uses: actions/setup-node@v4
         with: {node-version: 24}
       - run: bash sur/build-bundle.sh
@@ -17,6 +38,7 @@ jobs:
         with:
           name: sur-bundle
           path: sur/dist/sur-bundle.tar.gz
+          if-no-files-found: error
   android:
     needs: bundle
     runs-on: ubuntu-24.04
@@ -25,11 +47,32 @@ jobs:
         with: {fetch-depth: 0}
       - uses: actions/download-artifact@v4
         with: {name: sur-bundle, path: sur/dist}
+      - name: Decode permanent Android keystore (required - unsigned APKs do not install)
+        env:
+          SUR_KEYSTORE_B64: ${{ secrets.IRIS_ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "$SUR_KEYSTORE_B64" || { echo "::error::secret IRIS_ANDROID_KEYSTORE_BASE64 missing"; exit 1; }
+          # Stored value may be base64 or hex (see docs/ANDROID_UPDATES.md); accept either, fail on neither.
+          if printf '%s' "$SUR_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/sur-release.jks" 2>/dev/null && test -s "$RUNNER_TEMP/sur-release.jks"; then
+            echo "keystore decoded (base64)"
+          elif printf '%s' "$SUR_KEYSTORE_B64" | xxd -r -p > "$RUNNER_TEMP/sur-release.jks" && test -s "$RUNNER_TEMP/sur-release.jks"; then
+            echo "keystore decoded (hex)"
+          else
+            echo "::error::keystore secret is neither valid base64 nor hex"; exit 1
+          fi
+          echo "SUR_KEYSTORE=$RUNNER_TEMP/sur-release.jks" >> "$GITHUB_ENV"
       - run: bash sur/android/build-apk.sh
+        env:
+          SUR_STORE_PASSWORD: ${{ secrets.IRIS_ANDROID_STORE_PASSWORD }}
+          SUR_KEY_PASSWORD: ${{ secrets.IRIS_ANDROID_KEY_PASSWORD }}
+          SUR_KEY_ALIAS: ${{ secrets.IRIS_ANDROID_KEY_ALIAS }}
+          SUR_CERT_SHA256: ${{ vars.IRIS_ANDROID_CERT_SHA256 }}
       - uses: actions/upload-artifact@v4
         with:
           name: sur-android-apk
-          path: sur/android/app/build/outputs/apk/release/*.apk
+          path: sur/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
   desktop:
     needs: bundle
     strategy:
@@ -50,6 +93,8 @@ jobs:
         with:
           name: ${{ matrix.artifact }}
           path: sur/desktop/dist/*
+          if-no-files-found: error
+
   ios-unsigned:
     needs: bundle
     runs-on: macos-latest
@@ -61,4 +106,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: sur-ios-unsigned
-          path: sur/ios/build/Iris-ios-unsigned.ipa
+          path: sur/ios/build/*.ipa
+          if-no-files-found: error
