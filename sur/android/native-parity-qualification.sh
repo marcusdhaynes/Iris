@@ -93,8 +93,12 @@ adb shell pm grant com.somniel.iris android.permission.POST_NOTIFICATIONS
 adb shell am start -W -n com.somniel.iris/.MainActivity
 ok=0
 for attempt in $(seq 1 30); do
-  if adb shell uiautomator dump /sdcard/iris-native-parity.xml >/dev/null 2>&1; then
-    ui="$(adb shell cat /sdcard/iris-native-parity.xml)"
+  # API36 may return exit 0 without creating a dump while UI is settling.
+  # Remove any previous dump, then require a fresh nonempty XML document.
+  adb shell rm -f /data/local/tmp/iris-native-parity.xml >/dev/null 2>&1 || true
+  if timeout 25s adb shell uiautomator dump /data/local/tmp/iris-native-parity.xml >/dev/null 2>&1 &&
+     ui="$(adb shell cat /data/local/tmp/iris-native-parity.xml 2>/dev/null)" &&
+     [[ "$ui" == *"<hierarchy"* ]]; then
     # Both labels are generated only by app.mjs; static Iris header is inadequate.
     if { grep -Eq '(text|content-desc)="Connect"' <<<"$ui" && grep -Eq '(text|content-desc)="Social"' <<<"$ui"; } ||
        { grep -Eq '(text|content-desc)="Chats"' <<<"$ui" && grep -Eq '(text|content-desc)="Home"' <<<"$ui"; }; then
