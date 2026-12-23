@@ -57,7 +57,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     pending=[]
     for page in ('index.html','call.html'):
         html=z.read('assets/'+page).decode()
-        pending.extend((page, m) for m in re.findall(r'<script\\b[^>]*\\bsrc=["\']([^"\']+)["\']',html,re.I))
+        pending.extend((page, m) for m in re.findall(r'<script\b[^>]*\bsrc=["\']([^"\']+)["\']',html,re.I))
     seen=set()
     while pending:
         parent, ref=pending.pop()
@@ -69,7 +69,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
         if path in seen or not path.endswith(('.js','.mjs')): continue
         seen.add(path)
         src=z.read('assets/'+path).decode()
-        for m in re.findall(r"""(?:\\bfrom\\s*|\\bimport\\s*(?:\\(\\s*)?)['"]((?:\\./|\\.\\./|/Iris/)[^'"]+)['"]""",src):
+        for m in re.findall(r"""(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)['"]((?:\./|\.\./|/Iris/)[^'"]+)['"]""",src):
             pending.append((path,m))
     assert 'app.mjs' in seen and 'native-update.mjs' in seen, seen
     print('PASS exact factory asset bytes and literal module dependency closure:',len(assets),'assets;',len(seen),'modules')
