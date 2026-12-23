@@ -1,0 +1,41 @@
+# Staged manual qualification workflow. Copy verbatim to .github/workflows/
+# on verify/sur-native-parity-20261223 only, not production main.
+name: Iris full-native SUR migration qualification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 34
+            image: default
+          - api: 36
+            image: google_apis
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Require isolated candidate branch
+        shell: bash
+        run: test "$GITHUB_REF" = refs/heads/verify/sur-native-parity-20261223
+      - name: Enable KVM for disposable emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build and exercise exact fixture with no user or production secrets
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SUR_PARITY_DISPOSABLE_EMULATOR: '1'
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.image }}
+          arch: x86_64
+          profile: pixel_6
+          script: bash sur/android/native-parity-qualification.sh
