@@ -3,6 +3,9 @@
 name: Iris full-native SUR migration qualification
 on:
   workflow_dispatch:
+  push:
+    branches: [verify/sur-native-parity-20261223]
+    paths: ['sur/android/native-parity-qualification.sh', '.github/workflows/native-parity-qualification.yml']
 permissions:
   contents: read
 jobs:
