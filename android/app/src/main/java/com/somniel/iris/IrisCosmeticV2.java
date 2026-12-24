@@ -51,7 +51,7 @@ final class IrisCosmeticV2 {
   Matcher m=MANIFEST.matcher(s);require(m.matches(),"exact manifest schema");
   long build=Long.parseLong(m.group(1));int size=Integer.parseInt(m.group(5));
   require(build>=MIN_BUILD&&build<=9007199254740991L&&(allowSame?build>=floor:build>floor),"build floor");
-  require(size>0&&size<=OBJECT_CAP&&Integer.parseInt(m.group(11))==size,"object size");
+  require(size>0&&size<=OBJECT_CAP&&Integer.parseInt(m.group(10))==size,"object size");
   require(Integer.parseInt(m.group(6).substring(4))<=nativeCode,"native version");
   long created=Instant.parse(m.group(2)).toEpochMilli();
   require(created<=now+300000L,"future release");
