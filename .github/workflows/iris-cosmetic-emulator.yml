@@ -1,0 +1,54 @@
+name: Iris disposable cosmetic emulator acceptance
+on:
+  push:
+    branches: [verify/iris-cosmetic-v2-emulator]
+permissions:
+  contents: read
+concurrency:
+  group: iris-cosmetic-emulator-fixture
+  cancel-in-progress: true
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Assert privileged native code, APK installer and manifest unchanged
+        run: |
+          git diff --exit-code ee1f6a9fc824afa8fb723a3927b7b5e2531d1599 HEAD -- android/app/src/main/AndroidManifest.xml android/app/src/main/java/com/somniel/iris/Updater.java android/app/src/main/java/com/somniel/iris/RingService.java android/app/src/main/java/com/somniel/iris/ActiveCallService.java android/app/src/main/java/com/somniel/iris/CarrierCallService.java web/app.mjs web/native-update.mjs
+          git diff --exit-code 36bbb628b7138c80e84678168259cd19681dbd79 HEAD -- android/app/src/main/java/com/somniel/iris
+      - name: Build two exact candidate debug APKs and a test runner with one disposable content pin
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/iris-cosmetic-emulator"
+          node sur/iris-content-v2/emulator-fixture.mjs "$fixture"
+          export IRIS_SUR_V2_PUBLIC_KEY_B64="$(cat "$fixture/pin.txt")"
+          source android/ci-sdk.sh
+          IRIS_VERSION_CODE=998 bash android/ci-gradle.sh :app:assembleDebug
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$fixture/old.apk"
+          IRIS_VERSION_CODE=999 bash android/ci-gradle.sh :app:assembleDebug :app:assembleDebugAndroidTest
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$fixture/new.apk"
+          cp android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk "$fixture/test.apk"
+          for app in old new test; do
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$fixture/$app.apk" | grep 'certificate SHA-256 digest:' > "$fixture/$app.cert"
+          done
+          cmp "$fixture/old.cert" "$fixture/new.cert"
+          cmp "$fixture/new.cert" "$fixture/test.cert"
+      - name: Enable disposable emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Real Android WebView activation and cold rollback, offline no provider accounts
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          disable-animations: true
+          script: bash sur/iris-content-v2/emulator-acceptance.sh
