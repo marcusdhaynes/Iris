@@ -1,0 +1,19 @@
+name: Iris inert cosmetic publisher review
+on:
+  push:
+    branches: [verify/iris-cosmetic-v2-publisher-review]
+permissions:
+  contents: read
+jobs:
+  review-fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Assert exact validated native implementation unchanged
+        run: git diff --exit-code 36bbb628b7138c80e84678168259cd19681dbd79 HEAD -- android web
+      - name: Run disabled policy and synthetic qualifier tests only
+        run: node --test sur/iris-content-v2/contract.test.mjs sur/iris-content-v2/publisher-review.test.mjs
