@@ -6,7 +6,7 @@ export const NAMESPACE='sur-v2', HISTORY='sur-content-history-v2', LEGACY='sur';
 export const ROOT='https://marcusdhaynes.github.io/Iris/';
 export const BASE=ROOT+NAMESPACE+'/objects/', ENTRY='iris-content-v2.json';
 const SHA=/^[a-f0-9]{40}$/, HEX=/^[a-f0-9]{64}$/, VERSION=/^\d+\.\d+\.\d+$/, DATE=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
-const CAP=1024, MANIFEST_CAP=256*1024, MIN_BUILD=1000000;
+const CAP=1024, MANIFEST_CAP=4096, LEGACY_MANIFEST_CAP=256*1024, MIN_BUILD=1000000;
 const FIXTURE_G=Buffer.from('3059301306072a8648ce3d020106082a8648ce3d030107034200046b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5','hex').toString('base64');
 const exact=(v,keys)=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&JSON.stringify(Object.keys(v).sort())===JSON.stringify([...keys].sort());
 function insist(ok,msg){if(!ok)throw Error(msg)}
@@ -40,16 +40,16 @@ export function parseTokens(raw){
 function mapCheck(m){insist(m instanceof Map,'exact verified map required');for(const [p,b] of m){insist(pathOk(p),'unsafe path');bytes(b)}}
 function assertObjectDescriptor(m){insist(m.appId===APP&&m.channel==='stable'&&m.blobBaseUrl===BASE&&m.entrypoint===ENTRY,'wrong Iris v2 identity/host/entrypoint');
  insist(m.files.length===1&&m.files[0].path===ENTRY&&m.files[0].kind==='content'&&m.files[0].sizeBytes<=CAP&&m.totalSizeBytes===m.files[0].sizeBytes,'only one declarative cosmetic content object');
- insist(m.bridge.min===1&&m.bridge.max===1,'wrong cosmetic protocol');insist(m.buildNumber>=MIN_BUILD,'content floor');}
+ insist(m.bridge.min===1&&m.bridge.max===1&&m.minSurVersion==='0.1.0'&&m.version==='1.0.0'&&m.rollout.percent===100&&/^1\.0\.(?:0|[1-9][0-9]{0,8})$/.test(m.minNativeVersion)&&m.health.timeoutMs===8000&&JSON.stringify(m.health.requiredChecks)==='["cosmetic-schema","factory-boot"]','wrong cosmetic protocol');insist(m.buildNumber>=MIN_BUILD,'content floor');}
 export function verifyManifest(raw,pin,options={}){
  bytes(raw);insist(raw.length<=MANIFEST_CAP,'manifest exceeds cap');validateAppPin(pin,options);
  const m=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw));
- insist(same(raw,Buffer.from(JSON.stringify(m)))||same(raw,Buffer.from(JSON.stringify(m)+'\n')),'noncanonical or duplicate manifest fields');
+ insist(same(raw,Buffer.from(canonical(m)))||same(raw,Buffer.from(canonical(m)+'\n')),'noncanonical or duplicate manifest fields');
  insist(validate(m,{rawBytes:raw.length}).ok,'invalid SUR manifest schema');assertObjectDescriptor(m);
  insist(m.signature?.keyId===KEY_ID&&verify(m,{[KEY_ID]:pin}),'wrong or missing Iris signature');return m;
 }
 function assertLegacyManifest(raw){
- bytes(raw);insist(raw.length<=MANIFEST_CAP,'legacy manifest too large');const m=JSON.parse(raw);
+ bytes(raw);insist(raw.length<=LEGACY_MANIFEST_CAP,'legacy manifest too large');const m=JSON.parse(raw);
  insist(validate(m,{rawBytes:raw.length}).ok&&m.appId===APP&&m.channel==='stable'&&m.blobBaseUrl===ROOT+'sur/objects/'&&m.entrypoint==='index.html','legacy manifest invalid');
  insist(m.signature?.keyId==='somniel-sur-2026-1'&&verify(m,{'somniel-sur-2026-1':PINNED_B64}),'legacy signature invalid');return m;
 }
@@ -72,7 +72,7 @@ export function checkLegacyHistory(map,live){return assertHistory(map,assertLega
 export function plan({qualifiedWeb,sourceSha,headSha,liveSha,buildNumber,createdAt,minNativeVersion,pin,history=new Map(),legacy=new Map(),v2Live,legacyLive,testOnly=false}){
  mapCheck(qualifiedWeb);insist([...qualifiedWeb.keys()].every(p=>!reserved(p)),'reserved namespace in qualified web');
  insist(SHA.test(sourceSha)&&sourceSha===headSha&&sourceSha===liveSha,'stale or unqualified exact main web');
- insist(VERSION.test(minNativeVersion),'explicit future compatible signed native version required');
+ insist(/^1\.0\.(?:0|[1-9][0-9]{0,8})$/.test(minNativeVersion),'explicit future compatible signed native version required');
  insist(DATE.test(createdAt)&&!Number.isNaN(Date.parse(createdAt)),'invalid content timestamp');
  validateAppPin(pin,{testOnly});const prior=checkV2History(history,pin,v2Live,{testOnly});checkLegacyHistory(legacy,legacyLive);
  const source=qualifiedWeb.get(ENTRY);parseTokens(source);
