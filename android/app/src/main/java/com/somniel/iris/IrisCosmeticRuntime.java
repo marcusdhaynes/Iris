@@ -27,11 +27,11 @@ final class IrisCosmeticRuntime {
   if(url==null)return false;Uri u=Uri.parse(url);return MainActivity.trusted(u)&&u.getUserInfo()==null&&"/Iris/index.html".equals(u.getPath())&&u.getQuery()==null;
  }
  private boolean idle(){
-  return a.foreground&&MainActivity.current==a&&!Updater.callBusy()&&!Updater.busy.get()&&!a.callRequested;
+  return a.foreground&&MainActivity.current==a&&!a.videoLive&&!Updater.callBusy()&&!Updater.busy.get()&&!a.callRequested;
  }
  private boolean canRead(){return !cancelled&&idle();}
- void stop(){cancelled=true;HttpURLConnection c=conn;if(c!=null)c.disconnect();}
- private byte[] get(String key){try{return Base64.getDecoder().decode(p.getString(key,""));}catch(Exception e){return new byte[0];}}
+ void stop(){cancelled=true;}
+ private byte[] get(String key){try{String enc=p.getString(key,"");return enc.length()>6000?new byte[0]:Base64.getDecoder().decode(enc);}catch(Exception e){return new byte[0];}}
  private String b64(byte[] b){return Base64.getEncoder().encodeToString(b);}
  private IrisCosmeticV2.Tokens readSlot(String name,long now)throws Exception{
   byte[] m=get(name+"M"),o=get(name+"O");IrisCosmeticV2.Descriptor d=IrisCosmeticV2.descriptor(m,pin,BuildConfig.VERSION_CODE,0,now,true);return IrisCosmeticV2.tokens(d,o);
@@ -44,7 +44,7 @@ final class IrisCosmeticRuntime {
    if(bootTaken)return;bootTaken=true;
    long now=System.currentTimeMillis(),floor=p.getLong("floor",0);
    try{
-    if(!Updater.callBusy()){
+    if(!Updater.callBusy()&&a.answerId==null&&a.noticeAction==null&&a.quickAction==null){
      byte[] m=get("pendingM"),o=get("pendingO");
      IrisCosmeticV2.Descriptor d=IrisCosmeticV2.descriptor(m,pin,BuildConfig.VERSION_CODE,floor,now,false);
      IrisCosmeticV2.Tokens t=IrisCosmeticV2.tokens(d,o);
@@ -68,7 +68,8 @@ final class IrisCosmeticRuntime {
   if(!IrisCosmeticV2.enabledPin(pin)||!a.ready||!mainIndex(a.web==null?null:a.web.getUrl())||!idle()||a.filePicker!=null||a.micPrompt||a.answerId!=null||a.quickAction!=null)return;
   long now=System.currentTimeMillis();
   synchronized(STATE){
-   if(!IrisCosmeticV2.due(p.getLong("lastCheck",0),now,true,false)||!RUNNING.compareAndSet(false,true))return;
+   long last=p.getLong("lastCheck",0);if(now<last){p.edit().putLong("lastCheck",Math.max(1,now)).commit();return;}
+   if(!IrisCosmeticV2.due(last,now,true,false)||!RUNNING.compareAndSet(false,true))return;
    if(!p.edit().putLong("lastCheck",Math.max(1,now)).commit()){RUNNING.set(false);return;}
   }
   cancelled=false;
@@ -94,6 +95,7 @@ final class IrisCosmeticRuntime {
  }
  private void fetch(long now)throws Exception{
   String old=p.getString("etag",""),tag;
+  try{readSlot("pending",now);}catch(Exception pInvalid){try{readSlot("active",now);}catch(Exception aInvalid){old="";}}
   HttpURLConnection meta=connect(IrisCosmeticV2.ROOT+"stable.json",old);byte[] raw;
   try{
    int status=meta.getResponseCode();IrisCosmeticV2.require(canRead(),"cancelled");
@@ -102,7 +104,7 @@ final class IrisCosmeticRuntime {
    raw=read(meta,IrisCosmeticV2.MANIFEST_CAP);tag=meta.getHeaderField("ETag");
   }finally{meta.disconnect();}
   long floor=p.getLong("floor",0);
-  try{IrisCosmeticV2.Descriptor pending=IrisCosmeticV2.descriptor(get("pendingM"),pin,BuildConfig.VERSION_CODE,floor,now,false);floor=Math.max(floor,pending.build);}catch(Exception ignored){}
+  try{IrisCosmeticV2.Descriptor pending=IrisCosmeticV2.descriptor(get("pendingM"),pin,BuildConfig.VERSION_CODE,floor,now,false);IrisCosmeticV2.tokens(pending,get("pendingO"));floor=Math.max(floor,pending.build);}catch(Exception ignored){}
   IrisCosmeticV2.Descriptor d=IrisCosmeticV2.descriptor(raw,pin,BuildConfig.VERSION_CODE,floor,now,false);
   // Delta: identical already-verified blob may be reused only after the exact
   // descriptor hash check. Otherwise one bounded raw object is downloaded.
