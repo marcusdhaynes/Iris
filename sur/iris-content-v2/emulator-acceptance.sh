@@ -9,8 +9,8 @@ for attempt in $(seq 1 20); do
  sleep 1
 done
 grep -qi 'Active default network: none' <<< "$(adb shell dumpsys connectivity)" || { echo "emulator not offline; stop"; exit 1; }
-adb install "$fixture/old.apk"
-adb install "$fixture/test.apk"
+adb install -t "$fixture/old.apk"
+adb install -t "$fixture/test.apk"
 first=$(adb shell dumpsys package com.somniel.iris | tr -d '\r' | grep firstInstallTime=)
 phase(){
  local name=$1 log="$fixture/$1.log"
@@ -21,7 +21,7 @@ phase(){
  grep -q 'INSTRUMENTATION_CODE: -1' "$log"
 }
 phase seed
-adb install -r "$fixture/new.apk"
+adb install -r -t "$fixture/new.apk"
 next=$(adb shell dumpsys package com.somniel.iris | tr -d '\r' | grep firstInstallTime=)
 test "$first" = "$next"
 phase activate1
