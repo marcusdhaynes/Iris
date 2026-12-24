@@ -5,13 +5,13 @@ adb shell cmd connectivity airplane-mode enable
 adb shell svc wifi disable
 adb shell svc data disable
 for attempt in $(seq 1 20); do
- if adb shell dumpsys connectivity | grep -qi 'Active default network: none'; then break; fi
+ if grep -qi 'Active default network: none' <<< "$(adb shell dumpsys connectivity)"; then break; fi
  sleep 1
 done
-adb shell dumpsys connectivity | grep -qi 'Active default network: none' || { echo "emulator not offline; stop"; exit 1; }
+grep -qi 'Active default network: none' <<< "$(adb shell dumpsys connectivity)" || { echo "emulator not offline; stop"; exit 1; }
 adb install "$fixture/old.apk"
 adb install "$fixture/test.apk"
-first=$(adb shell dumpsys package com.somniel.iris | tr -d '\r' | grep -m1 firstInstallTime=)
+first=$(adb shell dumpsys package com.somniel.iris | tr -d '\r' | grep firstInstallTime=)
 phase(){
  local name=$1 log="$fixture/$1.log"
  adb shell am force-stop com.somniel.iris
@@ -22,7 +22,7 @@ phase(){
 }
 phase seed
 adb install -r "$fixture/new.apk"
-next=$(adb shell dumpsys package com.somniel.iris | tr -d '\r' | grep -m1 firstInstallTime=)
+next=$(adb shell dumpsys package com.somniel.iris | tr -d '\r' | grep firstInstallTime=)
 test "$first" = "$next"
 phase activate1
 adb shell am force-stop com.somniel.iris
