@@ -9,6 +9,7 @@ android {
   applicationId 'com.somniel.iris'
   minSdk 31
   targetSdk 36
+  testInstrumentationRunner 'com.somniel.iris.CosmeticAcceptance'
   versionCode = irisVersionCode
   versionName = "1.0.${irisVersionCode}"
   buildConfigField "String", "IRIS_SUR_V2_PUBLIC_KEY_B64", "\"${irisCosmeticPin}\""
