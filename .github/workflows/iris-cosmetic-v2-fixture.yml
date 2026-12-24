@@ -1,0 +1,32 @@
+name: Iris cosmetic v2 isolated fixture
+on:
+  push:
+    branches: [verify/iris-cosmetic-v2-client]
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: node --test sur/iris-content-v2/contract.test.mjs
+      - run: node sur/iris-content-v2/native-fixture.mjs
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Compile unpinned debug candidate only; no publishing and no signing secrets
+        env:
+          IRIS_VERSION_CODE: '999'
+        run: |
+          set -euo pipefail
+          source android/ci-sdk.sh
+          bash android/ci-gradle.sh :app:assembleDebug :app:lintDebug
+          python3 tests/default-apps-manifest.py
+          python3 tests/widget-manifest.py
