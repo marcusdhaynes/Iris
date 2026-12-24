@@ -4,6 +4,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
+import {hostRuntime} from './runtime-fixture.mjs';
 import {canonical,sign,sha256} from '../shared/sur.mjs';
 import {ENTRY,FACTORY,KEY_ID,REPO,plan,tokenBytes,createSigningRequest,stageOverlay} from './contract.mjs';
 // Disposable fixture key only; private component never written or exported.
@@ -24,4 +25,5 @@ try {
  for(const [cmd,args] of [['javac',['-d',temp,android,java]],['java',['-cp',temp,'com.somniel.iris.IrisCosmeticV2Test',temp]]]){
   const p=spawnSync(cmd,args,{stdio:'inherit'});assert.equal(p.status,0,cmd+' must pass');
  }
+ hostRuntime(temp);
 }finally{rmSync(temp,{recursive:true,force:true})}
