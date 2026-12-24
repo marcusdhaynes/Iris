@@ -46,7 +46,7 @@ public final class CosmeticAcceptance extends Instrumentation {
   ok(p.edit().putString("pendingM",m).putString("pendingO",o).putLong("lastCheck",System.currentTimeMillis()).commit(),"stage");
  }
  private boolean filter(MainActivity a,int radius)throws Exception{
-  return "true".equals(eval(a,"(()=>{const n=document.querySelector('header.mast > .brand > img');return !!n&&n.style.filter.includes('"+radius+"px')&&n.style.filter.includes('189, 147, 249');})()"));
+  return "true".equals(eval(a,"(()=>{const n=document.querySelector('header.mast > .brand > img');return !!n&&n.style.filter!==''&&getComputedStyle(n).filter.includes('"+radius+"px')&&getComputedStyle(n).filter.includes('189, 147, 249');})()"));
  }
  private void verifyPaint(MainActivity a,int radius)throws Exception{
   waitIdle(a);
@@ -58,21 +58,21 @@ public final class CosmeticAcceptance extends Instrumentation {
   ok(("\""+VALUE+"\"").equals(eval(a,"localStorage.getItem('"+MARK+"')")),"WebView synthetic localStorage lost");
  }
  private void gated(MainActivity a,SharedPreferences p,String label,Runnable enable,Runnable disable){
-  ok(p.edit().putLong("lastCheck",0).commit(),"clear synthetic eligibility clock");
-  runOnMainSync(()->{enable.run();try{ok(!a.cosmetics.shouldQueue(),label+" queued");a.cosmetics.check();ok(p.getLong("lastCheck",0)==0,label+" attempted transfer");}finally{disable.run();}});
-  ok(p.edit().putLong("lastCheck",System.currentTimeMillis()).commit(),"restore synthetic throttle");
+  runOnMainSync(()->{enable.run();try{ok(p.edit().putLong("lastCheck",0).commit(),"clear synthetic eligibility clock");ok(!a.cosmetics.shouldQueue(),label+" queued");a.cosmetics.check();ok(p.getLong("lastCheck",0)==0,label+" attempted transfer");}finally{ok(p.edit().putLong("lastCheck",System.currentTimeMillis()).commit(),"restore synthetic throttle");disable.run();}});
  }
  private void accept()throws Exception{
   String phase=args.getString("phase");SharedPreferences p=state();
+  if("seed".equals(phase))p.edit().putLong("lastCheck",System.currentTimeMillis()).commit();
   MainActivity a=launch();
+  long installed=getTargetContext().getPackageManager().getPackageInfo("com.somniel.iris",0).getLongVersionCode();
   switch(phase){
    case "seed":
-    ok(BuildConfig.VERSION_CODE==998,"baseline disposable code");
+    ok(installed==998,"baseline disposable code");
     ok(a.getPreferences(Context.MODE_PRIVATE).edit().putString(MARK,VALUE).commit(),"synthetic native preference");
     ok(("\""+VALUE+"\"").equals(eval(a,"localStorage.setItem('"+MARK+"','"+VALUE+"');localStorage.getItem('"+MARK+"')")),"synthetic localStorage");
     stage(p,1);ok(p.getLong("floor",0)==0L,"not activated on hot launch");break;
    case "activate1":
-    ok(BuildConfig.VERSION_CODE==999,"successor disposable code");
+    ok(installed==999,"successor disposable code");
     ok(p.getLong("floor",0)==1000001L,"cold activation floor");ok(p.getString("pendingM","").isEmpty(),"pending not promoted");
     verifyPaint(a,5);verifyUser(a);
     gated(a,p,"simulated outgoing",()->a.callRequested=true,()->a.callRequested=false);
