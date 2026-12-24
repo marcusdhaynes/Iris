@@ -67,10 +67,13 @@ public final class CosmeticAcceptance extends Instrumentation {
   long installed=getTargetContext().getPackageManager().getPackageInfo("com.somniel.iris",0).getLongVersionCode();
   switch(phase){
    case "seed":
-    ok(installed==998,"baseline disposable code");
+    ok(installed==998,"baseline disposable code");waitIdle(a);
     ok(a.getPreferences(Context.MODE_PRIVATE).edit().putString(MARK,VALUE).commit(),"synthetic native preference");
     ok(("\""+VALUE+"\"").equals(eval(a,"localStorage.setItem('"+MARK+"','"+VALUE+"');localStorage.getItem('"+MARK+"')")),"synthetic localStorage");
-    stage(p,1);ok(p.getLong("floor",0)==0L,"not activated on hot launch");break;
+    SystemClock.sleep(6000);verifyUser(a);stage(p,1);ok(p.getLong("floor",0)==0L,"not activated on hot launch");
+    runOnMainSync(a::finish);for(int n=0;n<30&&!a.isDestroyed();n++)SystemClock.sleep(200);ok(a.isDestroyed(),"baseline did not close cleanly");SystemClock.sleep(1500);break;
+   case "seed-confirm":
+    ok(installed==998,"still original debug package");waitIdle(a);verifyUser(a);ok(p.getLong("floor",0)==0L,"incompatible build must not activate");ok(!p.getString("pendingM","").isEmpty(),"pending fixture missing before upgrade");runOnMainSync(a::finish);SystemClock.sleep(1500);break;
    case "activate1":
     ok(installed==999,"successor disposable code");
     ok(p.getLong("floor",0)==1000001L,"cold activation floor");ok(p.getString("pendingM","").isEmpty(),"pending not promoted");
