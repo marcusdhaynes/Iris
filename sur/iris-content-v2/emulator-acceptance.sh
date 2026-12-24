@@ -21,6 +21,7 @@ phase(){
  grep -q 'INSTRUMENTATION_CODE: -1' "$log"
 }
 phase seed
+phase seed-confirm
 adb install -r -t "$fixture/new.apk"
 next=$(adb shell dumpsys package com.somniel.iris | tr -d '\r' | grep firstInstallTime=)
 test "$first" = "$next"
