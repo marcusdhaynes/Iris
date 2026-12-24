@@ -1,5 +1,7 @@
 plugins { id 'com.android.application' }
 def irisVersionCode = (System.getenv('IRIS_VERSION_CODE') ?: '1').toInteger()
+def irisCosmeticPin = System.getenv('IRIS_SUR_V2_PUBLIC_KEY_B64') ?: ''
+if (!(irisCosmeticPin ==~ /[A-Za-z0-9+\/=]{0,128}/)) throw new GradleException('Invalid Iris cosmetic pin encoding')
 android {
  namespace 'com.somniel.iris'
  compileSdk 36
@@ -9,6 +11,7 @@ android {
   targetSdk 36
   versionCode = irisVersionCode
   versionName = "1.0.${irisVersionCode}"
+  buildConfigField "String", "IRIS_SUR_V2_PUBLIC_KEY_B64", "\"${irisCosmeticPin}\""
  }
  buildFeatures { buildConfig true }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
