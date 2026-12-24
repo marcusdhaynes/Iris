@@ -16,7 +16,7 @@ phase(){
  local name=$1 log="$fixture/$1.log"
  adb shell am force-stop com.somniel.iris
  adb shell am force-stop com.somniel.iris.test
- adb shell am instrument -w -e phase "$name" -e manifest1 "$(cat "$fixture/manifest1.b64")" -e object1 "$(cat "$fixture/object1.b64")" -e manifest2 "$(cat "$fixture/manifest2.b64")" -e object2 "$(cat "$fixture/object2.b64")" com.somniel.iris.test/com.somniel.iris.CosmeticAcceptance | tee "$log"
+ adb shell am instrument -w -r -e phase "$name" -e manifest1 "$(cat "$fixture/manifest1.b64")" -e object1 "$(cat "$fixture/object1.b64")" -e manifest2 "$(cat "$fixture/manifest2.b64")" -e object2 "$(cat "$fixture/object2.b64")" com.somniel.iris.test/com.somniel.iris.CosmeticAcceptance | tee "$log"
  grep -q "PASS iris cosmetic emulator: $name" "$log"
  grep -q 'INSTRUMENTATION_CODE: -1' "$log"
 }
