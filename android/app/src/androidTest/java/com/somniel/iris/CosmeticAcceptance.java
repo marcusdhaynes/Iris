@@ -50,7 +50,7 @@ public final class CosmeticAcceptance extends Instrumentation {
  }
  private void verifyPaint(MainActivity a,int radius)throws Exception{
   waitIdle(a);
-  for(int n=0;n<20;n++){runOnMainSync(()->a.cosmetics.paint(a.web,a.web.getUrl()));if(filter(a,radius))return;SystemClock.sleep(300);}
+  for(int n=0;n<40;n++){if(filter(a,radius))return;SystemClock.sleep(300);}
   throw new AssertionError("verified cosmetic not painted in actual WebView radius "+radius);
  }
  private void verifyUser(MainActivity a)throws Exception{
