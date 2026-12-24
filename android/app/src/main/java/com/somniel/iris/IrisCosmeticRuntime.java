@@ -20,6 +20,7 @@ final class IrisCosmeticRuntime {
  private final MainActivity a;
  private final SharedPreferences p;
  private final String pin=BuildConfig.IRIS_SUR_V2_PUBLIC_KEY_B64;
+ private final boolean enabled=IrisCosmeticV2.enabledPin(pin);
  private volatile boolean cancelled;
  private volatile HttpURLConnection conn;
  IrisCosmeticRuntime(MainActivity activity){a=activity;p=a.getSharedPreferences(PREF,Context.MODE_PRIVATE);}
@@ -39,7 +40,7 @@ final class IrisCosmeticRuntime {
  // Cold process only, no reloads or writes to user settings. Copy previous
  // verified slot atomically; invalid/missing pending or active falls back.
  void boot(){
-  if(!IrisCosmeticV2.enabledPin(pin))return;
+  if(!enabled)return;
   synchronized(STATE){
    if(bootTaken)return;bootTaken=true;
    long now=System.currentTimeMillis(),floor=p.getLong("floor",0);
@@ -57,15 +58,19 @@ final class IrisCosmeticRuntime {
   }
  }
  void paint(WebView w,String url){
-  if(!mainIndex(url)||!idle()||!IrisCosmeticV2.enabledPin(pin))return;
+  if(!mainIndex(url)||!idle()||!enabled)return;
   final IrisCosmeticV2.Tokens t; synchronized(STATE){t=bootSnapshot;}
   if(t==null)return;
   // Fixed selector, fixed property, only regex-constrained opaque RGB and 0..16px.
   // Do not change CSS globally, user theme, focus, route, DOM contents or bridge.
   w.evaluateJavascript("(function(){if(location.origin==='https://marcusdhaynes.github.io'&&location.pathname==='/Iris/index.html'){var n=document.querySelector('header.mast > .brand > img');if(n)n.style.filter='"+t.css()+"';}})()",null);
  }
+ boolean shouldQueue(){
+  if(!enabled||RUNNING.get()||!a.foreground||!a.ready)return false;
+  long last=p.getLong("lastCheck",0),now=System.currentTimeMillis();return now<last||IrisCosmeticV2.due(last,now,true,false);
+ }
  void check(){
-  if(!IrisCosmeticV2.enabledPin(pin)||!a.ready||!mainIndex(a.web==null?null:a.web.getUrl())||!idle()||a.filePicker!=null||a.micPrompt||a.answerId!=null||a.quickAction!=null)return;
+  if(!enabled||!a.ready||!mainIndex(a.web==null?null:a.web.getUrl())||!idle()||a.filePicker!=null||a.micPrompt||a.answerId!=null||a.quickAction!=null)return;
   long now=System.currentTimeMillis();
   synchronized(STATE){
    long last=p.getLong("lastCheck",0);if(now<last){p.edit().putLong("lastCheck",Math.max(1,now)).commit();return;}
