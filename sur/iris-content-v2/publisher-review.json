@@ -91,8 +91,8 @@
     "approvedRetailCandidateApkSha256": null,
     "approvedRetailCertSha256": null,
     "permanentCertGate": "official-main-only",
-    "noRealVoipVerification": false,
-    "allowNativeRemoteUpdate": false
+    "allowNativeRemoteUpdate": false,
+    "realVoipVerified": false
   },
   "activation": {
     "requiresExactLiveWebAndArchive": true,
