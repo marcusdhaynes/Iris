@@ -25,6 +25,7 @@ public final class MainActivity extends Activity {
  static volatile MainActivity current;
  static final String ORIGIN="https://marcusdhaynes.github.io", URL=ORIGIN+"/Iris/index.html";
  final Handler handler=new Handler(Looper.getMainLooper());
+ IrisCosmeticRuntime cosmetics;
  WebView web; volatile boolean ready=false; volatile boolean foreground=false;
  PermissionRequest mic; boolean authReady=false, micPrompt=false, ringReady=false; volatile boolean callRequested=false; boolean bubblesRequested=false; String answerId=null; JSONObject noticeAction=null; String quickAction=null; boolean videoLive=false;
  static final int MIC_REQUEST=7, FILE_REQUEST=19;
@@ -40,14 +41,15 @@ public final class MainActivity extends Activity {
  final Runnable timer=new Runnable(){public void run(){if(foreground){Updater.checkAsync(MainActivity.this,false);handler.postDelayed(this,30000);}}};
  static boolean trusted(Uri u){return u!=null&&"https".equals(u.getScheme())&&"marcusdhaynes.github.io".equals(u.getHost())&&(u.getPort()==-1||u.getPort()==443)&&u.getPath()!=null&&u.getPath().startsWith("/Iris/");}
  @Override public void onCreate(Bundle b){
-  super.onCreate(b);current=this;storeAuthReturn(getIntent());storeCallAction(getIntent());storeQuickAction(getIntent());
+  super.onCreate(b);current=this;storeAuthReturn(getIntent());storeCallAction(getIntent());storeQuickAction(getIntent());cosmetics=new IrisCosmeticRuntime(this);cosmetics.boot();
   web=new WebView(this);web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT,false);setContentView(web);
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setMediaPlaybackRequiresUserGesture(false);s.setSupportMultipleWindows(false);
   WebViewAssetLoader loader=new WebViewAssetLoader.Builder().setDomain("marcusdhaynes.github.io").addPathHandler("/Iris/",new WebViewAssetLoader.AssetsPathHandler(this)).build();
   web.setWebViewClient(new WebViewClient(){
    @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){if(trusted(r.getUrl())){WebResourceResponse result=loader.shouldInterceptRequest(r.getUrl());if(result!=null){if(r.getUrl().getPath().endsWith(".mjs"))result.setMimeType("text/javascript");return result;}return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",Collections.emptyMap(),new java.io.ByteArrayInputStream(new byte[0]));}return null;}
    @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){if(trusted(r.getUrl()))return false;if(r.isForMainFrame()&&r.hasGesture()&&("https".equals(r.getUrl().getScheme())||"tel".equals(r.getUrl().getScheme())||"sms".equals(r.getUrl().getScheme())))try{startActivity(new Intent(Intent.ACTION_VIEW,r.getUrl()));}catch(Exception ignored){}return true;}
-   @Override public void onPageStarted(WebView v,String u,android.graphics.Bitmap icon){videoLive=false;updateVideoPip(false);ready=false;authReady=false;ringReady=false;callRequested=false;ActiveCallService.stop(MainActivity.this);if(mic!=null)finishMicrophone(false);cancelFilePicker();}
+   @Override public void onPageStarted(WebView v,String u,android.graphics.Bitmap icon){if(cosmetics!=null)cosmetics.stop();videoLive=false;updateVideoPip(false);ready=false;authReady=false;ringReady=false;callRequested=false;ActiveCallService.stop(MainActivity.this);if(mic!=null)finishMicrophone(false);cancelFilePicker();}
+   @Override public void onPageFinished(WebView v,String u){super.onPageFinished(v,u);if(cosmetics!=null)cosmetics.paint(v,u);}
   });
   web.setWebChromeClient(new WebChromeClient(){
    @Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> callback,FileChooserParams params){
@@ -76,7 +78,7 @@ public final class MainActivity extends Activity {
   if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)){
    WebViewCompat.addWebMessageListener(web,"IrisNativeVideo",Collections.singleton(ORIGIN),(v,message,origin,isMainFrame,reply)->{
     Uri u=Uri.parse(v.getUrl()==null?"":v.getUrl());if(!isMainFrame||!trustedOrigin(origin)||!trusted(u)||!"/Iris/call.html".equals(u.getPath()))return;
-    String cmd=message.getData();if("live".equals(cmd)&&foreground){videoLive=true;updateVideoPip(true);}else if("ended".equals(cmd)){videoLive=false;updateVideoPip(false);if(isInPictureInPictureMode())finish();}else if("float".equals(cmd)&&videoLive&&foreground){try{enterPictureInPictureMode(videoParams(true));}catch(RuntimeException ignored){}}
+    String cmd=message.getData();if("live".equals(cmd)&&foreground){videoLive=true;if(cosmetics!=null)cosmetics.stop();updateVideoPip(true);}else if("ended".equals(cmd)){videoLive=false;updateVideoPip(false);if(isInPictureInPictureMode())finish();}else if("float".equals(cmd)&&videoLive&&foreground){try{enterPictureInPictureMode(videoParams(true));}catch(RuntimeException ignored){}}
    });
    WebViewCompat.addWebMessageListener(web,"IrisNativeWidgets",Collections.singleton(ORIGIN),(v,message,origin,isMainFrame,reply)->{
     if(!isMainFrame||!foreground||!trustedOrigin(origin)||!trusted(Uri.parse(v.getUrl()==null?"":v.getUrl())))return;
@@ -89,7 +91,7 @@ public final class MainActivity extends Activity {
    WebViewCompat.addWebMessageListener(web,"IrisNativeUpdate",Collections.singleton(ORIGIN),(v,message,origin,isMainFrame,reply)->{
     if(!isMainFrame||!trusted(Uri.parse(v.getUrl()==null?"":v.getUrl())))return;
     String cmd=message.getData();
-    if("ready".equals(cmd)){ready=true;publish();deliverBubbles();deliverQuickAction();Updater.checkAsync(this,false);}
+    if("ready".equals(cmd)){ready=true;publish();deliverBubbles();deliverQuickAction();Updater.checkAsync(this,false);handler.postDelayed(()->{if(cosmetics!=null&&ready){cosmetics.paint(web,web.getUrl());cosmetics.check();}},1500);}
     else if("check".equals(cmd)){
      if(!getPackageManager().canRequestPackageInstalls()){openInstallPermission();return;}
      Updater.checkAsync(this,true);
@@ -98,7 +100,7 @@ public final class MainActivity extends Activity {
    WebViewCompat.addWebMessageListener(web,"IrisNativeMicrophone",Collections.singleton(ORIGIN),(v,message,origin,isMainFrame,reply)->{
     if(!isMainFrame||!trustedOrigin(origin)||!trusted(Uri.parse(v.getUrl()==null?"":v.getUrl())))return;
     String cmd=message.getData();if("status".equals(cmd))publishMicrophone();
-     else if("settings".equals(cmd))openMicrophoneSettings();else if("call-start".equals(cmd)){if(foreground){callRequested=true;ActiveCallService.start(this);}}else if("call-stop".equals(cmd)){callRequested=false;ActiveCallService.stop(this);}
+     else if("settings".equals(cmd))openMicrophoneSettings();else if("call-start".equals(cmd)){if(foreground){callRequested=true;if(cosmetics!=null)cosmetics.stop();ActiveCallService.start(this);}}else if("call-stop".equals(cmd)){callRequested=false;ActiveCallService.stop(this);}
    });
    WebViewCompat.addWebMessageListener(web,"IrisNativeRing",Collections.singleton(ORIGIN),(v,message,origin,isMainFrame,reply)->{
     if(!isMainFrame||!trustedOrigin(origin)||!trusted(Uri.parse(v.getUrl()==null?"":v.getUrl())))return;
@@ -140,15 +142,15 @@ public final class MainActivity extends Activity {
  void deliverAuthReturn(){handler.post(()->{if(!authReady||web==null||current!=this)return;try{String stored=getPreferences(0).getString("authReturn","");if(stored.isEmpty())return;JSONObject p=new JSONObject(stored);long elapsed=System.currentTimeMillis()-p.optLong("received");if(elapsed<0||elapsed>300000){getPreferences(0).edit().remove("authReturn").apply();return;}web.evaluateJavascript("window.dispatchEvent(new CustomEvent('iris-native-auth-result',{detail:"+p.toString()+"}))",null);}catch(Exception ignored){}});}
  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request!=FILE_REQUEST)return;ValueCallback<Uri[]> callback=filePicker;filePicker=null;if(callback==null)return;java.util.ArrayList<Uri> chosen=new java.util.ArrayList<>();if(result==RESULT_OK&&data!=null){Uri[] selected=WebChromeClient.FileChooserParams.parseResult(result,data);if(selected!=null)for(Uri u:selected){if(chosen.size()>=8)break;if(u==null||!"content".equals(u.getScheme())||u.getAuthority()==null||u.getAuthority().startsWith(getPackageName()))continue;try{String mime=getContentResolver().getType(u);if(mime!=null&&(mime.startsWith("image/")||mime.startsWith("video/")||mime.startsWith("audio/")))chosen.add(u);}catch(RuntimeException ignored){}}}callback.onReceiveValue(chosen.isEmpty()?null:chosen.toArray(new Uri[0]));}
  @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==MIC_REQUEST){micPrompt=false;finishMicrophone(true);}}
- @Override protected void onResume(){super.onResume();foreground=true;handler.removeCallbacks(timer);handler.post(timer);publish();deliverAuthReturn();publishMicrophone();deliverCallAction();deliverQuickAction();RingService.start(this);if(callRequested)ActiveCallService.start(this);if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('iris-native-resume-call'))",null);}
+ @Override protected void onResume(){super.onResume();foreground=true;if(cosmetics!=null&&ready)handler.postDelayed(()->{if(cosmetics!=null&&ready){cosmetics.paint(web,web.getUrl());cosmetics.check();}},1500);handler.removeCallbacks(timer);handler.post(timer);publish();deliverAuthReturn();publishMicrophone();deliverCallAction();deliverQuickAction();RingService.start(this);if(callRequested)ActiveCallService.start(this);if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('iris-native-resume-call'))",null);}
  android.app.PictureInPictureParams videoParams(boolean enabled){return new android.app.PictureInPictureParams.Builder().setAspectRatio(new android.util.Rational(16,9)).setAutoEnterEnabled(enabled).setSeamlessResizeEnabled(false).build();}
  void updateVideoPip(boolean enabled){if(getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE))try{setPictureInPictureParams(videoParams(enabled));}catch(RuntimeException ignored){}}
  @Override public void onPictureInPictureModeChanged(boolean inPip,android.content.res.Configuration config){super.onPictureInPictureModeChanged(inPip,config);if(web!=null)web.evaluateJavascript("window.dispatchEvent(new CustomEvent('iris-video-pip',{detail:"+inPip+"}))",null);}
- @Override protected void onPause(){foreground=false;handler.removeCallbacks(timer);super.onPause();}
+ @Override protected void onPause(){foreground=false;if(cosmetics!=null)cosmetics.stop();handler.removeCallbacks(timer);super.onPause();}
  void deliverBubbles(){handler.post(()->{if(bubblesRequested&&ready&&web!=null&&current==this){bubblesRequested=false;web.evaluateJavascript("window.dispatchEvent(new Event('iris-native-show-bubbles'))",null);}});}
  void networkChanged(){handler.post(()->{if(callRequested&&web!=null&&current==this)web.evaluateJavascript("window.dispatchEvent(new Event('iris-native-network-changed'))",null);});}
  void endFromNotification(){handler.post(()->{callRequested=false;if(web!=null&&current==this)web.evaluateJavascript("window.dispatchEvent(new Event('iris-native-end-call'))",null);});}
- @Override protected void onDestroy(){cancelFilePicker();callRequested=false;ActiveCallService.stop(this);foreground=false;handler.removeCallbacks(timer);finishMicrophone(false);if(current==this)current=null;web.destroy();super.onDestroy();}
+ @Override protected void onDestroy(){if(cosmetics!=null)cosmetics.stop();ready=false;cancelFilePicker();callRequested=false;ActiveCallService.stop(this);foreground=false;handler.removeCallbacks(timer);finishMicrophone(false);if(current==this)current=null;web.destroy();super.onDestroy();}
  void openInstallPermission(){try{startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));}catch(Exception e){Updater.status="Android requires install permission";publish();}}
  void launchConfirmation(){handler.post(()->{Intent i=Updater.confirmation;if(i==null||!foreground||current!=this||Updater.callBusy()){releaseInstall();return;}if(!Updater.sessionAlive(this,Updater.prefs(this).getInt("session",-1))){Updater.confirmation=null;Updater.clearSession(this);Updater.prefs(this).edit().remove("approvalVersion").apply();releaseInstall();Updater.report("Update session expired · checking again");Updater.checkAsync(this,false);return;}try{startActivity(i);Updater.confirmation=null;}catch(Exception e){releaseInstall();Updater.report("Android confirmation unavailable · Update Now");}});}
  void publish(){handler.post(()->{if(!ready||web==null||current!=this)return;try{JSONObject data=new JSONObject();data.put("version",BuildConfig.VERSION_NAME);data.put("status",Updater.status);data.put("permission",getPackageManager().canRequestPackageInstalls());data.put("confirmation",Updater.confirmation!=null||Updater.prefs(this).getInt("approvalVersion",0)>BuildConfig.VERSION_CODE);web.evaluateJavascript("window.dispatchEvent(new CustomEvent('iris-native-update-status',{detail:"+data.toString()+"}))",null);}catch(Exception ignored){}});}
