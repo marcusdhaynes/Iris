@@ -66,7 +66,7 @@ final class IrisCosmeticRuntime {
   w.evaluateJavascript("(function(){if(location.origin==='https://marcusdhaynes.github.io'&&location.pathname==='/Iris/index.html'){var n=document.querySelector('header.mast > .brand > img');if(n)n.style.filter='"+t.css()+"';}})()",null);
  }
  boolean shouldQueue(){
-  if(!enabled||RUNNING.get()||!a.foreground||!a.ready)return false;
+  if(!enabled||RUNNING.get()||!a.foreground||!a.ready||a.videoLive||a.callRequested||Updater.callBusy())return false;
   long last=p.getLong("lastCheck",0),now=System.currentTimeMillis();return now<last||IrisCosmeticV2.due(last,now,true,false);
  }
  void check(){
