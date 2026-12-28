@@ -19,6 +19,7 @@ import {prefixes,normalizeUsername,validPrefix,irisDisplay,resolveOwnIris,number
 import {mountSomnielLogin,applyProviderAvailability,showSomnielAccount,showSomnielSignIn} from './somniel-login.mjs?v=109';
 import {readUsername} from './account-manager.mjs?v=103';
 import {SomnielIdentity,PROJECT,PUBLIC_KEY,oauthURL} from './somniel-identity.mjs?v=109';
+import {loadIrisOwnerConsent,ownerReturnUrl} from './iris-owner-consent.mjs';
 import {DirectCall} from './call.mjs?v=91';
 const $=id=>document.getElementById(id),el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n},make=(tag,cls,text='')=>{const n=el(tag,text);n.className=cls;return n},button=(text,fn,cls='ghost')=>{const b=make('button',cls,text);b.type='button';b.onclick=fn;return b};
 const voiceLease=new VoiceTabLease();
@@ -39,7 +40,8 @@ const mount=el('div');mount.id='iris-somniel-mount';const member=el('div');membe
 function switchAccountPanel(panel){if(window.__irisUpdating&&panel==='account')return;const show=panel==='settings';overlay.dataset.panel=panel;accountTab.setAttribute('aria-pressed',String(!show));settingsTab.setAttribute('aria-pressed',String(show));settingsPanel.hidden=!show;if(show){rememberWorkspace({settingsOpen:true});window.dispatchEvent(new Event('iris-settings-opened'));}else{rememberWorkspace({settingsOpen:false});overlay.scrollTop=0;}}
 window.addEventListener('iris-open-settings',()=>{open();switchAccountPanel('settings')});
 const resumeSettings=workspaceMemory().settingsOpen&&!new URL(location.href).searchParams.has('code')&&!new URL(location.href).searchParams.has('receive');
-mountSomnielLogin(mount,{appName:'Iris',compact:true,theme:'host',inlineAccount:true});compactCredentials();member.hidden=true;overlay.dataset.irisBuild='44';
+const ownerAdapter=await loadIrisOwnerConsent({identity:account,nativeAuth,mobile:mobileWeb(),receiverMode,storage:sessionStorage,win:window});
+const ownerMount=ownerAdapter?mountSomnielLogin(mount,{appName:'Iris',compact:true,theme:'host',inlineAccount:true,shellagramConsent:{officialOwnerApprovalReady:true,startOfficialOwnerApproval:ownerAdapter.afterPkce}}):mountSomnielLogin(mount,{appName:'Iris',compact:true,theme:'host',inlineAccount:true});compactCredentials();member.hidden=true;overlay.dataset.irisBuild='44';
 const profileButton=$('profile');profileButton.setAttribute('aria-haspopup','dialog');profileButton.title='Somniel Login & Settings';profileButton.setAttribute('aria-expanded','false');
 function say(t){status.textContent=t;if(!overlay.open){const toast=$('toast');if(toast){toast.textContent=t;setTimeout(()=>{if(toast.textContent===t)toast.textContent=''},4500)}}}
 function open(){switchAccountPanel('account');if(!overlay.open)overlay.showModal();if(user)void refreshSharedAccount().catch(e=>say(e.message));profileButton.setAttribute('aria-expanded','true');if(user&&profile&&!busy&&Date.now()-lastAccountRefresh>5000){const g=generation;void refresh().then(()=>{if(g===generation&&overlay.open&&!busy&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))paint()}).catch(e=>say(e.message))}}
@@ -63,7 +65,7 @@ function popupResult(p,packet){if(oauthPending!==p||packet?.nonce!==p.nonce)retu
 let oauthReady=null;
 async function prepareOAuth(){const verifier=b64(crypto.getRandomValues(new Uint8Array(32)));const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));oauthReady={verifier,challenge:b64(new Uint8Array(hash))}}
 void prepareOAuth().catch(()=>{});
-function providerPopup(provider){
+function providerPopup(provider,requested=false){
  if(busy||oauthPending)return;
  if(nativeAuth){void run(async()=>{const verifier=b64(crypto.getRandomValues(new Uint8Array(32))),nonce=b64(crypto.getRandomValues(new Uint8Array(24))),started=Date.now(),challenge=b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));localStorage.setItem(NATIVE_PENDING,JSON.stringify({verifier,nonce,started}));const launch=new URL('./native-auth-launch.html',location.href);launch.hash=new URLSearchParams({nonce,challenge,provider}).toString();window.IrisNativeAuth.postMessage(JSON.stringify({action:'launch',url:launch.href}));say('Complete sign-in in your browser, then return to Iris.');});return}
  if(mobileWeb()&&!receiverMode){void run(async()=>{const verifier=b64(crypto.getRandomValues(new Uint8Array(32))),started=Date.now(),challenge=b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));sessionStorage.setItem(MOBILE_MARKER,JSON.stringify({started}));sessionStorage.setItem(RECEIVER,JSON.stringify({mode:'receiver',verifier,started}));location.assign(oauthURL(provider,SOMNIEL_CALLBACK,challenge));});return}
@@ -72,9 +74,12 @@ function providerPopup(provider){
  if(!oauthReady){say('Secure Sign-In Is Preparing. Press The Provider Again.');void prepareOAuth().catch(()=>{});return}
  const {verifier,challenge}=oauthReady;oauthReady=null;void prepareOAuth().catch(()=>{});
  const nonce=b64(crypto.getRandomValues(new Uint8Array(24)));
- const launch=new URL('./auth-window.html?v=40',location.href);launch.hash=new URLSearchParams({nonce,challenge,provider}).toString();
+ const launch=new URL('./auth-window.html?v=40',location.href);
+ const captured=ownerAdapter?.capture({requested,provider,challenge})===true;
+ const params=new URLSearchParams({nonce,challenge,provider});if(captured&&provider==='custom:telegram')params.set('owner_consent','1');
+ launch.hash=params.toString();
  const popup=window.open(launch.href,'iris-auth-'+crypto.randomUUID(),'popup,width=490,height=680');
- if(!popup){say('Allow Pop-Ups For Iris, Then Try Again.');return}
+ if(!popup){ownerAdapter?.clear();say('Allow Pop-Ups For Iris, Then Try Again.');return}
  void run(async()=>{
   let channel,timer,deadline,listener;
   try{
@@ -88,11 +93,14 @@ function providerPopup(provider){
     let closedAt=0;
     timer=setInterval(()=>{try{if(popup.closed){closedAt||=Date.now();if(Date.now()-closedAt>5000&&!channel)p.finish(new Error('Sign-In Window Was Closed.'));}else{closedAt=0;const u=new URL(popup.location.href);if(u.origin===location.origin&&u.pathname===new URL(SOMNIEL_CALLBACK).pathname&&u.searchParams.has('code'))popupResult(p,{type:'iris-oauth-result',nonce,code:u.searchParams.get('code')})}}catch{}},300);
    });
-   await account.exchangeCode(code,verifier);try{popup.close()}catch{}await enter();if(!receiverMode)open();
-  }catch(e){try{popup.close()}catch{}throw e}
+   await account.exchangeCode(code,verifier);try{popup.close()}catch{}
+   const result=await ownerAdapter?.afterPkce({provider,verifier,verifiedSignIn:true});
+   if(result?.kind==='approval-pending')return;
+   await enter();if(!receiverMode)open();
+  }catch(e){ownerAdapter?.clear();try{popup.close()}catch{}throw e}
  });
 }
-for(const b of mount.querySelectorAll('[data-provider-id]'))b.onclick=()=>{const provider=b.dataset.provider;if(!provider||!providers[provider]){say('Provider is not configured');return}providerPopup(provider)};
+for(const b of mount.querySelectorAll('[data-provider-id]'))b.onclick=event=>{const provider=b.dataset.provider;if(!provider||!providers[provider]){say('Provider is not configured');return}const requested=ownerMount?.shellagramConsent?.takeIntent(provider,event)===true;providerPopup(provider,requested)};
 function finishPopupCallback(){
  let marker;try{marker=JSON.parse(sessionStorage.getItem(POPUP_KEY)||'null')}catch{}
  if(!marker||typeof marker.nonce!=='string'||!/^[A-Za-z0-9_-]{32}$/.test(marker.nonce)||Date.now()-marker.started>300000)return false;
@@ -296,7 +304,7 @@ async function resumeSavedSession(){
 }
 window.addEventListener('online',()=>{if(!user||restoreTimer)void resumeSavedSession();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!user||restoreTimer))void resumeSavedSession();});
-async function boot(){try{if(mobileWebReturn){const r=takeMobileResult(sessionStorage);if(!r||r.error)throw Error('Sign-in did not complete. Try again.');await account.exchangeCode(r.code,r.verifier);await enter();open();return}if(receiverMode){const raw=sessionStorage.getItem('iris.oauth.receiver.result.v1');if(raw){sessionStorage.removeItem('iris.oauth.receiver.result.v1');const r=JSON.parse(raw);if(r.error||typeof r.code!=='string'||!r.code||r.code.length>2048||!(/^[A-Za-z0-9_-]{43}$/.test(r.verifier||''))||!Number.isFinite(r.started)||Date.now()-r.started<0||Date.now()-r.started>300000)throw Error('Sign-In Did Not Complete. Please Try Again.');await account.exchangeCode(r.code,r.verifier);await enter();return}}const u=new URL(location.href),code=u.searchParams.get('code'),verifier=sessionStorage.getItem(KEY);if(code){u.searchParams.delete('code');history.replaceState(null,'',u.pathname+u.search+u.hash);if(!verifier)throw Error('Sign-in request expired. Try again.');await account.exchangeCode(code,verifier);sessionStorage.removeItem(KEY);await enter();if(!receiverMode)open()}else if(account.hasSavedSession)await resumeSavedSession();else if(receiverMode){open();say('Sign In With The Same Somniel Account To Receive Calls On This Device.')}}catch(e){say(e.message);open()}finally{if(nativeAuth)try{window.IrisNativeAuth.postMessage(JSON.stringify({action:'ready'}))}catch{}account.providers().then(v=>{providers=v;authControls();if(user)void refreshSharedAccount(true).catch(e=>say(e.message))}).catch(()=>say('Sign-in provider availability could not be loaded.'));authControls()}}
+async function boot(){try{const rebound=!nativeAuth&&!mobileWeb()&&!receiverMode?ownerReturnUrl(window):null;if(rebound){if(await account.restore()){await ownerAdapter?.completeOwnerReturn(rebound);await enter();open()}return}if(mobileWebReturn){const r=takeMobileResult(sessionStorage);if(!r||r.error)throw Error('Sign-in did not complete. Try again.');await account.exchangeCode(r.code,r.verifier);await enter();open();return}if(receiverMode){const raw=sessionStorage.getItem('iris.oauth.receiver.result.v1');if(raw){sessionStorage.removeItem('iris.oauth.receiver.result.v1');const r=JSON.parse(raw);if(r.error||typeof r.code!=='string'||!r.code||r.code.length>2048||!(/^[A-Za-z0-9_-]{43}$/.test(r.verifier||''))||!Number.isFinite(r.started)||Date.now()-r.started<0||Date.now()-r.started>300000)throw Error('Sign-In Did Not Complete. Please Try Again.');await account.exchangeCode(r.code,r.verifier);await enter();return}}const u=new URL(location.href),code=u.searchParams.get('code'),verifier=sessionStorage.getItem(KEY);if(code){u.searchParams.delete('code');history.replaceState(null,'',u.pathname+u.search+u.hash);if(!verifier)throw Error('Sign-in request expired. Try again.');await account.exchangeCode(code,verifier);sessionStorage.removeItem(KEY);await enter();if(!receiverMode)open()}else if(account.hasSavedSession)await resumeSavedSession();else if(receiverMode){open();say('Sign In With The Same Somniel Account To Receive Calls On This Device.')}}catch(e){say(e.message);open()}finally{if(nativeAuth)try{window.IrisNativeAuth.postMessage(JSON.stringify({action:'ready'}))}catch{}account.providers().then(v=>{providers=v;authControls();if(user)void refreshSharedAccount(true).catch(e=>say(e.message))}).catch(()=>say('Sign-in provider availability could not be loaded.'));authControls()}}
 window.addEventListener('iris-typing-send',e=>{const d=e.detail;if(!user||!profile||d.owner!==user.id||typeof d.complete!=='function')return;const gen=generation;void db('rpc/iris_set_typing','','POST',{p_device:localId,p_peer:d.peer,p_typing:d.typing},3000).then(v=>d.complete(gen===generation?null:Error('Session changed'),v),err=>d.complete(err))});
 window.addEventListener('iris-connect-rpc',e=>{e.preventDefault();const d=e.detail;if(!d||typeof d.complete!=='function')return;const gen=generation;if(!user||!profile){d.complete(Error('Sign in first'));return}void db('rpc/iris_connect','','POST',{p_action:d.action,...d.opts}).then(value=>gen===generation&&user?d.complete(null,value):d.complete(Error('Session changed')),error=>d.complete(error))});
 window.addEventListener('iris-device-request-state',()=>publishHub(true));
