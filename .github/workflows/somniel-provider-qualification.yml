@@ -3,6 +3,11 @@ on:
   pull_request:
     paths:
       - 'web/somniel-identity-recovery.mjs'
+      - 'web/index.html'
+      - 'web/app.mjs'
+      - 'web/account-overlay.mjs'
+      - 'web/sw.js'
+      - 'tests/account-entry-race.mjs'
       - 'tests/provider-policy-recovery.test.mjs'
       - 'tests/oauth-popup.mjs'
       - 'tests/mobile-login.mjs'
@@ -25,5 +30,6 @@ jobs:
       - run: node --test tests/*.test.mjs
       - run: npm ci --prefix tests --ignore-scripts --no-fund --no-audit
       - run: google-chrome --version
+      - run: node tests/account-entry-race.mjs
       - run: node tests/oauth-popup.mjs
       - run: node tests/mobile-login.mjs

@@ -88,6 +88,19 @@ try {
     await navigation();
     await page.getByRole('button',{name:'Your Profile',exact:true}).click();
     await page.getByRole('dialog',{name:'Somniel Account'}).waitFor();
+    // Fresh live auth UI must reflect the current public provider policy,
+    // without authorizing a real user or assuming future providers stay enabled.
+    const expected=await page.evaluate(async()=>{
+      const settingsURL='https://tbrqqjrzknhdnwcpkqro.supabase.co/auth/v1/settings';
+      const policyURL='https://marcusdhaynes.github.io/Somniel/somniel-login/provider-availability.json';
+      const [s,p]=await Promise.all([fetch(settingsURL,{headers:{apikey:'sb_publishable_BlALANbrrBPf_0IHiuL7HQ_55P6XiTS'},cache:'no-store'}),fetch(policyURL+'?v='+Date.now(),{cache:'no-store'})]);
+      if(!s.ok||!p.ok)throw Error('Cannot verify public live provider policy');
+      const settings=await s.json(),policy=await p.json();
+      return {google:settings.external.google===true&&!policy.disabled.includes('google'),telegram:policy.enabledCustom.includes('custom:telegram')&&!policy.disabled.includes('custom:telegram')};
+    });
+    await page.waitForFunction(expected=>['google','telegram'].every(id=>document.querySelector('#oauth-'+id)?.disabled===!expected[id]),expected,{timeout:20000});
+    console.log('PASS current public Google and Telegram availability matches rendered anonymous UI');
+
     await page.keyboard.press('Escape');
     await page.getByRole('dialog',{name:'Somniel Account'}).waitFor({state:'hidden'});
     if(mode==='live-ui') {

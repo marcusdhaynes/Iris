@@ -22,6 +22,18 @@ import {listRecordings,loadRecording,deleteRecording,downloadRecording,saveTrans
 import {callStatus,duration,timeline,peerName,unreadCount,preview} from './connect-history.mjs?v=74';
 import {assess,loadProtection,saveProtection} from './protection.mjs';
 const $=s=>document.querySelector(s),root=$('#workspace'),nav=$('#nav'),dialog=$('#palette'),query=$('#query');
+// The account module imports the central login UI/identity asynchronously.
+// A first click after the workspace is already usable must not disappear.
+const initialProfile=$('#profile');
+if(initialProfile){
+ initialProfile.addEventListener('click',()=>{
+  if(initialProfile.dataset.irisAccountReady==='true')return;
+  initialProfile.dataset.irisAccountRequested='1';
+  initialProfile.setAttribute('aria-busy','true');
+ });
+ initialProfile.disabled=false;
+}
+
 const uiTitle=s=>String(s).replace(/[A-Za-z][A-Za-z0-9]*/g,w=>w[0].toUpperCase()+w.slice(1));
 const paths={eye:'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',eyeClosed:'M2 10q10 12 20 0 M5 13l-2 4 M9 15l-1 4 M15 15l1 4 M19 13l2 4',stopwatch:'M12 7a8 8 0 1 0 0 16 8 8 0 0 0 0-16z M12 7V3 M9 3h6 M18 8l2-2 M12 11v4l3 2',camera:'M3 7h4l2-3h6l2 3h4v13H3z M12 10a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',picture:'M3 4h18v16H3z M7 9h.01 M3 17l6-6 4 4 3-3 5 5',up:'M6 15l6-6 6 6',down:'M6 9l6 6 6-6',close:'M5 5l14 14 M19 5L5 19',mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0z M5 10v2a7 7 0 0 0 14 0v-2 M12 19v3 M8 22h8',micOff:'M3 3l18 18 M9 9v3a3 3 0 0 0 5 2 M15 9V5a3 3 0 0 0-6 0v1 M5 10v2a7 7 0 0 0 12 5 M12 19v3 M8 22h8',chat:'M21 11a8 8 0 0 1-8 8H7l-4 3V8a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5z M8 9h8 M8 13h5',phone:'M7 3H4a1 1 0 0 0-1 1c0 9 8 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2a14 14 0 0 1-7-7l2-2z',globe:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M2 12h20 M12 2c5 5 5 15 0 20 M12 2c-5 5-5 15 0 20',shield:'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z M8 12l3 3 5-6',user:'M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M4 21v-2a8 8 0 0 1 16 0v2',search:'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M15 15l6 6',bookmark:'M6 3h12v18l-6-4-6 4z',video:'M3 6h13v12H3z M16 10l5-4v12l-5-4',screen:'M3 4h18v13H3z M8 21h8 M12 17v4',lock:'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4 M12 15v2',alert:'M12 3L2 21h20z M12 9v5 M12 17h.01',key:'M8 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M12 12l9 9 M17 17l3-3',back:'M15 5l-7 7 7 7',plus:'M12 5v14 M5 12h14',settings:'M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6',send:'M3 3l18 9-18 9 4-9z M7 12h14',smile:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M8 9h.01 M16 9h.01 M8 14q4 5 8 0',heart:'M12 21 3 12a5 5 0 0 1 9-5 5 5 0 0 1 9 5z',spark:'M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z',clock:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M12 6v6l4 3',check:'M4 12l5 5L20 6',dots:'M5 12h.01 M12 12h.01 M19 12h.01',pin:'M7 3h10l-2 7 4 4H5l4-4z M12 14v7',music:'M9 18V5l12-3v13 M9 18a3 3 0 1 1-3-3h3 M21 15a3 3 0 1 1-3-3h3'};
 const ns='http://www.w3.org/2000/svg';
