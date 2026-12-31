@@ -165,7 +165,9 @@ try:
     adb('shell','cmd','role','add-role-holder','--user','0','android.app.role.BROWSER',FIXTURE)
     assert FIXTURE in adb('shell','cmd','package','resolve-activity','--brief','-a','android.intent.action.VIEW','-d','https://marcusdhaynes.github.io/Iris/native-auth-launch.html')
     time.sleep(3) # complete all OS browser-role changes before starting Iris
-    adb('shell','svc','wifi','disable');adb('shell','svc','data','disable')
+    # Fresh synthetic guest, only public provider policy fetched. Avoid radio
+    # transitions after native app starts; they disrupt the emulator launcher.
+    adb('shell','svc','wifi','enable');adb('shell','svc','data','enable');time.sleep(5)
     adb('install',os.environ['IRIS_PREVIOUS_APK']);launch()
     pref=preference()
     initial=pref.get('checked')
@@ -192,8 +194,7 @@ try:
     stop();launch();assert preference().get('checked')==wanted
     screenshot('iris-signed-retained-guest-setting')
     current_panel('iris-signed-current-panel-after-restart')
-    adb('shell','svc','wifi','enable');adb('shell','svc','data','enable');time.sleep(5)
-    stop();launch()
+    # Continue from the already verified candidate's open account panel.
     provider_test('google','Continue with Google')
     provider_test('custom:telegram','Continue with Telegram')
     print('PASS exact same-signer package upgrade, current UI and retained synthetic guest setting on restart')
@@ -201,6 +202,11 @@ except Exception:
     # Fresh disposable guest only. No provider secrets or personal data exist.
     try:
         print('Synthetic accessibility navigation:',[(n.get('class'),n.get('text'),n.get('content-desc'),n.get('checked'),n.get('bounds')) for n in nodes() if n.get('text') or n.get('content-desc')])
+    except Exception:pass
+    try:
+        # Only actual app FATAL EXCEPTION lines, no identity request data.
+        log=adb('logcat','-d','-s','AndroidRuntime:E')
+        print('Synthetic Android crash diagnostics:',[line for line in log.splitlines() if 'FATAL EXCEPTION' in line or 'Process: com.somniel.iris' in line or 'Caused by:' in line][-15:])
     except Exception:pass
     screenshot('iris-signed-failure-diagnostic')
     raise
