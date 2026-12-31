@@ -133,9 +133,17 @@ try:
     pref=preference()
     initial=pref.get('checked')
     assert initial in ('true','false')
-    tap_node(pref)
+    screenshot('iris-predecessor-before-preference-toggle')
     wanted='false' if initial=='true' else 'true'
-    until(lambda:(lambda n:n is not None and n.get('checked')==wanted)(find('Interface Animations',check=True)),'synthetic local preference toggle')
+    for attempt in range(2):
+        pref=preference();print('Synthetic checkbox bounds',pref.get('bounds'),pref.get('checked'))
+        if pref.get('checked')==wanted:break
+        tap_node(pref);time.sleep(1)
+        screenshot('iris-predecessor-after-toggle-'+str(attempt))
+        # Some native overlay interactions dismiss the dialog; reopen through
+        # the actual profile/settings controls, not private localStorage.
+        if preference().get('checked')==wanted:break
+    assert preference().get('checked')==wanted,'synthetic local preference toggle did not persist'
     screenshot('iris-predecessor-synthetic-guest-setting')
     stop();launch();assert preference().get('checked')==wanted
     stop();adb('install','-r',os.environ['IRIS_CANDIDATE_APK']);launch()
