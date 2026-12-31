@@ -1,0 +1,71 @@
+name: Iris native current Somniel Login debug qualification
+on:
+  pull_request:
+    paths:
+      - 'tests/native-somniel-current-panel.py'
+      - '.github/workflows/native-somniel-current-panel.yml'
+permissions:
+  contents: read
+concurrency:
+  group: iris-native-current-login-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  debug-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: ${{ runner.os }}-${{ runner.arch }}-iris-gradle-8.13-${{ hashFiles('android/settings.gradle', 'android/build.gradle', 'android/app/build.gradle', 'android/gradle.properties') }}
+      - name: Prepare exact debug-only candidate, never a release signer
+        env:
+          IRIS_VERSION_CODE: '250'
+        run: |
+          set -euo pipefail
+          test -z "${IRIS_KEYSTORE:-}"
+          source android/ci-sdk.sh
+          bash android/ci-gradle.sh :app:assembleDebug
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk"
+          python3 - <<'PY'
+          import hashlib,pathlib,zipfile
+          p=pathlib.Path('android/app/build/outputs/apk/debug/app-debug.apk')
+          with zipfile.ZipFile(p) as a:
+            for name in ['somniel-login-recovery.mjs','somniel-login.mjs','somniel-identity.mjs','somniel-identity-recovery.mjs','account-manager.mjs','account-overlay.mjs','index.html']:
+              assert a.read('assets/'+name)==pathlib.Path('web',name).read_bytes(),name
+            assert b"VERSION='1.10.1'" in a.read('assets/somniel-login-recovery.mjs')
+          print('Verified exact packaged recovery graph, APK SHA256',hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+      - name: Prepare disposable emulator and Python WebView CDP client
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          python3 -m venv "$RUNNER_TEMP/iris-panel-venv"
+          "$RUNNER_TEMP/iris-panel-venv/bin/pip" install --quiet websocket-client==1.8.0
+      - name: Actual installed app current panel and both provider cancellation paths
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            test -z "$(adb shell pm list packages com.somniel.iris | tr -d '\r')"
+            adb install android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell dumpsys package com.somniel.iris | grep -q 'versionCode=250'
+            adb shell pm grant com.somniel.iris android.permission.POST_NOTIFICATIONS || true
+            export IRIS_QUAL_OUTPUT="$RUNNER_TEMP/iris-debug-native-panel"
+            "$RUNNER_TEMP/iris-panel-venv/bin/python" tests/native-somniel-current-panel.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iris-debug-native-current-panel-evidence
+          path: ${{ runner.temp }}/iris-debug-native-panel/*.png
+          if-no-files-found: warn
