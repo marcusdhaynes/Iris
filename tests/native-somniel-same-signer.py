@@ -1,0 +1,154 @@
+"""Actual release-signed APK upgrade, synthetic guest settings only.
+
+No Iris private storage, account content, provider credentials, or WebView debug
+access. Android UIAutomator and a disposable offline browser intent fixture
+exercise the actual installed release application.
+"""
+import json, os, pathlib, re, shlex, subprocess, time, xml.etree.ElementTree as ET
+
+PKG='com.somniel.iris'
+FIXTURE='org.somniel.iris.qualification.browser'
+OUT=pathlib.Path(os.environ['IRIS_QUAL_OUTPUT'])
+OUT.mkdir(parents=True,exist_ok=True)
+
+def adb(*args):
+    return subprocess.check_output(['adb',*args],text=True).strip()
+
+def until(fn,label,timeout=60):
+    end=time.monotonic()+timeout
+    while time.monotonic()<end:
+        try:
+            value=fn()
+            if value is not None and value is not False:return value
+        except (subprocess.CalledProcessError, ET.ParseError):
+            pass
+        time.sleep(.5)
+    raise AssertionError('Timed out: '+label)
+
+def nodes():
+    adb('shell','uiautomator','dump','/sdcard/iris-signer-qual.xml')
+    return list(ET.fromstring(adb('exec-out','cat','/sdcard/iris-signer-qual.xml')).iter('node'))
+
+def find(label,items=None,check=False):
+    items=nodes() if items is None else items
+    matches=[n for n in items if label.casefold() in (n.get('text','').strip().casefold(),n.get('content-desc','').strip().casefold()) and (not check or n.get('checkable')=='true')]
+    return next(iter(sorted(matches,key=lambda n:n.get('clickable')!='true')),None)
+
+def tap_node(n):
+    x1,y1,x2,y2=map(int,re.findall(r'\d+',n.get('bounds','')))
+    assert x2>x1 and y2>y1 and n.get('enabled')=='true'
+    adb('shell','input','tap',str((x1+x2)//2),str((y1+y2)//2))
+
+def tap(label,timeout=40):
+    tap_node(until(lambda:find(label),label,timeout))
+
+def screenshot(name):
+    time.sleep(1.5)
+    with open(OUT/(name+'.png'),'wb') as f:
+        subprocess.run(['adb','exec-out','screencap','-p'],stdout=f,check=True)
+
+def launch():
+    adb('shell','am','start','-W','-n',PKG+'/.MainActivity')
+    until(lambda:find('Your Profile'),'Iris actual guest profile')
+
+def stop():
+    adb('shell','am','force-stop',PKG)
+
+def profile():
+    if not find('Account') and not find('Settings'):
+        tap('Your Profile')
+
+def scroll():
+    size=adb('shell','wm','size').splitlines()[-1]
+    w,h=map(int,re.findall(r'\d+',size)[-2:])
+    adb('shell','input','swipe',str(w//2),str(h*3//4),str(w//2),str(h*2//5),'350')
+
+def preference():
+    profile()
+    if not find('Interface Animations',check=True):
+        if find('Settings'):tap('Settings')
+        if not find('Chat') and find('More Settings'):tap('More Settings')
+        if find('Chat'):tap('Chat')
+    for _ in range(7):
+        n=find('Interface Animations',check=True)
+        if n is not None:return n
+        scroll()
+    raise AssertionError('Actual local Interface Animations preference not found')
+
+def current_panel():
+    profile()
+    if not find('Continue with Google'):
+        tap('Account')
+    until(lambda:find('Continue with Google'),'visible current provider panel')
+    screenshot('iris-signed-current-panel')
+    assert find('Continue with Telegram') is not None
+    # Exact accessible persistence note and state must appear without private data.
+    note='Iris keeps the app account signed in to support existing call and receiver behavior. Sign out to disconnect.'
+    for _ in range(5):
+        items=nodes()
+        stay=find('Stay Logged In',items,check=True)
+        if stay is not None and find(note,items) is not None:
+            assert stay.get('checked')=='true' and stay.get('enabled')=='false'
+            return
+        scroll()
+    raise AssertionError('Current unique recovery persistence note not visible')
+
+def return_cancel(nonce):
+    uri='com.somniel.iris://auth/return?nonce='+nonce+'&error=cancelled'
+    adb('shell','am','start','-W','-a','android.intent.action.VIEW','-d',shlex.quote(uri),'-p',PKG)
+
+def capture():
+    try:return json.loads(adb('shell','run-as',FIXTURE,'cat','files/launch.json'))
+    except (subprocess.CalledProcessError,json.JSONDecodeError):return None
+
+def provider_test(provider,label):
+    # Open account and scroll as necessary; button must be truly enabled.
+    profile()
+    if not find(label):tap('Account')
+    target=until(lambda:(lambda n:n if n is not None and n.get('enabled')=='true' else None)(find(label)),label+' ready',90)
+    adb('shell','run-as',FIXTURE,'rm','-f','files/launch.json')
+    tap_node(target)
+    result=until(capture,label+' actual external browser intent')
+    assert result['provider']==provider and re.fullmatch('[A-Za-z0-9_-]{32}',result['nonce']) and re.fullmatch('[A-Za-z0-9_-]{43}',result['challenge'])
+    assert set(result)=={'provider','nonce','challenge'}
+    assert FIXTURE in adb('shell','dumpsys','activity','activities')
+    nonce=result['nonce']
+    return_cancel('x'*32 if nonce!='x'*32 else 'y'*32)
+    time.sleep(1)
+    return_cancel(nonce)
+    # Actual correct cancel returns to the sign-in view; wrong nonce didn't consume it.
+    until(lambda:find('Sign-in cancelled. Try again.'),'correct one-use cancellation',45)
+    return_cancel(nonce)
+    time.sleep(1)
+    assert capture()==result
+    assert find(label) is not None
+    print('PASS actual signed native '+provider+' external dispatch / cancellation / replay')
+
+try:
+    adb('shell','svc','wifi','disable');adb('shell','svc','data','disable')
+    adb('install',os.environ['IRIS_PREVIOUS_APK']);launch()
+    pref=preference()
+    initial=pref.get('checked')
+    assert initial in ('true','false')
+    tap_node(pref)
+    wanted='false' if initial=='true' else 'true'
+    until(lambda:(lambda n:n is not None and n.get('checked')==wanted)(find('Interface Animations',check=True)),'synthetic local preference toggle')
+    screenshot('iris-predecessor-synthetic-guest-setting')
+    stop();launch();assert preference().get('checked')==wanted
+    stop();adb('install','-r',os.environ['IRIS_CANDIDATE_APK']);launch()
+    assert re.search(r'versionCode=250\b',adb('shell','dumpsys','package',PKG))
+    current_panel()
+    assert preference().get('checked')==wanted
+    stop();launch();assert preference().get('checked')==wanted
+    screenshot('iris-signed-retained-guest-setting')
+    adb('install',os.environ['IRIS_FIXTURE_APK'])
+    adb('shell','cmd','role','add-role-holder','--user','0','android.app.role.BROWSER',FIXTURE)
+    assert FIXTURE in adb('shell','cmd','package','resolve-activity','--brief','-a','android.intent.action.VIEW','-d','https://marcusdhaynes.github.io/Iris/native-auth-launch.html')
+    adb('shell','svc','wifi','enable');adb('shell','svc','data','enable')
+    stop();launch()
+    provider_test('google','Continue with Google')
+    provider_test('custom:telegram','Continue with Telegram')
+    print('PASS exact same-signer package upgrade, current UI and retained synthetic guest setting on restart')
+except Exception:
+    screenshot('iris-signed-failure-diagnostic')
+    raise
