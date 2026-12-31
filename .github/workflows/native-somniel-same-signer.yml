@@ -1,0 +1,91 @@
+name: Iris held native same-signer current panel
+on:
+  pull_request:
+    paths:
+      - 'tests/native-somniel-same-signer.*'
+      - 'tests/fixtures/iris-native-browser/**'
+      - '.github/workflows/native-somniel-same-signer.yml'
+permissions:
+  contents: read
+jobs:
+  held-same-signer:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/current-native-somniel-recovery'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: ${{ runner.os }}-${{ runner.arch }}-iris-gradle-8.13-${{ hashFiles('android/settings.gradle', 'android/build.gradle', 'android/app/build.gradle', 'android/gradle.properties') }}
+      - name: Build exact held release with the existing permanent signer
+        env:
+          IRIS_VERSION_CODE: '250'
+          KEYSTORE_B64: ${{ secrets.IRIS_ANDROID_KEYSTORE_BASE64 }}
+          IRIS_STORE_PASSWORD: ${{ secrets.IRIS_ANDROID_STORE_PASSWORD }}
+          IRIS_KEY_ALIAS: ${{ secrets.IRIS_ANDROID_KEY_ALIAS }}
+          IRIS_KEY_PASSWORD: ${{ secrets.IRIS_ANDROID_KEY_PASSWORD }}
+          EXPECTED_CERT: ${{ vars.IRIS_ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_B64" && test -n "$IRIS_STORE_PASSWORD" && test -n "$IRIS_KEY_ALIAS" && test -n "$IRIS_KEY_PASSWORD" && test -n "$EXPECTED_CERT"
+          export IRIS_KEYSTORE="$RUNNER_TEMP/iris-held-release.jks"
+          trap 'rm -f "$IRIS_KEYSTORE"' EXIT
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | python3 -c 'import sys,base64,binascii; v=sys.stdin.read().strip(); sys.stdout.buffer.write(binascii.unhexlify(v) if v and all(c in "0123456789abcdefABCDEF" for c in v) else base64.b64decode(v))' > "$IRIS_KEYSTORE"
+          unset KEYSTORE_B64
+          source android/ci-sdk.sh
+          bash android/ci-gradle.sh :app:assembleRelease
+          cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/iris-held-release.apk"
+          rm -f "$IRIS_KEYSTORE"
+          old="$RUNNER_TEMP/iris-public-249.apk"
+          new="$RUNNER_TEMP/iris-held-release.apk"
+          curl -fsSL --retry 3 https://github.com/marcusdhaynes/Iris/releases/download/iris-android-249/Iris.apk -o "$old"
+          printf '%s  %s\n' e2bc48300b542be05a02f84f894ac7d7bc436bb154f6f678f97d79d954b902b5 "$old" | sha256sum -c -
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          aapt="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          cert() { "$signer" verify --print-certs "$1" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr 'A-F' 'a-f'; }
+          oldcert=$(cert "$old"); newcert=$(cert "$new")
+          expected=$(printf '%s' "$EXPECTED_CERT" | tr -d ':[:space:]' | tr 'A-F' 'a-f')
+          [[ "$oldcert" =~ ^[a-f0-9]{64}$ && "$oldcert" == "$newcert" && "$newcert" == "$expected" ]]
+          "$aapt" dump badging "$old" | grep -F "package: name='com.somniel.iris' versionCode='249'"
+          "$aapt" dump badging "$new" | grep -F "package: name='com.somniel.iris' versionCode='250'"
+          printf 'Verified existing certificate digest: %s\n' "$newcert"
+          sha256sum "$new"
+          python3 - <<'PY'
+          import os,pathlib,zipfile
+          with zipfile.ZipFile(pathlib.Path(os.environ['RUNNER_TEMP'])/'iris-held-release.apk') as a:
+            for name in ['somniel-login-recovery.mjs','somniel-login.mjs','somniel-identity.mjs','somniel-identity-recovery.mjs','account-manager.mjs','account-overlay.mjs','index.html']:
+              assert a.read('assets/'+name)==pathlib.Path('web',name).read_bytes(),name
+            assert b"VERSION='1.10.1'" in a.read('assets/somniel-login-recovery.mjs')
+          PY
+      - name: Prepare independent offline external browser fixture
+        run: |
+          set -euo pipefail
+          source android/ci-sdk.sh
+          bash tests/fixtures/iris-native-browser/build.sh
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install predecessor and upgrade actual release APK
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: bash tests/native-somniel-same-signer.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iris-held-same-signer-evidence
+          path: ${{ runner.temp }}/iris-signed-native-panel/*.png
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iris-held-qualified-release-apk
+          path: ${{ runner.temp }}/iris-held-release.apk
+          if-no-files-found: error
