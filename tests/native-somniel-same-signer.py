@@ -26,8 +26,17 @@ def until(fn,label,timeout=60):
     raise AssertionError('Timed out: '+label)
 
 def nodes():
-    adb('shell','uiautomator','dump','/sdcard/iris-signer-qual.xml')
-    return list(ET.fromstring(adb('exec-out','cat','/sdcard/iris-signer-qual.xml')).iter('node'))
+    # UIAutomation occasionally exits during process/package transitions.
+    # Delete the old dump first: never accept stale UI as migration evidence.
+    path='/sdcard/iris-signer-qual.xml'
+    for _ in range(5):
+        try:
+            adb('shell','rm','-f',path)
+            adb('shell','uiautomator','dump',path)
+            return list(ET.fromstring(adb('exec-out','cat',path)).iter('node'))
+        except (subprocess.CalledProcessError,ET.ParseError):
+            time.sleep(.8)
+    raise AssertionError('Actual Android accessibility dump unavailable after bounded retries')
 
 def find(label,items=None,check=False):
     items=nodes() if items is None else items
