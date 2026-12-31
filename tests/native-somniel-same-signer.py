@@ -40,7 +40,8 @@ def tap_node(n):
     adb('shell','input','tap',str((x1+x2)//2),str((y1+y2)//2))
 
 def tap(label,timeout=40):
-    tap_node(until(lambda:find(label),label,timeout))
+    tap_node(until(lambda:(lambda n:n if n is not None and n.get('enabled')=='true' else None)(find(label)),label,timeout))
+    time.sleep(.8)
 
 def screenshot(name):
     time.sleep(1.5)
@@ -57,18 +58,20 @@ def stop():
 def profile():
     if find('Account') is None and find('Settings') is None:
         tap('Your Profile')
+    until(lambda:find('Settings'),'actual account dialog Settings tab')
 
 def scroll():
     size=adb('shell','wm','size').splitlines()[-1]
     w,h=map(int,re.findall(r'\d+',size)[-2:])
-    adb('shell','input','swipe',str(w//2),str(h*3//4),str(w//2),str(h*2//5),'350')
+    adb('shell','input','swipe',str(w*7//10),str(h*56//100),str(w*7//10),str(h*29//100),'350')
 
 def preference():
     profile()
     if find('Interface Animations',check=True) is None:
-        if find('Settings') is not None:tap('Settings')
-        if find('Chat') is None and find('More Settings') is not None:tap('More Settings')
-        if find('Chat') is not None:tap('Chat')
+        tap('Settings')
+        until(lambda:find('Chat') if find('Chat') is not None else find('More Settings'),'actual Settings navigation')
+        if find('Chat') is None:tap('More Settings')
+        tap('Chat')
     for _ in range(7):
         n=find('Interface Animations',check=True)
         if n is not None:return n
@@ -151,5 +154,9 @@ try:
     provider_test('custom:telegram','Continue with Telegram')
     print('PASS exact same-signer package upgrade, current UI and retained synthetic guest setting on restart')
 except Exception:
+    # Fresh disposable guest only. No provider secrets or personal data exist.
+    try:
+        print('Synthetic accessibility navigation:',[(n.get('class'),n.get('text'),n.get('content-desc'),n.get('checked'),n.get('bounds')) for n in nodes() if n.get('text') or n.get('content-desc')])
+    except Exception:pass
     screenshot('iris-signed-failure-diagnostic')
     raise
