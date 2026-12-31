@@ -55,7 +55,7 @@ def stop():
     adb('shell','am','force-stop',PKG)
 
 def profile():
-    if not find('Account') and not find('Settings'):
+    if find('Account') is None and find('Settings') is None:
         tap('Your Profile')
 
 def scroll():
@@ -65,22 +65,22 @@ def scroll():
 
 def preference():
     profile()
-    if not find('Interface Animations',check=True):
-        if find('Settings'):tap('Settings')
-        if not find('Chat') and find('More Settings'):tap('More Settings')
-        if find('Chat'):tap('Chat')
+    if find('Interface Animations',check=True) is None:
+        if find('Settings') is not None:tap('Settings')
+        if find('Chat') is None and find('More Settings') is not None:tap('More Settings')
+        if find('Chat') is not None:tap('Chat')
     for _ in range(7):
         n=find('Interface Animations',check=True)
         if n is not None:return n
         scroll()
     raise AssertionError('Actual local Interface Animations preference not found')
 
-def current_panel():
+def current_panel(name='iris-signed-current-panel'):
     profile()
-    if not find('Continue with Google'):
+    if find('Continue with Google') is None:
         tap('Account')
     until(lambda:find('Continue with Google'),'visible current provider panel')
-    screenshot('iris-signed-current-panel')
+    screenshot(name)
     assert find('Continue with Telegram') is not None
     # Exact accessible persistence note and state must appear without private data.
     note='Iris keeps the app account signed in to support existing call and receiver behavior. Sign out to disconnect.'
@@ -104,14 +104,14 @@ def capture():
 def provider_test(provider,label):
     # Open account and scroll as necessary; button must be truly enabled.
     profile()
-    if not find(label):tap('Account')
+    if find(label) is None:tap('Account')
     target=until(lambda:(lambda n:n if n is not None and n.get('enabled')=='true' else None)(find(label)),label+' ready',90)
     adb('shell','run-as',FIXTURE,'rm','-f','files/launch.json')
     tap_node(target)
     result=until(capture,label+' actual external browser intent')
     assert result['provider']==provider and re.fullmatch('[A-Za-z0-9_-]{32}',result['nonce']) and re.fullmatch('[A-Za-z0-9_-]{43}',result['challenge'])
     assert set(result)=={'provider','nonce','challenge'}
-    assert FIXTURE in adb('shell','dumpsys','activity','activities')
+    assert FIXTURE in '\n'.join(line for line in adb('shell','dumpsys','activity','activities').splitlines() if 'topResumedActivity' in line or 'mResumedActivity' in line)
     nonce=result['nonce']
     return_cancel('x'*32 if nonce!='x'*32 else 'y'*32)
     time.sleep(1)
@@ -141,6 +141,7 @@ try:
     assert preference().get('checked')==wanted
     stop();launch();assert preference().get('checked')==wanted
     screenshot('iris-signed-retained-guest-setting')
+    current_panel('iris-signed-current-panel-after-restart')
     adb('install',os.environ['IRIS_FIXTURE_APK'])
     adb('shell','cmd','role','add-role-holder','--user','0','android.app.role.BROWSER',FIXTURE)
     assert FIXTURE in adb('shell','cmd','package','resolve-activity','--brief','-a','android.intent.action.VIEW','-d','https://marcusdhaynes.github.io/Iris/native-auth-launch.html')

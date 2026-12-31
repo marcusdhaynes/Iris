@@ -18,8 +18,8 @@ export function mountSomnielLogin(root,{appName='your workspace',stage=null,comp
  // Presentation is the exact current canonical snapshot. Keep the existing
  // app-specific session contract and don't mimic an unqualified owner grant.
  const stay=root.querySelector('#keepSignedIn'),owner=root.querySelector('#connectShellagram');
- if(stay){stay.checked=true;stay.disabled=true;stay.autocomplete='off';stay.title='Iris keeps the app account signed in to support existing call and receiver behavior. Sign out to disconnect.';const note=document.createElement('small');note.className='sl-recovery-session-note';note.textContent=stay.title;stay.closest('label')?.append(note);}
- if(owner){owner.checked=false;owner.disabled=true;owner.autocomplete='off';owner.title='Telegram messaging approval is available only through its separately qualified official hosted flow.';const note=document.createElement('small');note.className='sl-recovery-owner-note';note.textContent=owner.title;owner.closest('label')?.append(note);}
+ if(stay){stay.checked=true;stay.disabled=true;stay.autocomplete='off';stay.title='Iris keeps the app account signed in to support existing call and receiver behavior. Sign out to disconnect.';addRecoveryNote(stay,'session');}
+ if(owner){owner.checked=false;owner.disabled=true;owner.autocomplete='off';owner.title='Telegram messaging approval is available only through its separately qualified official hosted flow.';addRecoveryNote(owner,'owner');}
 
  root.querySelector('#authSubtitle').textContent='Sign in with your Somniel account to continue.';
  if(!inlineAccount){const manage=document.createElement('a');manage.href='https://marcusdhaynes.github.io/Somniel/somniel-login/account/';manage.target='_blank';manage.rel='noopener noreferrer';manage.textContent='Manage Somniel Account';manage.style.cssText='display:block;text-align:center;color:var(--sl-muted);font-size:11px;margin-top:6px';root.append(manage);}
@@ -71,6 +71,13 @@ const ACCOUNT_CSS=`
 [data-somniel-login][data-somniel-compact] .sl-account-view button{min-height:32px;padding:5px 8px;border-radius:8px;font-size:12px}
 `;
 const memberStates=new WeakMap();
+// App-specific disclosures remain below their controls on narrow Android panels.
+function addRecoveryNote(input,kind){
+ const label=input.closest('label');if(!label)return;
+ const note=document.createElement('small');note.id='iris-recovery-'+kind+'-note';note.className='sl-recovery-'+kind+'-note';note.textContent=input.title;
+ label.style.whiteSpace='normal';label.style.minWidth='0';note.style.cssText='display:block;margin:2px 0 6px 26px;max-width:calc(100% - 26px);white-space:normal;overflow-wrap:anywhere;font-size:11px;line-height:1.35;color:var(--sl-muted)';
+ input.setAttribute('aria-describedby',note.id);label.after(note);
+}
 export function showSomnielSignIn(root){
  accountLoads.delete(root);
  const previous=memberStates.get(root);

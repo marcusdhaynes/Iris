@@ -28,6 +28,7 @@ def until(fn, label, timeout=45):
     raise AssertionError('Timed out: '+label)
 
 def screenshot(name):
+    time.sleep(1.5) # wait for native compositor before recording visible panel
     with open(OUT/(name+'.png'),'wb') as f:
         subprocess.run(['adb','exec-out','screencap','-p'],stdout=f,check=True)
 
