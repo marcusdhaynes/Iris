@@ -16,9 +16,9 @@ import {HttpsVoice} from './https-voice.mjs?v=62';
 import {voiceIceServers,routeType,candidateCounts} from './voice-network.mjs?v=40';
 import {VoiceTabLease} from './voice-tab.mjs?v=40';
 import {prefixes,normalizeUsername,validPrefix,irisDisplay,resolveOwnIris,numberLength,onlyDigits,formatDigits,validDigits} from './account-numbers.mjs?v=40';
-import {mountSomnielLogin,applyProviderAvailability,showSomnielAccount,showSomnielSignIn} from './somniel-login.mjs?v=109';
+import {RECOVERY_SNAPSHOT,mountSomnielLogin,applyProviderAvailability,showSomnielAccount,showSomnielSignIn} from './somniel-login.mjs?v=113';
 import {readUsername} from './account-manager.mjs?v=103';
-import {SomnielIdentity,PROJECT,PUBLIC_KEY,oauthURL} from './somniel-identity.mjs?v=109';
+import {SomnielIdentity,PROJECT,PUBLIC_KEY,oauthURL} from './somniel-identity.mjs?v=113';
 import {loadIrisOwnerConsent,ownerReturnUrl} from './iris-owner-consent.mjs';
 import {DirectCall} from './call.mjs?v=91';
 const $=id=>document.getElementById(id),el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n},make=(tag,cls,text='')=>{const n=el(tag,text);n.className=cls;return n},button=(text,fn,cls='ghost')=>{const b=make('button',cls,text);b.type='button';b.onclick=fn;return b};
@@ -40,7 +40,7 @@ const mount=el('div');mount.id='iris-somniel-mount';const member=el('div');membe
 function switchAccountPanel(panel){if(window.__irisUpdating&&panel==='account')return;const show=panel==='settings';overlay.dataset.panel=panel;accountTab.setAttribute('aria-pressed',String(!show));settingsTab.setAttribute('aria-pressed',String(show));settingsPanel.hidden=!show;if(show){rememberWorkspace({settingsOpen:true});window.dispatchEvent(new Event('iris-settings-opened'));}else{rememberWorkspace({settingsOpen:false});overlay.scrollTop=0;}}
 window.addEventListener('iris-open-settings',()=>{open();switchAccountPanel('settings')});
 const resumeSettings=workspaceMemory().settingsOpen&&!new URL(location.href).searchParams.has('code')&&!new URL(location.href).searchParams.has('receive');
-const ownerAdapter=await loadIrisOwnerConsent({identity:account,nativeAuth,mobile:mobileWeb(),receiverMode,storage:sessionStorage,win:window});
+const ownerAdapter=RECOVERY_SNAPSHOT?null:await loadIrisOwnerConsent({identity:account,nativeAuth,mobile:mobileWeb(),receiverMode,storage:sessionStorage,win:window});
 const ownerMount=ownerAdapter?mountSomnielLogin(mount,{appName:'Iris',compact:true,theme:'host',inlineAccount:true,shellagramConsent:{officialOwnerApprovalReady:true,startOfficialOwnerApproval:ownerAdapter.afterPkce}}):mountSomnielLogin(mount,{appName:'Iris',compact:true,theme:'host',inlineAccount:true});compactCredentials();member.hidden=true;overlay.dataset.irisBuild='44';
 const profileButton=$('profile');profileButton.setAttribute('aria-haspopup','dialog');profileButton.title='Somniel Login & Settings';profileButton.setAttribute('aria-expanded','false');
 function say(t){status.textContent=t;if(!overlay.open){const toast=$('toast');if(toast){toast.textContent=t;setTimeout(()=>{if(toast.textContent===t)toast.textContent=''},4500)}}}

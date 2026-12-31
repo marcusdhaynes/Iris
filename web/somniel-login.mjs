@@ -4,12 +4,18 @@
 const CANONICAL='https://marcusdhaynes.github.io/Somniel/somniel-login/v1/panel.mjs';
 const TIMEOUT_MS=4000;
 function validPanel(m){
- return !!m&&typeof m.VERSION==='string'&&Array.isArray(m.PROVIDERS)
+ const [major,minor,patch]=String(m?.VERSION||'').split('.').map(Number);
+ const current=major>1||(major===1&&(minor>10||(minor===10&&patch>=1)));
+ return current&&!!m&&typeof m.VERSION==='string'&&Array.isArray(m.PROVIDERS)
   &&typeof m.EMAIL_LOGIN_ENABLED==='boolean'
   &&['mountSomnielLogin','applyProviderAvailability','showSomnielSignIn','showSomnielAccount','refreshSomnielAccount']
    .every(name=>typeof m[name]==='function');
 }
 async function loadPanel(){
+ // The installed native container uses its authenticated local content graph.
+ // Its established official external OAuth adapter, including receiver state,
+ // stays in app-owned code; do not load unsigned remote modules into it.
+ if(typeof window!=='undefined'&&window.IrisNativeAuth)return import('./somniel-login-recovery.mjs');
  try{
   const live=await Promise.race([
    import(CANONICAL+'?load='+Date.now()),
@@ -23,6 +29,7 @@ async function loadPanel(){
 }
 const panel=await loadPanel();
 export const VERSION=panel.VERSION;
+export const RECOVERY_SNAPSHOT=panel.RECOVERY_SNAPSHOT===true;
 export const PROVIDERS=panel.PROVIDERS;
 export const EMAIL_LOGIN_ENABLED=panel.EMAIL_LOGIN_ENABLED??true;
 export const mountSomnielLogin=panel.mountSomnielLogin;

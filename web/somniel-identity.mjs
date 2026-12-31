@@ -11,6 +11,10 @@ function validIdentity(m){
   &&typeof m.oauthURL==='function'&&typeof m.SomnielIdentity==='function';
 }
 async function loadIdentity(){
+ // The installed native container uses its authenticated local content graph.
+ // Its established official external OAuth adapter, including receiver state,
+ // stays in app-owned code; do not load unsigned remote modules into it.
+ if(typeof window!=='undefined'&&window.IrisNativeAuth)return import('./somniel-identity-recovery.mjs');
  try{
   const live=await Promise.race([
    import(CANONICAL+'?load='+Date.now()),
