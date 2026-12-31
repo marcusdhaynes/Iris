@@ -13,7 +13,7 @@ const ADAPTIVE_CSS="\n/* Host-aware palette: inherit CSS variables without chang
 export function mountSomnielLogin(root,{appName='your workspace',stage=null,compact=false,theme='host',inlineAccount=false}={}){
  if(!(root instanceof Element))throw new TypeError('Login mount element required');
  root.dataset.somnielApp=appName;root.setAttribute('data-somniel-login','v1');root.toggleAttribute('data-somniel-theme',theme!=='original');root.toggleAttribute('data-somniel-compact',compact);root.innerHTML=TEMPLATE;
- root.dataset.somnielPanelVersion=VERSION;
+ root.dataset.somnielPanelVersion=VERSION;root.setAttribute('data-iris-recovery-panel','');
  if(!EMAIL_LOGIN_ENABLED){for(const sel of ['.auth-tabs','#authForm','#verificationPanel','.social-divider']){const el=root.querySelector(sel);if(el)el.style.display='none';}}
  // Presentation is the exact current canonical snapshot. Keep the existing
  // app-specific session contract and don't mimic an unqualified owner grant.
@@ -23,7 +23,7 @@ export function mountSomnielLogin(root,{appName='your workspace',stage=null,comp
 
  root.querySelector('#authSubtitle').textContent='Sign in with your Somniel account to continue.';
  if(!inlineAccount){const manage=document.createElement('a');manage.href='https://marcusdhaynes.github.io/Somniel/somniel-login/account/';manage.target='_blank';manage.rel='noopener noreferrer';manage.textContent='Manage Somniel Account';manage.style.cssText='display:block;text-align:center;color:var(--sl-muted);font-size:11px;margin-top:6px';root.append(manage);}
- if(!document.getElementById('somniel-login-v1-style')){const style=document.createElement('style');style.id='somniel-login-v1-style';style.textContent=CSS+ADAPTIVE_CSS+ACCOUNT_CSS;document.head.append(style);}
+ if(!document.getElementById('somniel-login-v1-style')){const style=document.createElement('style');style.id='somniel-login-v1-style';style.textContent=CSS+ADAPTIVE_CSS+ACCOUNT_CSS+'\n@media(max-width:260px){#iris-somniel-mount[data-iris-recovery-panel] .sl-groups{grid-template-columns:minmax(0,1fr)}}';document.head.append(style);}
  if(stage instanceof Element){stage.setAttribute('data-somniel-login-stage','');if(!stage.querySelector('.sl-ribbon-art'))stage.insertAdjacentHTML('afterbegin',ART);}
  return Object.freeze({root,providers:PROVIDERS,elements:Object.fromEntries([...root.querySelectorAll('[id]')].map(e=>[e.id,e]))});
 }
