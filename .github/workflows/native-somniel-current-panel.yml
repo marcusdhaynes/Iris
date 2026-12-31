@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'tests/native-somniel-current-panel.py'
+      - 'tests/native-somniel-current-panel.sh'
       - '.github/workflows/native-somniel-current-panel.yml'
 permissions:
   contents: read
@@ -55,14 +56,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: |
-            set -euo pipefail
-            test -z "$(adb shell pm list packages com.somniel.iris | tr -d '\r')"
-            adb install android/app/build/outputs/apk/debug/app-debug.apk
-            adb shell dumpsys package com.somniel.iris | grep -q 'versionCode=250'
-            adb shell pm grant com.somniel.iris android.permission.POST_NOTIFICATIONS || true
-            export IRIS_QUAL_OUTPUT="$RUNNER_TEMP/iris-debug-native-panel"
-            "$RUNNER_TEMP/iris-panel-venv/bin/python" tests/native-somniel-current-panel.py
+          script: bash tests/native-somniel-current-panel.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
