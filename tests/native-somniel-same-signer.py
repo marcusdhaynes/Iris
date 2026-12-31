@@ -196,7 +196,8 @@ try:
     stop();launch();assert preference().get('checked')==wanted
     print('PASS predecessor selected synthetic guest preference retained after force-stop')
     stop();adb('install','-r',os.environ['IRIS_CANDIDATE_APK']);launch()
-    assert re.search(r'versionCode=250\b',adb('shell','dumpsys','package',PKG))
+    expected_version=os.environ.get('IRIS_EXPECTED_VERSION','250');assert re.fullmatch(r'[0-9]+',expected_version)
+    assert re.search(r'versionCode='+expected_version+r'\b',adb('shell','dumpsys','package',PKG))
     current_panel()
     assert preference().get('checked')==wanted
     print('PASS same-signer candidate installed in place and retained predecessor preference')

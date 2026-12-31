@@ -1,0 +1,67 @@
+name: Exact public Iris 251 install and provider qualification
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/native-public-251.yml'
+permissions:
+  contents: read
+jobs:
+  actual-public-signed-upgrade:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'qualify/public-iris-251'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Independently download and verify exact public releases; never sign or rebuild Iris
+        run: |
+          set -euo pipefail
+          source android/ci-sdk.sh
+          old="$RUNNER_TEMP/iris-public-249.apk"
+          new="$RUNNER_TEMP/iris-held-release.apk"
+          curl -fsSL --retry 3 https://github.com/marcusdhaynes/Iris/releases/download/iris-android-249/Iris.apk -o "$old"
+          curl -fsSL --retry 3 https://github.com/marcusdhaynes/Iris/releases/download/iris-android-251/Iris.apk -o "$new"
+          printf '%s  %s\n' e2bc48300b542be05a02f84f894ac7d7bc436bb154f6f678f97d79d954b902b5 "$old" | sha256sum -c -
+          printf '%s  %s\n' a2a5d75cfec978f01398931092bc097187918f415d499f4b5507a32abbe30ecb "$new" | sha256sum -c -
+          test "$(wc -c < "$new")" = 3066197
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          aapt="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          cert() { "$signer" verify --print-certs "$1" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr 'A-F' 'a-f'; }
+          oldcert=$(cert "$old");newcert=$(cert "$new")
+          [[ "$oldcert" == a0dc6e8206a0087664cac61d7bd665f799d944621c020c77e4d1f95cdd365508 && "$newcert" == "$oldcert" ]]
+          "$aapt" dump badging "$old" | grep -F "package: name='com.somniel.iris' versionCode='249'"
+          "$aapt" dump badging "$new" | grep -F "package: name='com.somniel.iris' versionCode='251'"
+          "$aapt" dump permissions "$old" > "$RUNNER_TEMP/iris-old-permissions.txt"
+          "$aapt" dump permissions "$new" > "$RUNNER_TEMP/iris-new-permissions.txt"
+          cmp "$RUNNER_TEMP/iris-old-permissions.txt" "$RUNNER_TEMP/iris-new-permissions.txt"
+          python3 - <<'PY'
+          import os,pathlib,zipfile
+          with zipfile.ZipFile(pathlib.Path(os.environ['RUNNER_TEMP'])/'iris-held-release.apk') as a:
+            for name in ['somniel-login-recovery.mjs','somniel-login.mjs','somniel-identity.mjs','somniel-identity-recovery.mjs','account-manager.mjs','account-overlay.mjs','index.html','native-auth-launch.mjs','mobile-oauth.mjs']:
+              assert a.read('assets/'+name)==pathlib.Path('web',name).read_bytes(),name
+          print('Exact published APK graph, same signer, package/version and unchanged permissions verified')
+          PY
+      - name: Prepare independent offline synthetic browser handler (not Iris)
+        run: |
+          set -euo pipefail
+          source android/ci-sdk.sh
+          bash tests/fixtures/iris-native-browser/build.sh
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Actual public package upgrade and native provider actions
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: IRIS_EXPECTED_VERSION=251 bash tests/native-somniel-same-signer.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verified-public-iris-251-evidence
+          path: ${{ runner.temp }}/iris-signed-native-panel/*.png
+          if-no-files-found: warn
