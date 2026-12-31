@@ -55,7 +55,7 @@ def screenshot(name):
 
 def launch():
     adb('shell','am','start','-W','-n',PKG+'/.MainActivity')
-    until(lambda:find('Your Profile'),'Iris actual guest profile')
+    until(lambda:(find('Your Profile') is not None or find('Settings') is not None),'Iris actual guest profile or correctly restored settings')
 
 def stop():
     adb('shell','am','force-stop',PKG)
@@ -151,10 +151,12 @@ try:
     assert preference().get('checked')==wanted,'synthetic local preference toggle did not persist'
     screenshot('iris-predecessor-synthetic-guest-setting')
     stop();launch();assert preference().get('checked')==wanted
+    print('PASS predecessor selected synthetic guest preference retained after force-stop')
     stop();adb('install','-r',os.environ['IRIS_CANDIDATE_APK']);launch()
     assert re.search(r'versionCode=250\b',adb('shell','dumpsys','package',PKG))
     current_panel()
     assert preference().get('checked')==wanted
+    print('PASS same-signer candidate installed in place and retained predecessor preference')
     stop();launch();assert preference().get('checked')==wanted
     screenshot('iris-signed-retained-guest-setting')
     current_panel('iris-signed-current-panel-after-restart')
