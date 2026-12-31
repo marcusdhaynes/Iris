@@ -53,9 +53,14 @@ def screenshot(name):
     with open(OUT/(name+'.png'),'wb') as f:
         subprocess.run(['adb','exec-out','screencap','-p'],stdout=f,check=True)
 
+def foreground(package):
+    return package in '\n'.join(line for line in adb('shell','dumpsys','activity','activities').splitlines() if 'topResumedActivity' in line or 'mResumedActivity' in line)
+
 def launch():
-    adb('shell','am','start','-W','-n',PKG+'/.MainActivity')
-    until(lambda:(find('Your Profile') is not None or find('Settings') is not None),'Iris actual guest profile or correctly restored settings')
+    for _ in range(3):
+        adb('shell','am','start','-W','-n',PKG+'/.MainActivity');time.sleep(1.5)
+        if foreground(PKG):break
+    until(lambda:foreground(PKG) and (find('Your Profile') is not None or find('Settings') is not None),'actual foreground Iris or restored Settings')
 
 def stop():
     adb('shell','am','force-stop',PKG)
@@ -109,11 +114,22 @@ def capture():
     try:return json.loads(adb('shell','run-as',FIXTURE,'cat','files/launch.json'))
     except (subprocess.CalledProcessError,json.JSONDecodeError):return None
 
+def visible_node(label):
+    items=nodes();n=find(label,items);dialog=next((d for d in items if d.get('class')=='android.app.Dialog'),None)
+    if n is None or dialog is None:return None
+    a,b,c,d=map(int,re.findall(r'\d+',dialog.get('bounds','')));x1,y1,x2,y2=map(int,re.findall(r'\d+',n.get('bounds','')))
+    return n if a<=((x1+x2)//2)<=c and b<=((y1+y2)//2)<=d else None
+
 def provider_test(provider,label):
     # Open account and scroll as necessary; button must be truly enabled.
+    if not foreground(PKG):launch()
     profile()
     if find(label) is None:tap('Account')
-    target=until(lambda:(lambda n:n if n is not None and n.get('enabled')=='true' else None)(find(label)),label+' ready',90)
+    for _ in range(5):
+        if visible_node(label) is not None:break
+        scroll()
+    target=until(lambda:(lambda n:n if n is not None and n.get('enabled')=='true' else None)(visible_node(label)),label+' visible and ready',90)
+    screenshot('iris-signed-provider-visible-'+provider.replace(':','-'))
     adb('shell','run-as',FIXTURE,'rm','-f','files/launch.json')
     tap_node(target)
     result=until(capture,label+' actual external browser intent')
@@ -133,6 +149,10 @@ def provider_test(provider,label):
     print('PASS actual signed native '+provider+' external dispatch / cancellation / replay')
 
 try:
+    adb('install',os.environ['IRIS_FIXTURE_APK'])
+    adb('shell','cmd','role','add-role-holder','--user','0','android.app.role.BROWSER',FIXTURE)
+    assert FIXTURE in adb('shell','cmd','package','resolve-activity','--brief','-a','android.intent.action.VIEW','-d','https://marcusdhaynes.github.io/Iris/native-auth-launch.html')
+    time.sleep(3) # complete all OS browser-role changes before starting Iris
     adb('shell','svc','wifi','disable');adb('shell','svc','data','disable')
     adb('install',os.environ['IRIS_PREVIOUS_APK']);launch()
     pref=preference()
@@ -160,10 +180,7 @@ try:
     stop();launch();assert preference().get('checked')==wanted
     screenshot('iris-signed-retained-guest-setting')
     current_panel('iris-signed-current-panel-after-restart')
-    adb('install',os.environ['IRIS_FIXTURE_APK'])
-    adb('shell','cmd','role','add-role-holder','--user','0','android.app.role.BROWSER',FIXTURE)
-    assert FIXTURE in adb('shell','cmd','package','resolve-activity','--brief','-a','android.intent.action.VIEW','-d','https://marcusdhaynes.github.io/Iris/native-auth-launch.html')
-    adb('shell','svc','wifi','enable');adb('shell','svc','data','enable')
+    adb('shell','svc','wifi','enable');adb('shell','svc','data','enable');time.sleep(5)
     stop();launch()
     provider_test('google','Continue with Google')
     provider_test('custom:telegram','Continue with Telegram')
