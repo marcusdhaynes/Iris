@@ -37,7 +37,12 @@ def find(label,items=None,check=False):
 def tap_node(n):
     x1,y1,x2,y2=map(int,re.findall(r'\d+',n.get('bounds','')))
     assert x2>x1 and y2>y1 and n.get('enabled')=='true'
-    adb('shell','input','tap',str((x1+x2)//2),str((y1+y2)//2))
+    x,y=(x1+x2)//2,(y1+y2)//2
+    dialog=next((d for d in nodes() if d.get('class')=='android.app.Dialog'),None)
+    if dialog is not None:
+        a,b,c,d=map(int,re.findall(r'\d+',dialog.get('bounds','')))
+        assert a<=x<=c and b<=y<=d,'refusing tap outside actual dialog viewport'
+    adb('shell','input','tap',str(x),str(y))
 
 def tap(label,timeout=40):
     tap_node(until(lambda:(lambda n:n if n is not None and n.get('enabled')=='true' else None)(find(label)),label,timeout))
@@ -67,16 +72,16 @@ def scroll():
 
 def preference():
     profile()
-    if find('Interface Animations',check=True) is None:
+    if find('Connect Consecutive Messages',check=True) is None:
         tap('Settings')
         until(lambda:find('Chat') if find('Chat') is not None else find('More Settings'),'actual Settings navigation')
         if find('Chat') is None:tap('More Settings')
         tap('Chat')
     for _ in range(7):
-        n=find('Interface Animations',check=True)
+        n=find('Connect Consecutive Messages',check=True)
         if n is not None:return n
         scroll()
-    raise AssertionError('Actual local Interface Animations preference not found')
+    raise AssertionError('Actual local Connect Consecutive Messages preference not found')
 
 def current_panel(name='iris-signed-current-panel'):
     profile()
