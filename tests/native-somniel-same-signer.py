@@ -57,10 +57,22 @@ def foreground(package):
     return package in '\n'.join(line for line in adb('shell','dumpsys','activity','activities').splitlines() if 'topResumedActivity' in line or 'mResumedActivity' in line)
 
 def launch():
-    for _ in range(3):
-        adb('shell','am','start','-W','-n',PKG+'/.MainActivity');time.sleep(1.5)
-        if foreground(PKG):break
-    until(lambda:foreground(PKG) and (find('Your Profile') is not None or find('Settings') is not None),'actual foreground Iris or restored Settings')
+    # Google APIs emulator occasionally displays a known Pixel Launcher ANR
+    # during default-browser role changes. Dismiss only that disposable system
+    # app's ANR, never an Iris ANR, and explicitly restart the tested activity.
+    end=time.monotonic()+120
+    while time.monotonic()<end:
+        items=nodes()
+        launcher_anr=find("Pixel Launcher isn't responding",items)
+        if launcher_anr is not None:
+            print('Observed disposable Pixel Launcher ANR; closing launcher only')
+            close=find('Close app',items)
+            if close is not None:tap_node(close)
+            adb('shell','am','force-stop','com.google.android.apps.nexuslauncher')
+        adb('shell','am','start','-W','-n',PKG+'/.MainActivity');time.sleep(2)
+        items=nodes()
+        if foreground(PKG) and (find('Your Profile',items) is not None or find('Settings',items) is not None):return
+    raise AssertionError('Timed out: actual foreground Iris or restored Settings')
 
 def stop():
     adb('shell','am','force-stop',PKG)
